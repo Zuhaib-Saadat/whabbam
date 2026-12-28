@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { MODES, LADDER, starsFor } from '../public/src/modes.js';
+import { MODES, LADDER, GUESTS, BOSSES, starsFor } from '../public/src/modes.js';
 import { FOES } from '../public/src/foes.js';
 import { Sim, STEP, WOOZY, PUMP, GEAR, gearOf, PTS, PUNCH, HP, SPECIAL, BUFFS, METER, COMBOS, BEAT, JUGGLE, READ, MIN_GAP, ARMOR, BREATH, COUNTER, DODGE, CALL, beats } from '../public/src/sim.js';
 const run = (s, secs, inp = {}) => { for (let i = 0; i < Math.round(secs / STEP); i++) s.step(STEP, typeof inp === 'function' ? inp(s) : inp); };
@@ -75,13 +75,15 @@ for (const flick of [.05, .2]) for (const eyes of [0, 1]) { // a quick flick is 
   const s = ready(); s.foe.queue = [{ kind: 'straight', hand: 'left', wind: 1, fake: .5 }, { kind: 'hook', hand: 'right', wind: .8 }]; s.foe.wait = 0; run(s, .4); assert.equal(got(s, 'cue').length, 0); run(s, 1.2, { lean: 'duck' }); assert.equal(got(s, 'fake').length, 1); assert.deepEqual(got(s, 'cue').map(e => e.atk.kind), ['hook']);
   const n = ready(); n.foe.queue = [{ kind: 'nap', secs: 5, hits: 3 }, { kind: 'straight', hand: 'left', wind: .7 }]; n.foe.wait = 0; run(n, .1); assert.equal(n.foe.state, 'nap'); for (let i = 0; i < 3; i++) hit(n, 'jab'); assert.equal(got(n, 'wake').length, 1); assert.equal(got(n, 'hit').length, 3);
 }
-{ // the gauntlet: the boss every fifth round, never the same boxer twice in a row, everybody turns up, the boss gets angry
+{ // the gauntlet: a boss every fifth round, never the same boxer twice in a row, everybody turns up, the bosses get angry
   const s = new Sim(11), seen = []; for (let i = 0; i < 40; i++) { seen.push(s.foe.name); if (s.foe.d.boss) { const c = s.pace; s.foe.hp = 1; assert.ok(s.pace > c); } s.go('ko'); run(s, 2.85); }
-  seen.forEach((n, i) => { assert.equal(n === 'champ', i % 5 === 4, i + n); if (i) assert.notEqual(n, seen[i - 1]); }); assert.equal(new Set(seen).size, 11); assert.equal(seen[0], 'chef');
+  seen.forEach((n, i) => { assert.equal(BOSSES.includes(n), i % 5 === 4, i + n); if (i) assert.notEqual(n, seen[i - 1]); }); assert.equal(new Set(seen).size, 14); assert.equal(seen[0], 'chef');
+  for (const mode of [MODES.gauntlet, MODES.rush]) for (let seed = 1; seed < 40; seed++) { const s = new Sim(seed, { mode }), met = []; while (s.round < 60) { if (s.foe.d.boss) met.push(s.foe.name); s.newFoe(); } // the bosses take turns: the two easiest first, the champ only when all the others have been here
+    assert.ok(BOSSES.slice(0, 2).includes(met[0])); met.forEach((n, i) => { assert.equal(n === 'champ', i % 4 === 3, met.join()); assert.notEqual(n, met[i - 1]); }); for (let i = 0; i + 4 <= met.length; i += 4) assert.equal(new Set(met.slice(i, i + 4)).size, 4); }
   const b = new Sim(1, { foe: 'champ' }); run(b, 1.4); b.foe.hp = .1; b.foe.guard = 'low'; b.foe.wait = 99; hit(b, 'jab'); assert.equal(b.bosses, 1); assert.ok(b.score >= PTS.boss);
 }
 { // the ladder: every boxer once, the boss last, one fight each, stars for not being hit
-  assert.deepEqual([...LADDER].sort(), Object.keys(FOES).sort()); assert.ok(FOES[LADDER.at(-1)].boss); assert.deepEqual([0, 1, 2, 3, 4].map(starsFor), [3, 2, 2, 1, 1]);
+  assert.deepEqual([...LADDER, ...GUESTS].sort(), Object.keys(FOES).sort()); assert.equal(LADDER.length, 11); assert.ok(GUESTS.every(n => FOES[n].boss)); assert.deepEqual(BOSSES.filter(n => !FOES[n].boss), []); assert.ok(FOES[LADDER.at(-1)].boss); assert.deepEqual([0, 1, 2, 3, 4].map(starsFor), [3, 2, 2, 1, 1]);
   const s = new Sim(2, { mode: MODES.ladder, rung: 6 }); assert.equal(s.foe.name, LADDER[6]); run(s, 1.4); s.foe.wait = 99; attack(s, { kind: 'hook' }); run(s, 1.3); assert.equal(s.taken, 1); s.foe.hp = .1; s.go('idle', { wait: 99, guard: 'low' }); hit(s, 'jab'); run(s, 3); assert.ok(s.won); assert.equal(got(s, 'won').length, 1); assert.equal(s.round, 1); const t = s.score; run(s, 1, { punch: { kind: 'jab', hand: 'left' } }); assert.equal(s.score, t);
   assert.ok(new Sim(1, { mode: MODES.ladder, rung: 9 }).pace > new Sim(1, { mode: MODES.ladder, rung: 0 }).pace);
 }
