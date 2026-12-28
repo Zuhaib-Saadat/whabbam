@@ -1,10 +1,10 @@
 // The little show behind the main menu: the player's own boxer shadowboxes, dances, dodges, gets ambushed and shows how a WHABBAM! is done.
 import * as THREE from 'three';
 import { Sim, STEP, PUNCH } from './sim.js';
-import { FOES } from './foes.js';
+import { LADDER } from './modes.js';
 import { ease, clamp } from './motion.js';
 import { LAND, shown, still, boom, aside } from './brand.js';
-const V = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), Q = new THREE.Quaternion(), BOX = [[.25, 'jab', 'left'], [.6, 'jab', 'right'], [.95, 'jab', 'left'], [1.45, 'hook', 'right'], [2.15, 'upper', 'left']], names = Object.keys(FOES), LEN = { launch: 9.6, ambush: 6.2, box: 3, dance: 4, dodge: 3.3 }, TURN = .94, LOW = .85; // LOW: he flies a little lower than in a fight, or the name would hide him
+const V = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), Q = new THREE.Quaternion(), BOX = [[.25, 'jab', 'left'], [.6, 'jab', 'right'], [.95, 'jab', 'left'], [1.45, 'hook', 'right'], [2.15, 'upper', 'left']], names = LADDER, LEN = { launch: 9.6, ambush: 6.2, box: 3, dance: 4, dodge: 3.3 }, TURN = .94, LOW = .85; // LOW: he flies a little lower than in a fight, or the name would hide him
 export class Stage {
   constructor(g) { this.g = g; this.bag = ['ambush', 'launch']; /* the best one first */ this.last = ''; this.pokes = 0; this.sim = g.sim(); this.go('hello', 2.9); } // g: ways to reach the boxers, effects and sounds
   go(act, len) { this.act = act; this.t = 0; this.len = len; this.n = 0; const me = this.g.me(), r = me.root.rotation; r.y = (r.y % 6.2832 + 6.2832) % 6.2832; me.face = Math.PI; me.root.position.set(0, 0, 1.05); if (act !== 'ambush') this.g.hide(); this.g.ball(false); const p = this.g.sim().p; p.punch = null; p.lean = null; if (this.bout) aside(false); this.bout = null; }

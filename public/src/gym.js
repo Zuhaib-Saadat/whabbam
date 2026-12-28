@@ -1,18 +1,18 @@
 // The gym: learn the timed moves and practise against each boxer's combos. g is the game's toolbox from main.js.
 // The lessons themselves are in tutorial.js; here are the screens, the progress and the line of beats in the lesson panel.
 import { FOES } from './foes.js';
-import { LADDER } from './modes.js';
+import { LADDER, GUESTS } from './modes.js';
 import { audio } from './audio.js';
 import { ICON } from './icons.js';
 import { Tutorial, Move, MOVES, SKILLS, Spar, tuneOf } from './tutorial.js';
 
 // ---------------------------------------------------------------- progress
-const ALL = LADDER.flatMap(f => FOES[f].combos.map((_, k) => f + ':' + k)), list = v => Array.isArray(v) ? v.filter(x => typeof x === 'string') : null;
+const ALL = [...LADDER, ...GUESTS].flatMap(f => FOES[f].combos.map((_, k) => f + ':' + k)), list = v => Array.isArray(v) ? v.filter(x => typeof x === 'string') : null;
 // met: boxers seen in a real fight; learned: moves; got: combos read three times in a row, as 'chef:0'
 function load(g) { const s = g.store.get('gym', {}) || {}; return { met: list(s.met) || (g.club?.stats.ko >= 12 ? [...LADDER] : []) /* fought plenty before there was a gym */, learned: list(s.learned) || [], got: (list(s.got) || []).filter(x => ALL.includes(x)) }; }
 function add(g, key, what) { const d = load(g); if (d[key].includes(what)) return; d[key].push(what); g.store.set('gym', d); }
 // Who can be practised against: everyone met in any mode, everyone beaten on the ladder and whoever comes next there.
-function known(g, d) { const w = g.store.get('ladder', {}) || {}; let n = 0; while (n < LADDER.length && w[LADDER[n]]) n++; return { next: LADDER[n], open: f => d.met.includes(f) || LADDER.indexOf(f) <= n || LADDER.slice(LADDER.indexOf(f)).some(k => w[k]) }; }
+function known(g, d) { const w = g.store.get('ladder', {}) || {}; let n = 0; while (n < LADDER.length && w[LADDER[n]]) n++; return { next: LADDER[n], open: f => d.met.includes(f) || !GUESTS.includes(f) && LADDER.indexOf(f) <= n || LADDER.slice(LADDER.indexOf(f)).some(k => w[k]) }; }
 // Listens to the real fights (see PARTS in main.js): who has been met, and what went wrong: which combo did the damage, a counter that hit, a hit while seeing stars, or punches that missed for want of breath.
 const OFTEN = 3; // so many misses within a minute, and it was no bad luck
 let shouted = null, caught = null, countered = false, starry = false, breathless = false, wide = [];
@@ -50,12 +50,12 @@ let scroll = 0; const COLOUR = { gut: '#1fa98f', onetwo: '#3d6bff', spin: '#ff9f
 // Whatever tip(g) returns can be passed on as it is.
 export function openGym(g, to = {}) {
   if (to?.foe && FOES[to.foe]) return boxer(g, to.foe, to.k, true); if (to?.learn === 'first' || PATH[to?.learn]) return learn(g, to.learn);
-  const d = load(g), { next, open } = known(g, d), ids = Object.keys(PATH), taught = g.store.get('taught', false), up = taught ? need(d) || ids.find(i => !d.learned.includes(i)) : 'first', has = f => [0, 1, 2].filter(k => d.got.includes(f + ':' + k)).length, foe = [next, ...LADDER].find(f => f && open(f) && has(f) < 3);
+  const d = load(g), { next, open } = known(g, d), ids = Object.keys(PATH), taught = g.store.get('taught', false), up = taught ? need(d) || ids.find(i => !d.learned.includes(i)) : 'first', has = f => [0, 1, 2].filter(k => d.got.includes(f + ':' + k)).length, who = [...LADDER, ...GUESTS.filter(open)] /* the other bosses stay a surprise until they have been met */, foe = [next, ...who].find(f => f && open(f) && has(f) < 3);
   const tick = `<em>${ICON.tick}</em>`, tile = i => { const m = PATH[i], ok = d.learned.includes(i); return `<button class="move${ok ? ' ok' : ''}${i === to?.just ? ' just' : ''}${i === up ? ' try' : ''}" data-m="${i}" style="--c:${COLOUR[i]}"><i>${ids.indexOf(i) + 1}</i>${m.name}${icons(m.icons, g.touch)}<small>${m.does}</small>${ok ? tick : i === up ? '<b>NEXT</b>' : ''}</button>`; };
   const NOW = 'id="gymNext" ', card = (at, pic, over, name, text, c) => `<button class="first" ${at} style="--c:${c}">${pic}<span><small>${over}</small>${name}<small>${text}</small></span></button>`, head = f => `<img src="${g.face(f)}" alt="">`, basics = (at, over, c) => card(at + 'data-m="first"', head('chef'), over, 'First steps', 'Punch, dodge, special', c);
   const spar = f => { const k = has(f), ok = open(f); return `<button class="spar${ok ? k === 3 ? ' ok' : f === next ? ' next' : '' : ' shut'}" ${ok ? `data-f="${f}" aria-label="${FOES[f].title}, ${k} of 3"` : 'disabled aria-label="Not met yet"'}>${head(f)}${ok ? `<span>${[0, 1, 2].map(i => `<i class="${i < k ? 'on' : ''}"></i>`).join('')}</span>` : '<span>?</span>'}${f === next ? '<b>NEXT</b>' : ''}</button>`; };
   const now = !taught ? basics(NOW, 'Start here', 'var(--red)') : up ? card(NOW + `data-m="${up}"`, icons(PATH[up].icons, g.touch), 'Next lesson', PATH[up].name, PATH[up].does, COLOUR[up]) : foe ? card(NOW + `data-f="${foe}"`, head(foe), 'All learned! Now spar with', FOES[foe].title, `${3 - has(foe)} combos to go`, 'var(--red)') : '<p class="note">You know everything. The gym is proud of you!</p>';
-  g.show(`<h2>THE GYM</h2><div class="rungs gym">${now}${GROUPS.map(([name, l]) => `<h3>${name} <small>${l.filter(i => d.learned.includes(i)).length} of ${l.length}</small></h3><div class="moves">${l.map(tile).join('')}</div>`).join('')}<h3>Sparring <small>${d.got.length} of ${ALL.length} combos</small></h3><div class="spars">${LADDER.map(spar).join('')}</div><p class="note">Pick a boxer and learn the combos. Shadows are boxers you have not met yet.</p>${taught ? basics('', 'Once more', 'var(--plum)') : ''}</div><button class="btn" id="back">Back</button>`, true);
+  g.show(`<h2>THE GYM</h2><div class="rungs gym">${now}${GROUPS.map(([name, l]) => `<h3>${name} <small>${l.filter(i => d.learned.includes(i)).length} of ${l.length}</small></h3><div class="moves">${l.map(tile).join('')}</div>`).join('')}<h3>Sparring <small>${d.got.length} of ${who.length * 3} combos</small></h3><div class="spars">${who.map(spar).join('')}</div><p class="note">Pick a boxer and learn the combos. Shadows are boxers you have not met yet.</p>${taught ? basics('', 'Once more', 'var(--plum)') : ''}</div><button class="btn" id="back">Back</button>`, true);
   const box = document.querySelector('.gym'); box.scrollTop = SKILLS[to?.just] ? 0 : scroll; /* its tick and the card with the next lesson are both up there */ const go = f => d => { scroll = box.scrollTop; f(d); };
   each('[data-m]', go(({ m }) => learn(g, m))); each('[data-f]', go(({ f }) => boxer(g, f))); g.on('back', () => { scroll = 0; g.modes(); });
 }
