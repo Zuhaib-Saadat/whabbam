@@ -1,7 +1,7 @@
 // Pure fight rules: no drawing, no browser APIs. Runs in Node for the tests.
 import { FOES } from './foes.js';
 import { MODES } from './modes.js';
-import { TAPS, slipsBy, hurtThere, notice, watch, stance } from './guard.js';
+import { TAPS, ease, slipsBy, hurtThere, notice, watch, stance } from './guard.js';
 
 export const STEP = 1 / 120;
 export function rng(seed) {
@@ -219,8 +219,8 @@ export class Sim {
       if (enough) { f.blocked = 0; f.queue = []; this.wind({ kind: 'straight', hand: this.rand() < .5 ? 'left' : 'right', wind: COUNTER.wind }); } return; // but no second gift so soon after the last one
     }
     const counter = p.counter > 0, due = p.flow?.owed || 0, flow = this.flow(q), old = q.kind === 'jab' && ++p.taps > TAPS.full, worth = old ? TAPS.worth : 1; if (p.flow) p.flow.owed = (flow > 1 ? due : 0) + old; // jabs the row still owes him
-    p.meter = Math.min(1, p.meter + METER[q.kind] * worth); if (f.state === 'nap') f.woken++;
-    f.blocked = 0; f.flinch = .18; this.harm(d.dmg * (counter ? 1.5 : 1)); if (!this.helpless && !f.combo) f.daze += d.dmg; this.hits++; // one helplessness at a time
+    p.meter = Math.min(1, p.meter + METER[q.kind] * (old ? Math.max(worth, ease(this)) : 1)); if (f.state === 'nap') f.woken++;
+    f.blocked = 0; f.flinch = .18; this.harm(d.dmg * (counter ? 1.5 : 1) * (old ? 1 + TAPS.soft * ease(this) : 1)); if (!this.helpless && !f.combo) f.daze += d.dmg; this.hits++; // one helplessness at a time
     if (!open && flow < 2 /* a row on the beat keeps the guard open */) hurtThere(this); notice(this, q, d.zone, q.row);
     const to = COMBOS[p.flow?.id]?.opens?.[flow]; if (to && !open && f.guard !== to) { f.guard = to; f.guardHits = 0; this.emit('guard', { guard: to }); } // his hands go where it hurt last
     this.gain(d.pts * (counter ? 2 : 1) * worth, 'hit', { kind: q.kind, hand: q.hand, zone: d.zone, counter, armor: !!f.combo, stale: old }, old ? 0 : 1); // stale: one tap too many in a row, worth less

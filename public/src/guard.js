@@ -1,14 +1,16 @@
 // How a boxer defends himself, and what a tap is worth. Pure rules like sim.js, which calls these.
-// ---- taps. The first `full` jabs in a row count in full. The ones after them hurt him as much as ever, but are worth only a part of the points and the special meter, and no streak, until the player
+// ---- taps. The first `full` clean jabs in a row count in full. The ones after them hurt him as much as ever, but are worth only a part of the points and the special meter, and no streak, until the player
 // mixes in anything else: another punch (caught by his guard or not), a dodge, a timed move, a special. The jabs of a ONE-TWO-BOOM get back what they lost once the uppercut lands.
-export const TAPS = { full: 2, worth: .2 };
+// Whoever is new taps a lot and should still win the first fights, only not with many points: against the first boxers those later taps fill the meter as before and hurt up to `soft` more, which wears off by the fifth.
+export const TAPS = { full: 2, worth: .2, soft: .6 };
+export const ease = s => Math.min(1, 2 * s.green);
 // ---- his guard. 'high' covers the face, 'low' the belly, so one of the two is always open, and only somebody who is standing there (idle) has a guard at all.
 // He watches what hits him: every punch at the same height adds 1, the same punch again `same`, in the same rhythm `beat`; it fades by half every `fade` seconds, and a punch at the other height wipes most of it out.
 // When it comes to `wits` he has read the player: he covers that spot and keeps his hands there, attacks in between or not, for `hold` seconds at most (foe.tight counts down). Then they drop, that spot is open, and he needs `rest` seconds
 // before he can read anybody again. Hitting where he is open moves his hands sooner, and whatever knocks him silly (a timed move, a special, seeing stars) makes him forget it all.
 // A boxer's own style: guard: { any of these } in foes.js. face: how often he covers his face when nobody has given him a reason; moves: clean hits before his hands go where it hurts, on the belly (while the
 // face is covered) and on the face; eye: { hook: 2 } he sees that punch coming twice as well. shy: up to so many times slower against the first boxers, which wears off up the ladder; there he also holds it shorter.
-export const GUARD = { wits: 4, hold: 5, rest: 2, same: .7, beat: .4, fade: 4, face: .5, moves: { high: 2, low: 3 }, eye: {}, shy: 1.2,
+export const GUARD = { wits: 4, hold: 5, rest: 2, same: .7, beat: .4, fade: 4, face: .5, moves: { high: 2, low: 3 }, eye: {}, shy: 2.5,
   late: .1 }; // for everybody: gloves take this long to get somewhere, and a punch thrown before that still finds the old gap, so what the player saw when he punched is what counts
 const of = f => f.style ||= { ...GUARD, ...f.d.guard, moves: { ...GUARD.moves, ...f.d.guard?.moves } }, mind = f => f.mind ||= { high: 0, low: 0, kind: '', at: -9, gap: 0 }, other = z => z === 'high' ? 'low' : 'high';
 const forget = f => { const m = mind(f); m.high = m.low = 0; f.tight = 0; }, dull = s => !!(s.opts.safe || s.opts.drill); // lessons and sparring set his guard themselves
