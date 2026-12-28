@@ -58,7 +58,7 @@ class Lesson {
   tell(mood, sub) { this.mood = mood; if (sub) this.step.sub = sub; this.rev++; return mood === 'good' ? 'hit' : mood; }
   nudge(dt, sub) { if ((this.still += dt) > 5) { this.still = 0; this.tell('hint', sub); } } // whoever just stands there is told once more what to do
   // Has the pupil stopped punching and leaning? Nothing begins before that, so the end of one try is never the start of the next.
-  calm(dt, sub) { const busy = this.sim.t - this.hand < .5; if (!busy && !this.sim.p.lean) { this.fuss = 0; return true; } if ((this.fuss += dt) < 3) return false; this.fuss = 0; if (!busy) return true; /* the phone is only held askew */ this.tell('hint', sub); return false; }
+  calm(dt, sub) { const busy = this.sim.t - this.hand < BEAT[1] + .05; /* the rules want this much of a pause before a row, too */ if (!busy && !this.sim.p.lean) { this.fuss = 0; return true; } if ((this.fuss += dt) < 3) return false; this.fuss = 0; if (!busy) return true; /* the phone is only held askew */ this.tell('hint', sub); return false; }
   lit(n, state = 'ok') { this.marks.forEach((m, i) => { m.state = i < n ? state : ''; }); }
   beep(i) { this.beeps++; if (i !== undefined && this.marks[i] && !this.marks[i].state) this.marks[i].state = 'on'; }
   // two beeps to count in, the third is the moment to dodge the punch that is coming
