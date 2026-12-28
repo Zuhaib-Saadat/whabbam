@@ -86,7 +86,7 @@ function tell(e, g) {
     case 'winded': { if (g.sim.t < puffT) break; puffT = g.sim.t + 20; /* the bar says it every time, this only now and then */ g.me.world(g.me.head, g.V); const [x, y] = g.at(g.V); bubble(x + Math.min(innerWidth * .29, 170), y - 44, 'PUFF! PUFF!', 'cloud', { ms: 900 }); break; }
     case 'hit': // the points stand on the side of the glove, so the word goes on the other one
       if (e.special ? e.last : g.sim.t - quietT > REST && !e.armor && (e.counter || e.kind === 'upper' || e.kind === 'hook')) { const [w, color] = e.special ? SPECIAL[e.special] : [pick(CLEAN), paint()], [x, y] = beside(g, g.him.head, e.hand !== 'left'); bubble(x, y, w, 'burst', { color, big: !!e.special }); } break;
-    case 'hurt': { g.me.world(g.me.head, g.V); const [x, y] = g.at(g.V), left = e.atk.hand !== 'left'; bubble(x + (left ? -1 : 1) * Math.min(innerWidth * .3, 170), y - 30, e.atk.kind === 'kick' ? 'THUMP!' : pick(OUCH), 'burst', { color: '#b388ff' }); break; }
+    case 'hurt': if (e.extra) break; { g.me.world(g.me.head, g.V); const [x, y] = g.at(g.V), left = e.atk.hand !== 'left'; bubble(x + (left ? -1 : 1) * Math.min(innerWidth * .3, 170), y - 30, e.atk.kind === 'kick' ? 'THUMP!' : pick(OUCH), 'burst', { color: '#b388ff' }); break; }
     case 'ko': all.forEach(q => { if (q.style !== 'whabbam') hide(q); }); break; // the K.O. has its own big star
   }
 }

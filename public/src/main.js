@@ -24,6 +24,7 @@ import * as calls from './calls.js';
 import * as bubbles from './bubbles.js';
 import * as breath from './breath.js';
 import * as counters from './counters.js';
+import * as hearts from './hearts.js';
 import * as gym from './gym.js';
 import { NAME, logo } from './brand.js';
 
@@ -80,7 +81,7 @@ const g = {
   get me() { return me; }, get him() { return him; }, get sim() { return sim; }, get lesson() { return lesson; }, get state() { return state; }, fx, hud, club, store, set, touch, V: new THREE.Vector3(), at, buzz, sfx: (n, v) => audio.sfx(n, v), bubble: bubbles.bubble,
   stop(secs) { freeze = Math.max(freeze, secs); }, slow(secs, to = .3) { slow = secs; slowTo = to; }, joy(v) { joy = Math.max(joy, v); },
   show: (...a) => show(...a), on: (...a) => on(...a), $, face: n => face(n), title: () => title(), modes: () => modes(), fight: o => fight(o), byTouch: () => byTouch(), leave() { state = 'title'; title(); },
-}, PARTS = [ground, air, calls, counters, breath, bubbles, gym];
+}, PARTS = [ground, air, calls, counters, breath, hearts, bubbles, gym];
 function react(e) {
   if (state === 'play' && !lesson) count(tally, e, sim.foe.d);
   for (const part of PARTS) part.show(e, g);
@@ -101,7 +102,7 @@ function react(e) {
     case 'strike': audio.sfx('strike'); break;
     case 'lean': audio.sfx('lean'); break;
     case 'dodge': me.world(me.head, V); V.y += .5; { const [x, y] = at(V); hud.pop(x, y, (e.perfect ? 'PERFECT' : 'DODGE') + (lesson ? '!' : ' +' + e.pts), e.perfect ? '#3ddbb4' : '#fff4dc', e.perfect ? 36 : 26); } if (e.perfect) { if (!e.more) { slow = .55; slowTo = .28; } /* never bend time in the middle of his tune */ fx.wave(V, 1.3, '#3ddbb4'); hud.flash('#3ddbb4', .55); audio.sfx('perfect'); buzz([10, 20, 10]); joy = .5; } else audio.sfx('dodge'); hud.bump(.6); break;
-    case 'hurt': me.head.kick([0, .4, 3.4], [12, 0, e.atk.hand === 'left' ? -8 : 8], [2, -2, 2]); me.torso.kick([0, 0, 2.6]); me.world(me.head, V); fx.pop(V, .75, '#ff4b4b'); fx.spray(V, 14, ['#ff4b4b', '#ffd23f', '#fff'], 3.2); freeze = .1; fx.shake = 1; if (!sim.mode.clock) hud.hurt(e.hp); else hud.flash('#ff2a2a', 1); audio.sfx('hurt'); buzz([40, 30, 60]); if (e.chain > 3) { hud.lost(); audio.sfx('streakLost'); hud.pop(innerWidth / 2, innerHeight * .3, e.chain + ' STREAK LOST', '#ff8a9a', 28); } break;
+    case 'hurt': me.head.kick([0, .4, 3.4], [12, 0, e.atk.hand === 'left' ? -8 : 8], [2, -2, 2]); me.torso.kick([0, 0, 2.6]); freeze = .1; fx.shake = e.extra ? .5 : 1; if (!e.extra) { me.world(me.head, V); fx.pop(V, .75, '#ff4b4b'); fx.spray(V, 14, ['#ff4b4b', '#ffd23f', '#fff'], 3.2); hud.hurt(); audio.sfx('hurt'); buzz([40, 30, 60]); } /* an extra heart pops instead, see hearts.js */ if (e.chain > 3) { hud.lost(); audio.sfx('streakLost'); hud.pop(innerWidth / 2, innerHeight * .3, e.chain + ' STREAK LOST', '#ff8a9a', 28); } break;
     case 'multUp': hud.multUp(); audio.sfx('multUp', e.mult); hud.word('X' + e.mult, words[e.mult], ['#ffd23f', '#3ddbb4', '#ff9f1c', '#ff4b4b', '#ff4bd8'][e.mult % 5], .85); audio.heat = sim.heat; audio.sfx('cheer', .5); joy = .6; break;
     case 'dizzy': hud.word('DIZZY!', 'LET HIM HAVE IT', '#ff4bd8', .9); audio.sfx('dizzy'); joy = .7; break;
     case 'ko': freeze = .16; slow = 1; slowTo = .22; fx.shake = 1.3; fx.zoom = 1.2; hud.word('K.O.!', '+' + e.pts, '#ff4b4b', 1.9); audio.sfx('ko'); audio.sfx('cheer', 1.4); buzz([60, 40, 120]); joy = 1; him.world(him.head, V); fx.pop(V, 1.25, '#ffd23f'); fx.wave(V, 3, '#fff'); fx.spray(V, 40, ['#ffd23f', '#ff4b4b', '#fff', '#3ddbb4'], 5.5, 2.5); break;
@@ -200,10 +201,10 @@ function over() {
   if (id === 'ladder') {
     const k = LADDER[rung], w = wins(), old = w[k], n = starsFor(sim.taken), last = rung === LADDER.length - 1;
     if (sim.won) { extra = 25 * Math.max(0, n - (old?.stars || 0)); w[k] = { stars: Math.max(n, old?.stars || 0), score: Math.max(sim.score, old?.score || 0), secs: Math.max(1, Math.ceil(sim.score > (old?.score || 0) ? sim.t : old.secs)), streak: Math.max(sim.bestChain, old?.streak || 0) }; store.set('ladder', w); const all = Object.values(w); run = { mode: id, score: bestOf('ladder'), kos: all.length, streak: Math.max(...all.map(x => x.streak)), secs: all.reduce((a, x) => a + x.secs, 0) }; if (last) audio.sfx('cheer', 1.6); [...Array(n)].forEach((_, i) => setTimeout(() => audio.sfx('hit', { kind: 'upper', chain: i * 2 }), 250 + i * 250)); }
-    html = `<h2>${sim.won ? last ? 'NEW CHAMPION!' : 'YOU WIN!' : 'KNOCKED OUT'}</h2>${sim.won ? stars(n, true) : `<img class="face" src="${face(k)}" alt="">`}<div class="big">${num(sim.score)}</div><p class="note" id="rank">${sim.won ? n === 3 ? 'Not a scratch!' : n === 2 ? 'No hits taken earns 3 stars' : 'Two hits or fewer earn 2 stars' : FOES[k].title + ' wins this one'}</p>${spoils()}${run && !net.name ? nameForm : ''}${sim.won && !last ? `<button class="btn main" id="next">NEXT FIGHT</button><button class="btn" id="go">Fight again</button>` : `<button class="btn main" id="go">${sim.won ? 'DEFEND THE BELT' : 'TRY AGAIN'}</button>`}${drill}<div class="pair">${closet}<button class="btn" id="quit">The ladder</button></div>`;
+    html = `<h2>${sim.won ? last ? 'NEW CHAMPION!' : 'YOU WIN!' : 'KNOCKED OUT'}</h2>${sim.won ? stars(n, true) : `<img class="face" src="${face(k)}" alt="">`}<div class="big">${num(sim.score)}</div><p class="note" id="rank">${sim.won ? n === 3 ? 'Not a scratch!' : n === 2 ? 'No hits taken earns 3 stars' : 'Two hits or fewer earn 2 stars' : FOES[k].title + ' wins this one'}</p>${sim.won ? '' : hearts.why()}${spoils()}${run && !net.name ? nameForm : ''}${sim.won && !last ? `<button class="btn main" id="next">NEXT FIGHT</button><button class="btn" id="go">Fight again</button>` : `<button class="btn main" id="go">${sim.won ? 'DEFEND THE BELT' : 'TRY AGAIN'}</button>`}${drill}<div class="pair">${closet}<button class="btn" id="quit">The ladder</button></div>`;
   } else {
     const was = bestOf(id); top = sim.score > was; if (top) store.set(id === 'rush' ? 'best.rush' : 'best', sim.score); if (sim.score) run = { mode: id, score: sim.score, kos: sim.kos, streak: sim.bestChain, secs: Math.ceil(sim.t) };
-    html = `<h2>${top ? 'NEW BEST!' : id === 'rush' ? 'TIME IS UP' : 'KNOCKED OUT'}</h2><div class="big">${num(sim.score)}</div><p class="note" id="rank">${top ? '' : 'Your best: ' + num(bestOf(id))}</p>${spoils()}${run && !net.name ? nameForm : ''}${statBox()}<button class="btn main" id="go">AGAIN!</button>${drill}<div class="pair">${closet}<button class="btn" id="quit">Main menu</button></div>`;
+    html = `<h2>${top ? 'NEW BEST!' : id === 'rush' ? 'TIME IS UP' : 'KNOCKED OUT'}</h2><div class="big">${num(sim.score)}</div><p class="note" id="rank">${top ? '' : 'Your best: ' + num(bestOf(id))}</p>${hearts.why()}${spoils()}${run && !net.name ? nameForm : ''}${statBox()}<button class="btn main" id="go">AGAIN!</button>${drill}<div class="pair">${closet}<button class="btn" id="quit">Main menu</button></div>`;
   }
   partying = sim.won || top; show(html, true); countUp(); on('closet', () => { title(); openLocker(id === 'ladder' ? () => { title(); ladder(); } : title); }); on('drill', () => { title(); gym.openGym(g, tip); }); on('go', () => fight()); on('next', () => { rung++; fight(); }); on('quit', id === 'ladder' ? () => { title(); ladder(); } : title);
   if (!run || practice) return; const tell = () => { const r = $('rank'); if (r && net.state === 'sent' && net.rank) r.textContent = `World rank ${net.rank}` + (id === 'ladder' ? ' on the ladder' : top ? '' : `. Your best: ${num(bestOf(id))}`); };
@@ -233,7 +234,7 @@ function tick(real) {
   if (flying) { const q = flying; q.t += dt; const u = Math.min(1, q.t / .8), e = u * u * (3 - 2 * u); me.world(me.head, V); q.mesh.position.set(-2.4 * (1 - e) + V.x * e, .9 + Math.sin(u * Math.PI) * 1.3 + (V.y + .25 - .9) * e, 2.2 * (1 - e) + (V.z + .1) * e); q.mesh.rotation.set(0, q.t * 7, (1 - u) * 1.5); q.mesh.scale.setScalar(.9 + Math.sin(u * Math.PI) * .7); if (u >= 1) { q.mesh.visible = false; flying = null; } }
   if (sim.foe.state === 'nap' && dt && (zz -= dt) <= 0) { zz = .5; him.world(him.head, V); const [x, y] = at(V); hud.pop(x + 50 + Math.random() * 20, y - 30, 'Z', '#cfe0ff', 24 + Math.random() * 16); }
   if (sim.has('fire') && dt && Math.random() < .5) { me.world(me.gloves[Math.random() < .5 ? 'left' : 'right'], V); fx.spray(V, 1, ['#ff7a3d', '#ffd23f'], .6, 1.6); }
-  joy += (.15 + sim.heat * .1 - joy) * Math.min(1, real * .8); arena.step(T, real, joy); fx.step(dt || 0); if (state === 'play') { hud.step(sim, real, tilt, true); breath.step(g, dt); }
+  joy += (.15 + sim.heat * .1 - joy) * Math.min(1, real * .8); arena.step(T, real, joy); fx.step(dt || 0); if (state === 'play') { hud.step(sim, real, tilt, true); breath.step(g, dt); hearts.step(g, dt); }
   // camera: drifts with the lean, jumps on hits
   camX += (me.head.now[0] * .3 - camX) * Math.min(1, real * 7); const s = fx.shake * fx.shake * (set.calm ? .015 : .09), menu = state === 'title' || state === 'wait'; menuA += ((menu ? 1 : 0) - menuA) * Math.min(1, real * 3.5);
   const rise = air.camera(g, real); // the view follows a boxer who is sent up
@@ -243,7 +244,7 @@ function tick(real) {
     const L = view === 'locker', to = L ? { ...locker.shot, shift: .235 } : room, q = Math.min(1, real * (state === 'title' ? 4 : 0)); for (const k in shot) shot[k] += (to[k] - shot[k]) * q;
     const h = 2 * Math.tan(cam.fov * Math.PI / 360) * shot.d, u = menuA * menuA * (3 - 2 * menuA), sway = L ? 0 : 1; W.set(Math.sin(T * .45) * .32 * sway + (Math.random() - .5) * s * .5, shot.y + .32 + Math.sin(T * .6) * .06 * sway, 1.05 + shot.d - fx.zoom * .2); cam.position.lerp(W, u); W.set(0, shot.y - shot.shift * h, 1.05); V.lerp(W, u); tip *= 1 - u;
   }
-  cam.lookAt(V); cam.rotateZ(tip); gl.render(scene, cam);
+  cam.lookAt(V); cam.rotateZ(tip + hearts.sway(g)); gl.render(scene, cam);
 }
 store.get('best.rush', 0) > club.stats.rush && (club.stats.rush = store.get('best.rush', 0)); club.prizes(); club.trophies(); club.save(); // things already earned before there was a locker room
 meet('chef'); him.root.visible = false; hud.calm = set.calm; document.body.classList.toggle('calm', set.calm); resize(); applyDodge(); title(); requestAnimationFrame(frame);
