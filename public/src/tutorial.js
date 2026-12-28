@@ -94,7 +94,7 @@ export class Move extends Lesson {
   speak(touch, tilt) { this.touch = touch; this.tilt = tilt; this.steps = MOVES[this.id].steps(touch, tilt); this.lag = lagOf(touch, tilt); this.lay(); }
   get count() { const n = this.step?.n || 1; return n > 1 ? `${this.got} of ${n}` : ''; }
   lay() { // the marks of this step on their line
-    const s = this.step; this.now = null; this.row = this.bye = this.tries = 0; this.last = this.open = this.soon = null; if (!s) return;
+    const s = this.step; this.now = null; this.row = this.bye = this.tries = 0; this.last = this.open = this.soon = null; if (this.sim?.foe.state === 'air') this.sim.foe.dropped = true; /* he lands in peace while the new line is read */ if (!s) return;
     const T = this.seq ? s.marks.map((_, i) => i * TICK) : s.fly || !s.beep ? s.marks.map((_, i) => i) : [0, .5, 1, 1.45, 1.45 + high(0)]; this.marks = s.marks.map((icon, i) => ({ icon, at: T[i], state: '' }));
   }
   miss(why) { return this.tell('miss', why); }
