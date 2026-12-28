@@ -16,7 +16,8 @@ export function strand(pts, wide, thick, { out = [0, 0, -1], n = 14, m = 12, rid
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
 }
-export const bow = (c, k = 1) => [...pair(s => [P(ball(.1, 14, 10), c, [s * .115 * k, .01 * k, 0], [1.15 * k, .85 * k, .5 * k], [0, 0, s * .35]), P(ball(.05, 10, 8), shade(c, -.3), [s * .15 * k, .015 * k, 0], [1.1 * k, .75 * k, 1.08 * k], [0, 0, s * .35]), P(box(.06, .2, .025), c, [s * .055 * k, -.12 * k, 0], k, [0, 0, s * .4])]), P(ball(.045, 12, 9), shade(c, .25), [0, 0, 0], [k, 1.1 * k, 1.1 * k])]; // flat, facing +z
+export const bow = (c, k = 1, long = 1) => { const loop = (q, w, h, d, col) => P(strand([[q * .02, 0, 0], [q * .1, .025, 0], [q * .215 * w, .035, 0]], u => (.022 + .082 * Math.sin(Math.min(1, u * 1.15) * Q)) * h, u => .03 + d * Math.sin(u * 2.6), { n: 8, m: 10 }), col, [0, 0, 0], k); // flat, facing +z
+  return [...pair(q => [loop(q, 1, 1, .012, c), loop(q, .86, .6, .02, shade(c, -.3)), P(strand([[q * .01, -.01, -.005], [q * .06, -.12 * long, .0], [q * .1, -.24 * long, -.005]], u => .026 + .02 * u, () => .014, { n: 6, m: 8 }), c, [0, 0, 0], k)]), P(ball(.045, 12, 9), shade(c, .25), [0, .005 * k, 0], [k, 1.1 * k, 1.1 * k])]; };
 
 // ---------------------------------------------------------------- hair
 const cap = c => [P(ball(.31), c, [0, .05, -.035], [1.02, .95, 1])], fringe = (c, y = .215) => [P(ball(.16, 18, 12), c, [0, y, .15], [1.45, .42, .85], [-.25, 0, 0])];
