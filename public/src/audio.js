@@ -2,21 +2,26 @@
 import { FOES } from './foes.js';
 const { sin, min } = Math;
 let ac, master, music, fx, vol = { music: .7, sfx: .8 }, noiseBuf, timer = 0, next = 0, beat = 0, song = null; // song: a boxer's combo is being sung, so everything else keeps its voice down
+// One rule for the music: it begins with the first touch or key anywhere, is silent on the pause page (held) and while the app is hidden (away), and comes back by itself.
+let held = false, away = false; const quiet = p => p?.catch?.(() => {}), sleep = () => quiet(ac?.suspend()), wake = () => { if (ac && !held && !away && ac.state !== 'running') quiet(ac.resume()); }; // a phone call may refuse either: the next touch asks again
 export const audio = {
   boss: false, menu: false, heat: 0, // the music speeds up with the streak
+  listen(doc) { // phones allow sound when a finger is lifted, not when it lands
+    for (const n of ['touchend', 'mousedown', 'keydown', 'click']) doc.addEventListener(n, () => ac ? wake() : audio.start(), true); doc.addEventListener('visibilitychange', () => { away = doc.hidden; away ? sleep() : wake(); });
+  },
   start() {
     if (!ac) {
-      ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .55;
+      ac = new (window.AudioContext || window.webkitAudioContext)(); ac.onstatechange = wake; master = ac.createGain(); master.gain.value = .55;
       const comp = ac.createDynamicsCompressor(); master.connect(comp).connect(ac.destination); music = ac.createGain(); music.connect(master); fx = ac.createGain(); fx.connect(master); this.volume(vol);
       noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
-    if (ac.state !== 'running') ac.resume();
+    held = false; wake();
   },
   volume(v) { vol = v; if (fx) { music.gain.cancelScheduledValues(0); music.gain.value = .6 * v.music; fx.gain.value = 1.3 * v.sfx; } },
-  suspend() { ac?.suspend(); }, resume() { ac?.resume(); },
-  play(on) { clearInterval(timer); timer = 0; if (ac) hush(0); if (on && ac) { next = ac.currentTime + .05; beat = 0; timer = setInterval(sched, 60); } },
+  suspend() { held = true; sleep(); }, resume() { held = false; wake(); },
+  play(on) { clearInterval(timer); timer = on ? setInterval(sched, 60) : 0; beat = 0; if (ac) hush(0); }, // next stays: a new tune starts where the old one would have gone on, never on top of it
   get playing() { return !!timer; },
-  sfx(n, v) { if (ac && SFX[n]) SFX[n](ac.currentTime, v); },
+  sfx(n, v) { if (ac && ac.state !== 'interrupted' && SFX[n]) SFX[n](ac.currentTime, v); },
 };
 function tone(t, f0, f1, len, v, type = 'square', out = fx) {
   const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + len);
@@ -89,6 +94,7 @@ const SFX = {
 // A bouncy gym-funk loop: bass and drums, with a brass answer every other bar.
 const BASS = [98, 0, 98, 116.5, 0, 98, 130.8, 0, 87.3, 0, 87.3, 98, 0, 116.5, 130.8, 146.8], LEAD = [0, 0, 392, 0, 466, 0, 392, 349, 0, 0, 294, 349, 392, 0, 0, 0, 0, 0, 392, 0, 466, 0, 523, 587, 0, 523, 466, 0, 392, 349, 392, 0];
 function sched() {
+  if (ac?.state !== 'running' || !vol.music) return; if (next < ac.currentTime) next = ac.currentTime + .05; // what was missed stays missed: no burst
   const st = 60 / ((audio.menu ? 92 : 104) + audio.heat * 7 + (audio.boss ? 8 : 0)) / 4, key = audio.boss ? 2 ** (-3 / 12) : 1; // a boss drops the tune by three notes
   while (next < ac.currentTime + .18) {
     const b = beat % 16, t = next, bar = beat >> 4; if (b % 8 === 0 || b === 10) tone(t, 130, 42, .2, .55, 'sine', music); if (b % 8 === 4) { noise(t, .12, .3, 1900, 900, .7, 'bandpass', music); tone(t, 210, 120, .08, .14, 'triangle', music); }
