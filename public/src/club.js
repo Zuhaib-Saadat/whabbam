@@ -36,7 +36,7 @@ export const GOALS = [
   ['ko', 6, 'Knock out 6 boxers', 80], ['upper', 25, 'Land 25 uppercuts', 60], ['hook', 25, 'Land 25 hooks', 60], ['body', 25, 'Land 25 body blows', 60], ['dodge', 25, 'Dodge 25 punches', 70], ['perfect', 8, 'Make 8 perfect dodges', 80],
   ['special', 5, 'Use 5 special attacks', 70], ['catches', 5, 'Catch 5 gifts from the corner', 70], ['streak', 40, 'Reach a streak of 40', 80], ['fights', 4, 'Finish 4 fights', 60], ['rush', 30000, 'Score 30,000 in a Rush', 80], ['boss', 1, 'Knock out a boss', 90],
   ['launch', 3, 'Launch 3 opponents', 90], ['read', 1, 'Dodge every punch of a combo', 90], ['combo', 8, 'Land 8 combos', 80], ['juggle', 5, 'Land 5 hits in the air', 80],
-  ['payback', 4, 'Pay back 4 of their counters', 90], ['fit', 12, 'Win 12 rounds without running out of breath', 80],
+  ['payback', 3, 'Pay back 3 counters', 90], ['fit', 4, 'Win 4 rounds with breath to spare', 80],
 ], BEFORE = 12; // so many there were when a day did not yet say which goals it had
 const dayOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const goalsFor = (day, n) => { let h = 7; for (const c of day) h = (h * 31 + c.charCodeAt(0)) >>> 0; const left = [...Array(n)].map((_, i) => i), out = []; while (out.length < 3) { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; out.push(left.splice((h >>> 8) % left.length, 1)[0]); } return out; };
@@ -49,10 +49,10 @@ export class Club {
     this.coins = s.coins === undefined ? GIFT : n(s.coins); this.owned = new Set(Array.isArray(s.owned) ? s.owned.filter(k => typeof k === 'string') : []); this.fresh = new Set(Array.isArray(s.fresh) ? s.fresh : []);
     this.stats = newTally(); for (const k in this.stats) this.stats[k] = n(s.stats?.[k]); this.paid = new Set(Array.isArray(s.paid) ? s.paid : []);
     this.day = typeof s.day?.date === 'string' ? { date: s.day.date, did: { ...newTally(), ...s.day.did }, paid: Array.isArray(s.day.paid) ? s.day.paid : [], goals: this.fits(s.day.goals) ? s.day.goals : goalsFor(s.day.date, BEFORE) } : null;
-    this.known = new Set(Array.isArray(s.known) ? s.known : []); this.look = clean(s.look); for (const k in SLOTS) if (!this.has(k, this.look[k])) this.look[k] = DEFAULT[k];
+    this.known = new Set(Array.isArray(s.known) ? s.known : []); this.row = Math.min(3, n(s.row)); this.look = clean(s.look); for (const k in SLOTS) if (!this.has(k, this.look[k])) this.look[k] = DEFAULT[k];
   }
   fits(g) { return Array.isArray(g) && g.length === 3 && new Set(g).size === 3 && g.every(i => Number.isInteger(i) && GOALS[i]); }
-  save() { this.store.set('club', { coins: this.coins, owned: [...this.owned], fresh: [...this.fresh], stats: this.stats, paid: [...this.paid], day: this.day, known: [...this.known], look: this.look }); }
+  save() { this.store.set('club', { coins: this.coins, owned: [...this.owned], fresh: [...this.fresh], stats: this.stats, paid: [...this.paid], day: this.day, known: [...this.known], row: this.row, look: this.look }); }
   total(key) { return key === 'stars' ? Object.values(this.wins()).reduce((a, w) => a + (w.stars || 0), 0) : key === 'owned' ? this.count : this.stats[key]; }
   has(slot, id) { const i = item(slot, id); if (!i) return false; if (i.cost) return this.owned.has(slot + ':' + id); if (i.foe) return !!this.wins()[i.foe]; if (i.trophy) return this.paid.has(i.trophy); return true; }
   get count() { let n = 0; for (const s in SLOTS) for (const i of SLOTS[s].items) if (this.has(s, i.id)) n++; return n; }
@@ -61,13 +61,18 @@ export class Club {
     for (const [k, v] of Object.entries(change)) if (k in SLOTS ? !this.has(k, v) : !(COLOURS[k]?.includes(v) || (k in SIZES && Number.isFinite(v)))) return false;
     this.look = clean({ ...this.look, ...change }); for (const [k, v] of Object.entries(change)) this.fresh.delete(k + ':' + v); this.save(); return true;
   }
-  random(rand = Math.random) { const pick = a => a[Math.floor(rand() * a.length)], o = {}; for (const s in SLOTS) o[s] = pick(SLOTS[s].items.filter(i => this.has(s, i.id))).id; for (const c in COLOURS) o[c] = pick(COLOURS[c]); for (const z in SIZES) o[z] = rand(); return o; }
+  // The dice only play with looks: the gloves he relies on and whatever is in the corner stay, the gloves only change colour.
+  random(rand = Math.random) { const pick = a => a[Math.floor(rand() * a.length)], { gloves, kit } = this.look, o = {}; for (const s in SLOTS) o[s] = pick(SLOTS[s].items.filter(i => this.has(s, i.id))).id; for (const c in COLOURS) o[c] = pick(COLOURS[c]); for (const z in SIZES) o[z] = rand(); return { ...o, gloves, kit }; }
   today() { const date = dayOf(this.now()); if (this.day?.date !== date) this.day = { date, did: newTally(), paid: [], goals: goalsFor(date, GOALS.length) }; return this.day.goals.map(i => { const [key, need, text, coins] = GOALS[i]; return { i, text, need, coins, at: Math.min(need, this.day.did[key]), done: this.day.paid.includes(i) }; }); }
   trophies() { // pays out every trophy that has been reached; returns the new ones
     const got = []; for (const t of TROPHIES) if (!this.paid.has(t.id) && this.total(t.key) >= t.need) { this.paid.add(t.id); this.coins += t.coins || 0; if (t.item) this.fresh.add(t.slot + ':' + t.item); got.push(t); } return got;
   }
   // items won in the ladder that have not been shown yet
   prizes() { const w = this.wins(), out = []; for (const s in SLOTS) for (const i of SLOTS[s].items) if (i.foe && w[i.foe] && !this.known.has(i.foe)) { out.push({ slot: s, ...i }); this.fresh.add(s + ':' + i.id); } for (const p of out) this.known.add(p.foe); return out; }
+  // Ladder fights won in a row, 0 to 3; after three he is pumped up for the next one. A fight takes the count along and only a win brings it back, one higher (after a pumped fight it starts over):
+  // so losing, leaving halfway, starting again and closing the page all end it.
+  enter() { const n = this.row; this.row = 0; this.save(); return n; }
+  won(n) { this.row = n < 3 ? n + 1 : 0; this.save(); }
   // after a fight. extra: coins for new ladder stars
   finish(t, extra = 0) {
     t = { ...t, fights: 1 }; this.today(); const base = coinsFor(t) + extra; this.coins += base; for (const to of [this.stats, this.day.did]) for (const k in t) to[k] = MOST.includes(k) ? Math.max(to[k], t[k]) : to[k] + t[k];
