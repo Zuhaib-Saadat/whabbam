@@ -12,7 +12,7 @@ export function hop(F, sim, dt) { // called before his pose, every frame
   if (want && J.a < .05) { J.u = 0; J.side = J.side > 0 ? -1 : 1; } J.a += (want - J.a) * Math.min(1, dt * (want ? 8 : 14)); if (J.a < .01) J.a = 0;
   if (J.a) { const was = J.u; J.u = (J.u + dt / (st === 'gloat' ? .44 : .58)) % 1; if (J.u < was) J.side = -J.side; } // each hop goes the other way
   // on the ground he is squashed, in the air he is stretched while he moves fast
-  const g = .34, v = clamp((J.u - g) / (1 - g)), low = J.u < g ? Math.sin(J.u / g * Math.PI) : 0, fast = J.u < g ? 0 : Math.abs(1 - 2 * v), sq = J.a * (low * .15 - fast * .075), side = (J.side || 1) * mix(-1, 1, ease(v)) * J.a;
+  const g = .34, v = clamp((J.u - g) / (1 - g)), low = J.u < g ? Math.sin(J.u / g * Math.PI) : 0, fast = J.u < g ? 0 : Math.abs(1 - 2 * v), sq = J.a * (low * .13 - fast * .075), side = (J.side || 1) * mix(-1, 1, ease(v)) * J.a;
   J.y = 4 * v * (1 - v) * .27 * J.a; J.k *= Math.exp(-dt * 11); if (J.k < .01) J.k = 0; // the last of the kick
   B.position.set(side * .07, J.y + J.ky * J.k, J.kz * J.k); B.rotation.set(J.rx * J.k, 0, -side * .05); B.scale.set(1 + sq * .7, 1 - sq, 1 + sq * .7);
   J.hang = 4 * v * (1 - v) * .75 * J.a;
@@ -43,8 +43,8 @@ export const FOE = {
     const c = Math.cos(rx), s = Math.sin(rx), own = ([x, y, z]) => { y -= by; z -= bz; return [x, y * c + z * s, z * c - y * s]; }; // from the ring's directions into his own, leaning ones
     for (const h of ['left', 'right']) {
       const q = h === 'left' ? -1 : 1, p = F.feet[h], turn = [-Q * .94 * k - rx, 0, -q * .16 * k], size = 1 + k * .12 + late * .33 + v * .5; p.obj.hot = hit ? 1 : .38 * k + late * .45 + (a.cued ? .25 * Math.sin(F.t * 40) : 0); p.obj.inner.rotation.x = 0;
-      if (hit) { const from = (J.from ||= {})[h] ||= p.now.slice(0, 3), end = own([q * .2, .72, 1.95]); p.snap(from.map((w, i) => mix(w, end[i], e))); p.to.splice(3, 6, ...turn, size, size, size); }
-      else if (k > .02) { p.aim(own([q * (.225 + late * .04) + j(), mix(.2, .94 - late * .04, k) + j(), mix(.1, .5 - late * .15, k)]), turn, [size, size, size]); J.from = null; }
+      if (hit) { const from = (J.from ||= {})[h] ||= p.now.slice(0, 3), end = own([q * .24, .72, 1.95]); p.snap(from.map((w, i) => mix(w, end[i], e))); p.to.splice(3, 6, ...turn, size, size, size); }
+      else if (k > .02) { p.aim(own([q * (.285 + late * .03) + j(), mix(.2, .98 - late * .04, k) + j(), mix(.1, .5 - late * .15, k)]), turn, [size, size, size]); J.from = null; }
       F.glove(h, hit ? [q * 1.05, 1.5, -.5] : [q * (.62 + .3 * k), mix(1.1, .82, k) + j(), mix(.4, -.25, k)], [.4 * k, 0, q * .3 * k]);
     }
     return 'angry';

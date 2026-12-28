@@ -50,7 +50,7 @@ const all = Object.entries(SLOTS).flatMap(([s, v]) => v.items.map(i => ({ s, ...
   for (const kind of ['jab', 'hook', 'upper']) { till(() => s.prompt?.id === 'juggle' && s.prompt.open); hit(kind); go(.3); } assert.deepEqual([t.combo, t.launch, t.juggle, t.perfect], [1, 1, 3, 1]); assert.equal(t.upper, 2); assert.equal(t.hook, 1); assert.equal(t.hits, s.hits);
   till(() => s.foe.state === 'idle'); s.foe.wait = 99; s.foe.guard = 'high'; for (let i = 0; i < 3; i++) { hit('body'); go(.42); } assert.equal(t.combo, 2); assert.equal(t.launch, 1); assert.equal(t.hits, s.hits); till(() => s.foe.state === 'idle');
   s.call(0); till(() => t.read === 1 || t.combo > 2 || s.taken, () => { const a = s.foe.atk; return { lean: a && !a.fake && (s.foe.state === 'strike' || s.foe.t > a.T - .1) ? a.beats[0] : null }; }); assert.equal(t.read, 1); assert.equal(s.reads, 1); assert.equal(s.launches, 1);
-  assert.equal(coinsFor({ ...newTally(), launch: 1, read: 1 }) - coinsFor(newTally()), 7);
-  const c = new Club(box(), () => ({})); c.finish({ ...newTally(), launch: 25, read: 50 }); assert.ok(c.has('sparks', 'pow') && c.has('back', 'bam')); assert.ok(c.wear({ sparks: 'pow', back: 'bam' })); assert.equal(c.wear({ back: 'joey' }), false); assert.ok(new Club(box(), () => ({ roo: { stars: 1 } })).wear({ back: 'joey' }));
+  assert.equal(coinsFor({ ...newTally(), launch: 1, read: 1 }) - coinsFor(newTally()), 8);
+  const c = new Club(box(), () => ({})); c.finish({ ...newTally(), launch: 25, read: 15 }); assert.ok(c.has('sparks', 'pow') && c.has('back', 'bam')); assert.ok(c.wear({ sparks: 'pow', back: 'bam' })); assert.equal(c.wear({ back: 'joey' }), false); assert.ok(new Club(box(), () => ({ roo: { stars: 1 } })).wear({ back: 'joey' }));
 }
 const price = all.reduce((a, i) => a + (i.cost || 0), 0); console.log(`club ok: ${all.length} items, ${price} coins for everything on sale`);
