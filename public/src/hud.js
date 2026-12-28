@@ -39,7 +39,7 @@ export const hud = {
   flight(sim, box) {
     const f = sim.foe, a = f.state === 'air' && !f.dropped ? f.air : null;
     if (a && fly.air !== a) {
-      const old = fly.air && fly.n === a.n - 1 ? fly.left : null, [from, to] = a.zone.map(onBar), best = (a.zone[0] + a.zone[1]) / 2; if (!a.n) { fly.best = []; fly.sayT = 0; } Object.assign(fly, { air: a, n: a.n, shot: null, left: from, hold: 0 });
+      const old = fly.air && fly.n === a.n - 1 ? fly.left : null, [from, to] = a.zone.map(onBar), best = (a.zone[0] + a.zone[1]) / 2; if (!a.n) fly.best = []; if (!a.n || fly.tone === 'bad') fly.sayT = 0; /* an old mistake never stands over a new flight */ Object.assign(fly, { air: a, n: a.n, shot: null, left: from, hold: 0 });
       range.style.left = from + '%'; range.style.width = to - from + '%'; dots.forEach((d, i) => { const u = best - (3 - i) * COUNT / a.T; d.at = u; d.hidden = u < VIEW[0] + .01; d.style.left = onBar(u) + '%'; }); box.dataset.n = a.n === pips.length - 1 ? 'last' : a.n; last.lit = -1; this.stars(a.n);
       range.getAnimations().forEach(x => x.cancel()); range.animate(this.calm ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translateX(${old === null ? 0 : (old - from) / 100 * bar.clientWidth}px) scaleY(1.7)` }, { transform: 'scaleY(1.35)', offset: .6 }, { transform: 'none' }], { duration: 150, easing: 'ease-out' }); // hops to its new place, so that the eye goes with it
     }
