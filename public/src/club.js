@@ -29,7 +29,7 @@ export const TROPHIES = [
   { id: 'juggle', name: 'Keep it up', text: 'Land 50 hits on boxers in the air', key: 'juggle', need: 50, coins: 300 },
   { id: 'combo', name: 'Combo artist', text: 'Land 100 combos', key: 'combo', need: 100, coins: 400 },
   { id: 'ko', name: 'Heavyweight', text: 'Knock out 100 boxers', key: 'ko', need: 100, slot: 'gloves', item: 'gold' },
-  { id: 'dressed', name: 'Best dressed', text: 'Own 40 items', key: 'owned', need: 40, coins: 500 },
+  { id: 'dressed', name: 'Best dressed', text: 'Buy or win 25 items', key: 'owned', need: 25, coins: 500 },
 ];
 // a day remembers which goals it was given by their place in this list: only ever add at the end
 export const GOALS = [
@@ -55,7 +55,7 @@ export class Club {
   save() { this.store.set('club', { coins: this.coins, owned: [...this.owned], fresh: [...this.fresh], stats: this.stats, paid: [...this.paid], day: this.day, known: [...this.known], look: this.look }); }
   total(key) { return key === 'stars' ? Object.values(this.wins()).reduce((a, w) => a + (w.stars || 0), 0) : key === 'owned' ? this.count : this.stats[key]; }
   has(slot, id) { const i = item(slot, id); if (!i) return false; if (i.cost) return this.owned.has(slot + ':' + id); if (i.foe) return !!this.wins()[i.foe]; if (i.trophy) return this.paid.has(i.trophy); return true; }
-  get count() { let n = 0; for (const s in SLOTS) for (const i of SLOTS[s].items) if (this.has(s, i.id)) n++; return n; }
+  get count() { let n = 0; for (const s in SLOTS) for (const i of SLOTS[s].items) if ((i.cost || i.foe || i.trophy) && this.has(s, i.id)) n++; return n; } // what is free from the start does not count
   buy(slot, id) { const i = item(slot, id); if (!i?.cost || this.has(slot, id) || this.coins < i.cost) return false; this.coins -= i.cost; this.owned.add(slot + ':' + id); this.trophies(); this.save(); return true; }
   wear(change) {
     for (const [k, v] of Object.entries(change)) if (k in SLOTS ? !this.has(k, v) : !(COLOURS[k]?.includes(v) || (k in SIZES && Number.isFinite(v)))) return false;
