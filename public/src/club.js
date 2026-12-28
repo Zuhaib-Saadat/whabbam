@@ -62,7 +62,8 @@ export class Club {
     this.look = clean({ ...this.look, ...change }); for (const [k, v] of Object.entries(change)) this.fresh.delete(k + ':' + v); this.save(); return true;
   }
   // The dice only play with looks: the gloves he relies on and whatever is in the corner stay, the gloves only change colour.
-  random(rand = Math.random) { const pick = a => a[Math.floor(rand() * a.length)], { gloves, kit } = this.look, o = {}; for (const s in SLOTS) o[s] = pick(SLOTS[s].items.filter(i => this.has(s, i.id))).id; for (const c in COLOURS) o[c] = pick(COLOURS[c]); for (const z in SIZES) o[z] = rand(); return { ...o, gloves, kit }; }
+  random(rand = Math.random) { const pick = a => a[Math.floor(rand() * a.length)], { gloves, kit } = this.look, o = {}; for (const s in SLOTS) o[s] = pick(SLOTS[s].items.filter(i => this.has(s, i.id))).id; for (const c in COLOURS) o[c] = pick(COLOURS[c]); for (const z in SIZES) o[z] = rand();
+    for (const s of ['beard', 'lashes', 'makeup', 'marks', 'face']) if (rand() < .4) o[s] = 'none'; if (o.beard !== 'none') rand() < .5 ? o.beard = 'none' : o.lashes = o.makeup = 'none'; /* a face with everything on it at once is for those who choose it */ return { ...o, gloves, kit }; }
   today() { const date = dayOf(this.now()); if (this.day?.date !== date) this.day = { date, did: newTally(), paid: [], goals: goalsFor(date, GOALS.length) }; return this.day.goals.map(i => { const [key, need, text, coins] = GOALS[i]; return { i, text, need, coins, at: Math.min(need, this.day.did[key]), done: this.day.paid.includes(i) }; }); }
   trophies() { // pays out every trophy that has been reached; returns the new ones
     const got = []; for (const t of TROPHIES) if (!this.paid.has(t.id) && this.total(t.key) >= t.need) { this.paid.add(t.id); this.coins += t.coins || 0; if (t.item) this.fresh.add(t.slot + ':' + t.item); got.push(t); } return got;
