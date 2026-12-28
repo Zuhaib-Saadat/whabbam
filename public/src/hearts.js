@@ -29,7 +29,7 @@ function draw(g) {
   const { sim } = g, q = sim.p, stars = q.woozy > 0 && !q.dead, wait = sim.pumped && party < 1.05 && !g.set.calm;
   set('hp', q.hp, (n, old) => { real.forEach((e, i) => face(e, i < n ? old !== undefined && i >= old ? 'back' : '' : old !== undefined && i < old ? 'broke' : 'empty')); if (old === undefined) return; row.classList.toggle('last', n === 1); if (n < old) { again(row, 'look'); if (n === 1) again(row, 'say'); g.sfx('crack', old - n); } });
   set('streak', sim.pumped || !sim.counts ? -1 : sim.streak, (n, old) => { row.classList.toggle('nopips', n < 0); row.classList.toggle('ready', n >= PUMP.after); pips.forEach((e, i) => e.setAttribute('class', i >= n ? '' : old >= 0 && i >= old ? 'on new' : 'on')); });
-  set('air', wait ? -1 : q.extra, (n, old) => air.forEach((e, i) => face(e, i < n ? 'on' : n < 0 ? 'soon' : old > i && sim.pumped ? 'pop' : ''))); set('full', q.extra > 0 || wait, v => g.$('hud').classList.toggle('pumped', v));
+  set('air', wait ? -1 : q.extra, (n, old) => { air.forEach((e, i) => face(e, i < n ? 'on' : n < 0 ? 'soon' : old > i && sim.pumped ? 'pop' : '')); if (old > n && n >= 0 && sim.pumped) again(row, 'look'); }); set('full', q.extra > 0 || wait, v => g.$('hud').classList.toggle('pumped', v));
   set('stars', stars, v => row.classList.toggle('shaky', v)); set('clock', stars && !q.extra, v => g.$('hud').classList.toggle('shaking', v)); set('safe', q.extra > 0, v => row.classList.toggle('covered', v)); // which hearts the next hit would take: the balloons, if there are any
 }
 // The balloons on their way: from your head into the row, or off into the wide world. Two elements, used again and again.
@@ -65,15 +65,15 @@ export function step(g, dt) {
   set('veil', (daze < .02 ? 0 : daze * (calm ? .45 : .5 + .5 * max(0, 1 - (.8 - beat) * 3.2))).toFixed(2), v => { veil.style.opacity = v; });
 }
 export function show(e, g) {
-  if (!row) return; const { me, him, fx, hud, sim, V } = g;
+  if (!row) build(g); const { me, fx, hud, sim, V } = g; if (was.sim !== sim) fresh(g);
   switch (e.type) {
     case 'pumped': party = 0; g.sfx('pumped'); g.buzz([18, 180, 18, 180, 30, 90, 60]); break;
     case 'spent': { // a pop and not a wound: yellow scraps, and he stands there a little smaller
-      me.world(me.head, V); V.y += .2; const [x, y] = g.at(V); fx.pop(V, .6, '#ffd23f'); fx.wave(V, 1.5, '#fff'); fx.spray(V, 16, ['#ffd23f', '#ff9f1c', '#fff'], 3.4); g.sfx('pop'); g.buzz([8, 30, 24]); g.bubble(x + (e.left ? 1 : -1) * min(innerWidth * .28, 150), y - 26, 'POP!', 'burst', { color: '#ffd23f' }); if (sim.p.woozy) hud.word('SAVED!', 'THE EXTRA HEARTS TOOK IT', '#ffd23f', 1.2); break; }
+      me.world(me.head, V); V.y += .2; const [x, y] = g.at(V); fx.pop(V, .6, '#ffd23f'); fx.wave(V, 1.5, '#fff'); fx.spray(V, 16, ['#ffd23f', '#ff9f1c', '#fff'], 3.4); g.sfx('pop'); g.buzz([8, 30, 24]); g.bubble(x + (e.left ? 1 : -1) * min(innerWidth * .28, 150), y - 26, 'POP!', 'burst', { color: '#ffd23f' }); break; }
     case 'calmed': if (e.left) { leave(g, e.left); g.sfx('letgo'); } break; // the job is done: what is left is let go
     case 'woozy': g.sfx('stars'); g.sfx('hush', e.secs); fx.spray((me.world(me.head, V), V), 10, ['#ffd23f', '#fff4dc'], 2.6, 2.4); words.innerHTML = 'SEEING<br>STARS!'; badge.className = ''; break;
     case 'steady': g.sfx('steady'); g.sfx('hush', 0); words.textContent = 'PHEW!'; again(badge, 'phew'); again(row, 'well'); me.world(me.head, V); fx.wave(V, 1.2, '#3ddbb4'); me.torso.kick([0, .6, 0]); break;
-    case 'hurt': if (e.woozy && !e.extra) { if (sim.mode.clock) hud.word(`-${sim.mode.STARS} SECONDS!`, 'HIT WHILE SEEING STARS', '#ff6b6b', 1.3); else out = was.hp || 0; } break;
+    case 'hurt': if (e.woozy && e.extra) hud.word('SAVED!', 'THE EXTRA HEARTS TOOK IT', '#ffd23f', 1.2); else if (e.woozy) { if (sim.mode.clock) hud.word(`-${sim.mode.STARS} SECONDS!`, 'HIT WHILE SEEING STARS', '#ff6b6b', 1.3); else out = was.hp || 0; } break;
     case 'dead': if (e.woozy) { g.sfx('hush', 0); g.sfx('lightsout'); fx.spray((me.world(me.head, V), V), 26, ['#ffd23f', '#fff4dc', '#fff'], 4.2, 3); hud.word('LIGHTS OUT!', 'SEEING STARS + HIT = OUT', '#c9a6ff', 1.6, 'mid'); } break;
   }
 }
