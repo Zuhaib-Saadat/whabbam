@@ -36,7 +36,7 @@ Object.assign(PUNCH, { spin: { hit: .27, len: .56, pts: 0, dmg: 0, zone: 'high' 
 export const CALL = .8, MIN_GAP = .46, ARMOR = .5, READ = { pts: 200, tired: 2.3 };
 // ---- breath. Every punch costs some (nothing while he is helpless), and it comes back slowly after a short rest: about seven seconds from empty to full, so dodging one attack does not fill it. With enough of it nothing changes; below LOW punches get slower, below MISS
 // they can go wide as well. The timed moves, the juggling and the specials never do either, and he never runs out completely.
-export const BREATH = { cost: { jab: .11, body: .12, hook: .14, upper: .17 }, helpless: 0, REST: .7, FILL: .155, dodge: .04, perfect: .14, move: .12, hurt: 1, LOW: .3, MISS: .15, slow: .35, wide: .4, OK: .45 };
+export const BREATH = { cost: { jab: .11, body: .12, hook: .14, upper: .17 }, helpless: 0, REST: .7, FILL: .155, dodge: .04, perfect: .14, move: .12, hurt: .6, LOW: .3, MISS: .15, slow: .35, wide: .4, OK: .45 };
 // ---- gear. It only does something for somebody who is out of breath: below LOW and MISS better gloves are slowed down less and go wide less often. With enough breath
 // all gloves are the same, harm and points always are, and the big moves need no help. acc and speed: by rating, 1 (free) to 4. kit: one thing for the corner.
 export const GEAR = {
@@ -335,7 +335,7 @@ export class Sim {
     const p = this.p, chain = this.chain, mult = this.mult, stars = p.woozy > 0, extra = p.extra > 0, safe = !!this.opts.safe; this.chain = 0; this.taken++;
     if (extra) { p.extra = stars ? 0 : p.extra - 1; this.emit('spent', { left: p.extra }); } else if (this.mode.clock) this.time(-(stars ? this.mode.STARS : this.mode.HIT)); else if (!safe) p.hp = stars ? 0 : p.hp - 1;
     if (p.charge) { p.charge = null; p.meter = .5; this.emit('uncharged'); } p.hurt = .38; p.punch = p.next = null; p.counter = 0; p.flow = p.opening = null; p.lean = null; p.rest = DODGE.REST;
-    if (a.counter) this.sore = Math.min(COUNTER.peace.length, this.sore + 1); else if (!stars) this.air(BREATH.hurt); this.calm = Math.max(this.calm, COUNTER.mercy + COUNTER.hearts * (this.maxHp - p.hp) + (a.counter ? COUNTER.peace[this.sore - 1] : 0));
+    if (a.counter) this.sore = Math.min(COUNTER.peace.length, this.sore + 1); else if (!stars) p.breath = Math.max(p.breath, BREATH.hurt); this.calm = Math.max(this.calm, COUNTER.mercy + COUNTER.hearts * (this.maxHp - p.hp) + (a.counter ? COUNTER.peace[this.sore - 1] : 0));
     this.foe.queue = []; this.go('gloat', { atk: a }); this.emit('hurt', { atk: a, chain, mult, hp: p.hp, extra, woozy: stars });
     if (p.hp <= 0) { p.dead = true; this.streak = 0; this.emit('dead', { woozy: stars }); } else if (a.counter && !stars && !this.opts.drill && (!safe || this.opts.stars)) this.stars(); // a lesson has to ask for it
   }
