@@ -21,7 +21,7 @@ export const COMBOS = {
   gut: { name: 'GUT BUSTER', seq: ['body', 'body', 'body'], pts: 600, dmg: 5, stun: 2.5 }, // opens a high guard
   onetwo: { name: 'ONE-TWO-BOOM', seq: ['jab', 'jab', 'upper'], swap: true, pts: 600, dmg: 5, stun: 2.2 }, // opens a low one; the jabs need both hands
   spin: { name: 'TURNAROUND', pts: 800, dmg: 8, stun: 2.6, within: .55 }, // slip a punch, then hook the same way the body is already turning
-  launch: { name: 'WHABBAM!', pts: 800, dmg: 6, within: .6 }, // a perfect duck, then an uppercut
+  launch: { name: 'WHABBAM!', pts: 800, dmg: 8, within: .6 }, // a perfect duck, then an uppercut
 };
 const TOUGH = 6, STALE = .4; // for so many seconds after a stun he is ready for the first two: they hurt, but do not stun again and are worth less
 const EARLY = .2; // a hook or uppercut started this shortly before the dodge is confirmed still turns into the big one
@@ -34,6 +34,12 @@ Object.assign(PUNCH, { spin: { hit: .27, len: .56, pts: 0, dmg: 0, zone: 'high' 
 // him dizzy or knock him out, and a slip gives no turnaround before the last punch. Only a WHABBAM! breaks it; after a special he starts the same one over.
 // Dodging all of it wears him out: points for every punch in it, and for as long as he is tired every hit is a counter.
 export const CALL = .8, MIN_GAP = .46, ARMOR = .5, READ = { pts: 200, tired: 2.3 };
+// ---- breath. Every punch costs some, and it comes back after a short rest. With enough of it nothing changes; below LOW punches get slower, below MISS
+// they can go wide as well. The timed moves, the juggling and the specials never do either, and he never runs out completely.
+export const BREATH = { cost: { jab: .08, body: .105, hook: .13, upper: .17 }, helpless: .5, REST: .45, FILL: .36, dodge: .05, perfect: .15, move: .15, hurt: .5, LOW: .3, MISS: .15, slow: .35, wide: .4, OK: .45 };
+// ---- his counters. Now and then he catches a punch and sends one straight back. Dodge that, and whatever you hit him with next is a WHABBAM!.
+// GAP: seconds between two of them. mercy: seconds without one after the player has been hit. odds: for a punch at a boxer who is standing there; more for the same punch again and again, and for one that goes wide.
+export const COUNTER = { GAP: 8, mercy: 7, odds: .4, same: 2, wide: 2, wind: .62, within: .7 };
 export const PTS = { dodge: 100, perfect: 250, ko: 1000, boss: 3000 };
 // ACTIVE: how long a lean protects. PERFECT: leaning this late is a perfect dodge. GRACE: forgives a lean that starts just after the glove lands.
 export const DODGE = { ACTIVE: .75, PERFECT: .2, GRACE: .06, REST: .1 };
@@ -58,7 +64,7 @@ export class Sim {
     this.rand = rng(seed); this.opts = opts; this.events = []; this.t = 0;
     this.mode = opts.mode || MODES.gauntlet; this.maxHp = opts.hp || this.mode.hearts || HP;
     this.clock = this.mode.clock || 0; this.taken = 0; this.won = this.timeUp = false; this.score = 0; this.bosses = 0; this.chain = 0; this.bestChain = 0; this.kos = 0; this.hits = 0; this.dodges = 0; this.perfects = 0; this.round = 0;
-    this.p = { hp: this.maxHp, meter: 0, charge: null, special: null, buff: null, item: null, lastBuff: '', punch: null, next: null, lean: null, leanT: 0, rest: 0, hurt: 0, inv: 0, counter: 0, dead: false, deadT: 0, last: 'right', flow: null, opening: null }; this.combos = this.launches = this.reads = 0;
+    this.p = { hp: this.maxHp, meter: 0, charge: null, special: null, buff: null, item: null, lastBuff: '', punch: null, next: null, lean: null, leanT: 0, rest: 0, hurt: 0, inv: 0, counter: 0, dead: false, deadT: 0, last: 'right', flow: null, opening: null, breath: 1, rested: 9, winded: false, same: 0, kind: '' }; this.combos = this.launches = this.reads = this.paybacks = this.misses = 0; this.calm = 5; // calm: seconds before he may catch a punch
     this.newFoe();
   }
   get mult() { return Math.min(10, 1 + Math.floor(this.chain / STREAK_STEP)); }
@@ -81,6 +87,16 @@ export class Sim {
   }
   go(state, data) { if (!['call', 'wind', 'strike'].includes(state)) this.foe.combo = null; Object.assign(this.foe, { state, t: 0 }, data); }
 
+  // ---------------------------------------------------------------- breath
+  // 0 with enough breath, 1 with none at all: how much slower the punches are, and how often they go wide
+  get heavy() { return Math.max(0, 1 - this.p.breath / BREATH.LOW); }
+  get wild() { return Math.max(0, 1 - this.p.breath / BREATH.MISS); }
+  breathe(dt) {
+    const p = this.p; if (this.opts.safe && !this.opts.breath) { p.breath = 1; return; } if ((p.rested += dt) > BREATH.REST) this.air(BREATH.FILL * dt);
+    if (!p.winded && p.breath < BREATH.LOW) { p.winded = true; this.emit('winded'); } else if (p.winded && p.breath > BREATH.OK) { p.winded = false; this.emit('fresh'); }
+  }
+  air(v) { const p = this.p; p.breath = Math.max(0, Math.min(1, p.breath + v)); }
+
   // inp: { punch: { kind, hand } and release: name of a special, for this step only; hold: a finger rests on the screen;
   //        lean: 'left' | 'right' | 'duck' | null for as long as it is held }
   step(dt, inp = {}) {
@@ -91,8 +107,8 @@ export class Sim {
       if (!this.clock) { this.timeUp = true; return this.emit('timeUp'); }
     }
     for (const k of ['hurt', 'inv', 'counter', 'rest']) p[k] = Math.max(0, p[k] - dt);
-    if (p.opening && (p.opening.t += dt) > COMBOS[p.opening.id].within) p.opening = null; if (p.flow && (p.punch && !p.punch.done ? p.punch.at : this.t) - p.flow.at > BEAT[1]) p.flow = null; // a punch thrown in time counts, even if it lands later
-    this.rewards(dt); this.lean(dt, inp.lean || null); this.special(dt, inp.hold, inp.release); this.punch(dt, inp.punch); this.fight(dt);
+    if (p.opening && (p.opening.t += dt) > (p.opening.any ? COUNTER.within : COMBOS[p.opening.id].within)) p.opening = null; if (p.flow && (p.punch && !p.punch.done ? p.punch.at : this.t) - p.flow.at > BEAT[1]) p.flow = null; // a punch thrown in time counts, even if it lands later
+    this.calm = Math.max(0, this.calm - dt); this.breathe(dt); this.rewards(dt); this.lean(dt, inp.lean || null); this.special(dt, inp.hold, inp.release); this.punch(dt, inp.punch); this.fight(dt);
   }
 
   lean(dt, want) {
@@ -142,7 +158,7 @@ export class Sim {
     if (want) p.next = { ...want, keep: .22 };
     if (p.next && (p.next.keep -= dt) <= 0) p.next = null;
     if (p.punch) {
-      p.punch.t += dt; const d = PUNCH[p.punch.kind];
+      p.punch.t += dt * p.punch.pace; const d = PUNCH[p.punch.kind];
       if (!p.punch.done && p.punch.t >= d.hit) { p.punch.done = true; this.land(p.punch, d); }
       if (p.punch.t >= d.len) p.punch = null;
     }
@@ -150,22 +166,29 @@ export class Sim {
       const { kind, hand } = p.next; p.next = null; if (this.fits(kind, hand)) this.big(hand); else this.start(kind, hand);
     }
   }
-  start(kind, hand) { const p = this.p; p.punch = { kind, hand, t: 0, done: false, at: this.t }; p.last = hand; this.emit('punch', { kind, hand }); }
+  start(kind, hand) {
+    const p = this.p, f = this.foe, row = this.rowing(kind), free = !(kind in BREATH.cost) || ['air', 'enter', 'ko'].includes(f.state) || this.opts.safe && !this.opts.breath;
+    if (!free) { this.air(-BREATH.cost[kind] * (this.helpless || f.state === 'nap' ? BREATH.helpless : 1)); p.rested = 0; }
+    const sure = free || row; p.punch = { kind, hand, t: 0, done: false, at: this.t, row, pace: sure ? 1 : 1 / (1 + BREATH.slow * this.heavy), wide: !sure && this.wild > 0 && this.rand() < BREATH.wide * this.wild }; p.last = hand; this.emit('punch', { kind, hand });
+  }
+  // the next punch of a row, on the beat: neither tiredness nor a quick hand of his can spoil it
+  rowing(kind) { const w = this.p.flow, gap = w ? this.t - w.at : 0; return !!w && gap >= BEAT[0] && gap <= BEAT[1] && Object.values(COMBOS).some(c => c.seq && c.seq[w.seq.length] === kind && w.seq.every((k, i) => k === c.seq[i])); }
   // the right punch at the right moment turns into something bigger
-  fits(kind, hand) { const o = this.p.opening; return !!o && this.foe.state !== 'ko' && (o.id === 'spin' ? kind === 'hook' && hand !== o.dir : kind === 'upper'); }
-  big(hand) { const p = this.p, { id } = p.opening, broke = this.foe.combo?.name; p.opening = null; this.foe.queue = []; this.go('stun', { len: .8, why: 'caught', atk: null }); this.start(id, hand); p.punch.broke = broke; }
+  fits(kind, hand) { const o = this.p.opening; return !!o && this.foe.state !== 'ko' && (o.any || (o.id === 'spin' ? kind === 'hook' && hand !== o.dir : kind === 'upper')); }
+  big(hand) { const p = this.p, { id, any } = p.opening, broke = this.foe.combo?.name; p.opening = null; this.foe.queue = []; this.go('stun', { len: .8, why: 'caught', atk: null }); this.start(id, hand); p.punch.broke = broke; p.punch.payback = !!any; }
   // a dodge gives an opening for a moment; a punch that was already on its way may use it
-  open(id, dir) { const p = this.p, q = p.punch; p.opening = { id, dir, t: 0 }; if (q && this.t - q.at <= EARLY && this.fits(q.kind, q.hand)) this.big(q.hand); }
+  open(id, dir, any = false) { const p = this.p, q = p.punch; p.opening = { id, dir, any, t: 0 }; if (q && this.t - q.at <= EARLY && this.fits(q.kind, q.hand)) this.big(q.hand); }
 
   land(q, d) {
     const f = this.foe, p = this.p;
     if (f.state === 'enter' || f.state === 'ko') return this.emit('whiff', q);
     if (f.state === 'air') return this.juggle(q); if (f.state === 'down') return this.emit('whiff', q); if (q.kind === 'spin' || q.kind === 'launch') return this.combo(q.kind, q);
+    if (q.wide) { p.flow = null; this.misses++; this.emit('miss', { kind: q.kind, hand: q.hand }); if (f.state === 'idle' && this.catches(COUNTER.wide)) this.parry(q); return; }
+    p.same = q.kind === p.kind ? p.same + 1 : 1; p.kind = q.kind; if (f.state === 'idle' && !q.row && !this.has('fire') && this.catches(p.same > 2 ? COUNTER.same : 1)) return this.parry(q);
     const open = f.state !== 'idle', clean = open || this.has('fire') || (f.guard === 'high' ? d.zone === 'low' : d.zone === 'high');
     if (!clean) {
-      p.flow = null; f.blocked++; this.emit('block', { kind: q.kind, hand: q.hand, guard: f.guard });
-      if (f.blocked >= 3) { f.blocked = 0; f.queue = []; this.wind({ kind: 'straight', hand: this.rand() < .5 ? 'left' : 'right', wind: .62, counter: true }); }
-      return;
+      p.flow = null; if (++f.blocked >= 3) return this.parry(q); // hammering on his guard always gets an answer
+      this.emit('block', { kind: q.kind, hand: q.hand, guard: f.guard }); return;
     }
     const counter = p.counter > 0, flow = this.flow(q);
     p.meter = Math.min(1, p.meter + METER[q.kind]); if (f.state === 'nap') f.woken++;
@@ -173,6 +196,12 @@ export class Sim {
     if (!open && flow < 2 /* a row on the beat keeps the guard open */ && ++f.guardHits >= (f.guard === 'high' ? 2 : 3)) { f.guardHits = 0; f.guard = f.guard === 'high' ? 'low' : 'high'; this.emit('guard', { guard: f.guard }); }
     this.gain(d.pts * (counter ? 2 : 1), 'hit', { kind: q.kind, hand: q.hand, zone: d.zone, counter, armor: !!f.combo });
     if (f.hp <= 0) this.knockout(q.kind, q.hand); else if (flow === 9) this.combo(p.flow.id, q); else if (!this.helpless && !f.combo && f.state !== 'strike' && f.daze >= f.d.dizzyAt) this.daze();
+  }
+  // Does he catch this one? Rarely at first, more often as the opponents get better.
+  catches(k) { const f = this.foe; return !this.calm && !this.opts.safe && !this.opts.drill && !!f.d.counter && this.rand() < COUNTER.odds * k * (f.d.counter.often || 1) * Math.min(1, .4 + .06 * this.mode.level(this)); }
+  parry(q) {
+    const f = this.foe, c = f.d.counter, hand = this.rand() < .5 ? 'left' : 'right', back = { kind: c.kind, hand, wind: COUNTER.wind, counter: true }; this.p.flow = null; this.p.same = 0; this.calm = COUNTER.GAP; f.plain++; f.blocked = f.guardHits = 0;
+    this.emit('parry', { kind: q.kind, hand: q.hand, foe: f.name }); f.queue = c.fake ? [back] : []; this.wind(c.fake ? { kind: c.fake, hand: hand === 'left' ? 'right' : 'left', wind: 1, fake: .45 } : back);
   }
   get helpless() { return ['stun', 'dizzy', 'air', 'down'].includes(this.foe.state); }
   harm(dmg) { const f = this.foe; if (this.has('iron')) dmg *= 2; f.hp = f.combo ? Math.max(Math.min(1, f.hp), f.hp - dmg * ARMOR) : f.hp - dmg; } // in his rhythm he always stays on his feet
@@ -184,8 +213,8 @@ export class Sim {
     p.flow = { id, seq, at: q.at, hand: q.hand }; if (seq.length === COMBOS[id].seq.length) return 9; if (seq.length > 1) this.emit('flow', { id, n: seq.length }); return seq.length;
   }
   combo(id, q) {
-    const f = this.foe, p = this.p, c = COMBOS[id], ground = !!c.seq, tired = ground && (f.tough > 0 || !!f.combo); p.flow = null; f.flinch = .3; this.harm(c.dmg); this.combos++; if (!ground) this.hits++; p.meter = Math.min(1, p.meter + .12);
-    if (id === 'launch') this.launches++; if (q.broke) this.time(this.mode.READ); this.gain(c.pts * (tired ? STALE : 1), 'combo', { id, name: c.name, hand: q.hand, stun: c.stun && !tired ? c.stun : 0, broke: q.broke });
+    const f = this.foe, p = this.p, c = COMBOS[id], ground = !!c.seq, tired = ground && (f.tough > 0 || !!f.combo); p.flow = null; f.flinch = .3; this.harm(c.dmg); this.combos++; this.air(BREATH.move); if (!ground) this.hits++; p.meter = Math.min(1, p.meter + .12);
+    if (id === 'launch') this.launches++; if (q.payback) this.paybacks++; if (q.broke) this.time(this.mode.READ); this.gain(c.pts * (tired ? STALE : 1), 'combo', { id, name: c.name, hand: q.hand, stun: c.stun && !tired ? c.stun : 0, broke: q.broke, payback: !!q.payback });
     if (f.hp <= 0) return this.knockout(id === 'spin' ? 'hook' : 'upper', q.hand);
     if (tired) return; /* it hurts, but he carries on with what he was doing */ f.queue = []; f.daze = 0; f.plain++; /* and he wants revenge: his next combo comes sooner */ if (id === 'launch') this.fly(0, 0); else { if (ground) f.tough = c.stun + TOUGH; this.go('stun', { len: c.stun, why: id, atk: null }); }
   }
@@ -203,7 +232,7 @@ export class Sim {
   get prompt() {
     const f = this.foe, p = this.p, until = (now, from, to) => { const best = (from + to) / 2; return { wait: Math.max(0, best - now), total: best, open: now >= from && now <= to }; };
     if (f.state === 'air') return f.dropped ? null : { id: 'juggle', n: f.air.n, ...until(f.t, JUGGLE.zone[0] * f.air.T - PUNCH.jab.hit, JUGGLE.zone[1] * f.air.T - PUNCH.upper.hit) };
-    if (p.opening) return { id: p.opening.id, dir: p.opening.dir, wait: 0, total: 1, open: true };
+    if (p.opening) return { id: p.opening.id, dir: p.opening.dir, any: p.opening.any, wait: 0, total: 1, open: true };
     return p.flow ? { id: p.flow.id, n: p.flow.seq.length, ...until(this.t - p.flow.at, ...BEAT) } : null;
   }
 
@@ -244,7 +273,7 @@ export class Sim {
       case 'enter': if (f.t > 1.3) { this.go('idle', { wait: 1 }); this.emit('bell'); } break;
       case 'idle':
         if (f.t >= f.wait) {
-          if (!f.queue.length && d.combos && (this.opts.drill || f.again !== null || f.plain >= 1 && this.rand() < f.plain * .17)) { this.call(this.opts.drill ? this.opts.drill.k : f.again ?? f.tune++ % d.combos.length); break; } // now and then a combo, each in turn
+          if (!f.queue.length && d.combos && (this.opts.drill || f.again !== null || f.plain >= 1 && this.rand() < f.plain * .24)) { this.call(this.opts.drill ? this.opts.drill.k : f.again ?? f.tune++ % d.combos.length); break; } // now and then a combo, each in turn
           if (!f.queue.length) f.plain++;
           if (!f.queue.length) f.queue = d.moves[Math.floor(this.rand() * d.moves.length)].map(m => ({ ...m, hand: m.hand || (this.rand() < .5 ? 'left' : 'right') }));
           const m = f.queue.shift(); if (m.kind === 'nap') { this.go('nap', { len: m.secs, most: m.hits, woken: 0 }); this.emit('nap'); } else this.wind(m);
@@ -260,10 +289,10 @@ export class Sim {
         if (f.t < STRIKE) break;
         const a = f.atk, s = this.safeLean;
         if (s && a.beats.includes(s)) {
-          const perfect = p.leanT < DODGE.PERFECT; this.dodges++; if (perfect) { this.perfects++; p.counter = 1.5; } p.meter = Math.min(1, p.meter + METER[perfect ? 'perfect' : 'dodge']);
-          const c = f.combo, more = !!c && c.i < c.beats.length - 1; this.gain(perfect ? PTS.perfect : PTS.dodge, 'dodge', { dir: s, perfect, combo: !!c, more });
+          const perfect = p.leanT < DODGE.PERFECT; this.dodges++; if (perfect) { this.perfects++; p.counter = 1.5; } p.meter = Math.min(1, p.meter + METER[perfect ? 'perfect' : 'dodge']); this.air(BREATH[perfect ? 'perfect' : 'dodge']);
+          const c = f.combo, more = !!c && c.i < c.beats.length - 1; this.gain(perfect ? PTS.perfect : PTS.dodge, 'dodge', { dir: s, perfect, combo: !!c, more, counter: !!a.counter });
           if (c) this.after(); else this.go('recover', { len: (perfect ? 1.35 : f.queue.length ? .4 : .95) / Math.sqrt(this.pace), atk: a });
-          if (s !== 'duck') { if (!more) this.open('spin', s); } else if (perfect) this.open('launch');
+          if (a.counter) this.open('launch', s, true); else if (s !== 'duck') { if (!more) this.open('spin', s); } else if (perfect) this.open('launch');
         } else if (f.t >= STRIKE + DODGE.GRACE) this.struck(a);
         break;
       }
@@ -282,7 +311,7 @@ export class Sim {
   }
   struck(a) {
     const p = this.p, chain = this.chain, mult = this.mult; this.chain = 0; this.taken++; if (this.mode.clock) this.time(-this.mode.HIT); else if (!this.opts.safe) p.hp--; if (p.charge) { p.charge = null; p.meter = .5; this.emit('uncharged'); } p.hurt = .38; p.punch = p.next = null; p.counter = 0; p.flow = p.opening = null; p.lean = null; p.rest = DODGE.REST;
-    this.foe.queue = []; this.go('gloat', { atk: a }); this.emit('hurt', { atk: a, chain, mult, hp: p.hp });
+    this.calm = Math.max(this.calm, COUNTER.mercy); this.air(BREATH.hurt); this.foe.queue = []; this.go('gloat', { atk: a }); this.emit('hurt', { atk: a, chain, mult, hp: p.hp });
     if (p.hp <= 0) { p.dead = true; this.emit('dead'); }
   }
 }

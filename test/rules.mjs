@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { MODES, LADDER, starsFor } from '../public/src/modes.js';
 import { FOES } from '../public/src/foes.js';
-import { Sim, STEP, PTS, PUNCH, HP, SPECIAL, BUFFS, METER, COMBOS, BEAT, JUGGLE, READ, MIN_GAP, ARMOR, DODGE, CALL, beats } from '../public/src/sim.js';
+import { Sim, STEP, PTS, PUNCH, HP, SPECIAL, BUFFS, METER, COMBOS, BEAT, JUGGLE, READ, MIN_GAP, ARMOR, BREATH, COUNTER, DODGE, CALL, beats } from '../public/src/sim.js';
 const run = (s, secs, inp = {}) => { for (let i = 0; i < Math.round(secs / STEP); i++) s.step(STEP, typeof inp === 'function' ? inp(s) : inp); };
-const ready = () => { const s = new Sim(3); run(s, 1.35); assert.equal(s.foe.state, 'idle'); s.foe.wait = 99; s.events = []; return s; };
+const ready = () => { const s = new Sim(3); run(s, 1.35); assert.equal(s.foe.state, 'idle'); s.foe.wait = 99; s.calm = 1e9; /* no counters by chance */ s.events = []; return s; };
 const hit = (s, kind, hand = 'left') => { s.step(STEP, { punch: { kind, hand } }); run(s, .45); };
 const got = (s, type) => s.events.filter(e => e.type === type);
 const attack = (s, a) => { s.wind({ hand: 'left', wind: .9, ...a }); };
@@ -167,5 +167,40 @@ const seek = want => { for (const foe of Object.keys(FOES)) for (const [k, c] of
   const s = big('high'); row(s, GUT, .5); for (let i = 0; i < 6; i++) hit(s, 'hook'); assert.equal(got(s, 'dizzy').length, 0);
   for (const from of [0, .5, .9, 1.1]) { const s = launch(); s.fly(1, from); assert.ok(Math.abs(s.height - from) < 1e-9); let top = 0; while (s.foe.state === 'air') { top = Math.max(top, s.height); s.step(STEP); } assert.ok(Math.abs(top - 1.15) < .01, from + ' ' + top); }
   const k = launch(); k.foe.hp = 1; while (k.foe.t < k.foe.air.T * .7) k.step(STEP); hit(k, 'jab'); assert.ok(k.foe.state === 'ko' && k.foe.from > .5);
+}
+// ---------------------------------------------------------------- breath
+{ // every punch costs some, less while he is helpless, nothing in the air; it comes back after a short rest and with good moves
+  for (const kind of ['jab', 'body', 'hook', 'upper']) { const s = ready(); s.p.punch = null; s.step(STEP, { punch: { kind, hand: 'left' } }); assert.ok(Math.abs(1 - s.p.breath - BREATH.cost[kind]) < 1e-9, kind); s.p.breath = .9; s.p.punch = null; s.go('stun', { len: 2 }); s.step(STEP, { punch: { kind, hand: 'left' } }); assert.ok(Math.abs(.9 - s.p.breath - BREATH.cost[kind] / 2) < 1e-9); }
+  const s = ready(); s.p.breath = .2; s.p.rested = 0; run(s, BREATH.REST - .02); assert.equal(s.p.breath, .2); run(s, 1.02); assert.ok(Math.abs(s.p.breath - .2 - BREATH.FILL) < .01); run(s, 9); assert.equal(s.p.breath, 1);
+  const a = launch(); a.p.breath = .5; a.p.rested = -9; a.step(STEP, { punch: { kind: 'upper', hand: 'left' } }); assert.equal(a.p.breath, .5); const d = dodged('straight', 'left', .3); assert.equal(got(d, 'dodge').length, 1);
+  for (const [before, more] of [[.4, BREATH.dodge], [.1, BREATH.perfect]]) { const s = big('low'); attack(s, { kind: 'hook', wind: 1.2 }); run(s, s.foe.atk.T + .13 - before); s.p.breath = .3; s.p.rested = -9; while (!got(s, 'dodge').length) s.step(STEP, { lean: 'duck' }); assert.ok(Math.abs(s.p.breath - .3 - more) < 1e-9, before + ' ' + s.p.breath); }
+}
+{ // tired punches are slower and can go wide, but only then; a miss keeps the streak and earns nothing
+  const time = breath => { const s = big('low'); s.p.breath = breath; s.p.rested = -9; s.step(STEP, { punch: { kind: 'upper', hand: 'left' } }); const t = s.t; while (s.p.punch && s.t < 9) s.step(STEP); return s.t - t; }; assert.ok(Math.abs(time(1) - time(BREATH.LOW + BREATH.cost.upper + .01)) < .02); assert.ok(time(0) > time(1) * 1.3 && time(0) < time(1) * 1.4);
+  const wide = breath => { const s = big('low'); s.chain = 9; let n = 0; for (let i = 0; i < 400; i++) { s.p.breath = breath; s.p.rested = -9; s.foe.guard = 'low'; s.foe.guardHits = s.foe.tough = 0; s.foe.tough = 9; s.p.punch = s.p.flow = null; const was = [s.score, s.chain]; s.events = []; hit(s, 'jab'); if (got(s, 'miss').length) { n++; assert.deepEqual([s.score, s.chain], was); } else assert.equal(got(s, 'hit').length, 1); if (s.foe.state !== 'idle') { s.go('idle', { wait: 99, guard: 'low' }); s.foe.daze = 0; } } return n / 400; };
+  assert.equal(wide(1), 0); assert.equal(wide(BREATH.MISS + BREATH.cost.jab + .01), 0); const worst = wide(0); assert.ok(worst > .33 && worst < .47, 'misses ' + worst);
+}
+{ // the big moves never slow down and never miss, however tired
+  for (let i = 0; i < 40; i++) { const s = big('high'); s.rand = Math.random; hit(s, 'body'); for (let n = 0; n < 2; n++) { s.p.breath = 0; s.p.rested = -9; s.step(STEP, { punch: { kind: 'body', hand: 'left' } }); assert.equal(s.p.punch.pace, 1); run(s, .45); } assert.equal(got(s, 'combo').length, 1); assert.equal(got(s, 'miss').length, 0); assert.ok(s.p.breath > .1); }
+  for (let i = 0; i < 20; i++) { const s = dodged('hook', 'duck', .1); s.rand = Math.random; s.p.breath = 0; s.p.rested = -9; run(s, .1); s.step(STEP, { punch: { kind: 'upper', hand: 'right' } }); while (s.foe.state !== 'air' && s.t < 9) s.step(STEP); s.p.breath = 0; for (let n = 0; n < 3; n++) { while (s.foe.t < s.foe.air.T * .74) s.step(STEP); s.step(STEP, { punch: { kind: 'jab', hand: 'left' } }); run(s, .1); } assert.equal(got(s, 'juggle').length, 3); }
+}
+{ // tired and rested are told once each, and in a lesson nobody gets tired
+  const s = big('low'); s.p.breath = .31; s.p.rested = 0; s.step(STEP, { punch: { kind: 'jab', hand: 'left' } }); run(s, 4); assert.equal(got(s, 'winded').length, 1); assert.equal(got(s, 'fresh').length, 1);
+  const safe = new Sim(3, { safe: true }); run(safe, 1.4); safe.foe.wait = 99; for (let i = 0; i < 40; i++) { safe.step(STEP, { punch: { kind: 'upper', hand: 'left' } }); run(safe, .3); } assert.equal(safe.p.breath, 1); assert.equal(got(safe, 'miss').length, 0);
+}
+// ---------------------------------------------------------------- his counters
+for (const foe of Object.keys(FOES)) { // each boxer has one; the caught punch does nothing, dodging leads to a WHABBAM! with any punch
+  const c = FOES[foe].counter; assert.ok(c && ['straight', 'hook', 'upper', 'overhead', 'kick'].includes(c.kind), foe);
+  for (const kind of ['jab', 'body', 'hook', 'upper']) for (const early of [0, 1]) { const s = new Sim(5, { foe }); run(s, 1.4); s.foe.hp = s.foe.max = 500; s.foe.wait = 99; s.events = []; s.parry({ kind: 'jab', hand: 'left' }); assert.equal(got(s, 'parry').length, 1); assert.equal(s.score, 0); let cue = 0;
+    while (!got(s, 'dodge').length && s.t < 9) { const a = s.foe.atk; if (!cue && got(s, 'cue').length) cue = s.t; const due = a && !a.fake && (early ? a.cued : s.foe.state === 'strike'); s.step(STEP, { lean: due ? a.beats[0] : null }); } assert.equal(s.taken, 0, foe); assert.ok(s.t - cue > .48, foe + ' warning ' + (s.t - cue));
+    assert.equal(got(s, 'dodge')[0].counter, true); assert.ok(s.p.opening.any && s.prompt.any && s.prompt.id === 'launch'); run(s, .3); hit(s, kind); const won = got(s, 'combo')[0]; assert.equal(won?.id, 'launch', foe + ' ' + kind); assert.equal(won.payback, true); assert.equal(s.paybacks, 1); assert.equal(s.foe.state, 'air'); }
+  const slow = new Sim(5, { foe }); run(slow, 1.4); slow.foe.hp = slow.foe.max = 500; slow.calm = 99; slow.parry({ kind: 'jab', hand: 'left' }); while (!got(slow, 'dodge').length) { const a = slow.foe.atk; slow.step(STEP, { lean: a && a.cued ? a.beats[0] : null }); } run(slow, COUNTER.within + .1); hit(slow, 'upper'); assert.equal(slow.launches, 0, 'too late');
+  const hurt = new Sim(5, { foe }); run(hurt, 1.4); hurt.foe.wait = 99; hurt.parry({ kind: 'jab', hand: 'left' }); while (!got(hurt, 'hurt').length && hurt.t < 9) hurt.step(STEP); assert.equal(hurt.taken, 1); assert.equal(hurt.p.opening, null);
+}
+{ // counters come now and then, only from a boxer who is standing there, never two in a row, never into a row on the beat or through Fire Fists
+  let n = 0, secs = 0; for (let i = 1; i <= 30; i++) { const s = new Sim(i); let last = -99, next = 0, was = 'enter'; while (s.t < 60) { s.p.hp = 5; s.foe.hp = s.foe.max; const go = s.t > next; if (go) next = s.t + .45; was = s.foe.state; const w = s.foe.guard === 'high' ? 'body' : ['jab', 'hook'][Math.floor(s.t) % 2]; s.step(STEP, { punch: go ? { kind: w, hand: 'left' } : null, lean: s.foe.atk?.cued ? s.foe.atk.beats[0] : null }); for (const e of s.events) if (e.type === 'parry') { assert.equal(was, 'idle'); assert.ok(s.t - last > COUNTER.GAP); last = s.t; n++; } s.events = []; } secs += s.t; }
+  assert.ok(secs / n > 10 && secs / n < 40, 'a counter every ' + secs / n); const always = (more = () => {}) => { const s = big('high'); s.foe.d = { ...s.foe.d, counter: { kind: 'hook', often: 1e9 } }; s.calm = 0; more(s); return s; };
+  const f = always(s => { s.p.buff = { kind: 'fire', t: 9 }; }); hit(f, 'body'); assert.equal(got(f, 'parry').length, 0); const g = always(s => { s.p.flow = { id: 'gut', seq: ['body', 'body'], at: s.t - .4, hand: 'left' }; }); hit(g, 'body'); assert.equal(got(g, 'combo').length, 1); const h = always(); hit(h, 'body'); assert.equal(got(h, 'parry').length, 1); assert.equal(got(h, 'hit').length, 0);
+  const safe = new Sim(3, { safe: true }); run(safe, 1.4); safe.calm = 0; safe.foe.wait = 99; for (let i = 0; i < 60; i++) hit(safe, safe.foe.guard === 'high' ? 'body' : 'jab'); assert.equal(got(safe, 'parry').length, 0);
 }
 console.log('rules ok');
