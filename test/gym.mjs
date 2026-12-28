@@ -3,18 +3,20 @@ import assert from 'node:assert/strict';
 import { Sim, STEP, HP, rng } from '../public/src/sim.js';
 import { FOES } from '../public/src/foes.js';
 import { Move, MOVES, SKILLS, Spar, NEED, Tutorial, tuneOf } from '../public/src/tutorial.js';
+import * as gym from '../public/src/gym.js';
 
 // pupil: { beep(n in this bar), event(e), step() }, called with a hand that can do things later: punch(kind, hand, secs), lean(dir, secs, for how long)
-function play(lesson, opts, brain, secs = 400) {
-  const sim = new Sim(7, { safe: true, ...opts }), r = rng(3), out = { hints: [], sim, secs: 0 }; let todo = [], leans = [], beeps = 0, rev = 0, bar = 0, heard = -9;
+function play(lesson, opts, brain, secs = 400, stuck = false) {
+  const sim = new Sim(7, { safe: true, ...opts }), r = rng(3), out = { hints: [], said: [], sim, lesson, secs: 0 }; let todo = [], leans = [], beeps = 0, rev = 0, shown = 0, bar = 0, heard = -9;
   const h = { sim, lesson, jitter: v => (r() * 2 - 1) * v, punch(kind, hand, wait = 0) { todo.push({ at: sim.t + wait, punch: { kind, hand } }); }, lean(dir, wait = 0, len = .4) { leans.push({ dir, at: sim.t + wait, end: sim.t + wait + len }); }, stand(wait) { for (const l of leans) if (l.at <= sim.t) l.end = Math.min(l.end, sim.t + wait); }, get busy() { return todo.length > 0 || leans.length > 0; } }, pupil = brain(h);
   while (!lesson.done && sim.t < secs) {
     lesson.hold(sim, STEP); if (lesson.beeps > beeps) { bar = sim.t - heard > .8 ? 0 : bar + 1; heard = sim.t; beeps = lesson.beeps; pupil.beep?.(bar); } pupil.step?.();
     const i = todo.findIndex(q => sim.t >= q.at), inp = { punch: i < 0 ? undefined : todo.splice(i, 1)[0].punch, lean: leans.find(l => sim.t >= l.at && sim.t < l.end)?.dir || null }; leans = leans.filter(l => sim.t < l.end); sim.step(STEP, inp);
-    const ev = sim.events; sim.events = []; for (const e of ev) { const was = lesson.i, say = lesson.on(e); assert.ok(['', 'hit', 'miss', 'next'].includes(say), say); if (say === 'miss') { assert.equal(lesson.mood, 'miss'); assert.ok(lesson.rev > rev); out.hints.push(lesson.step.sub); pupil.told?.(lesson.step.sub); } rev = lesson.rev; pupil.event?.(e); if (say === 'next') { assert.equal(lesson.i, was + 1); pupil.next?.(); } }
+    const ev = sim.events; sim.events = []; for (const e of ev) { const was = lesson.i, say = lesson.on(e); assert.ok(['', 'hit', 'miss', 'hint', 'next'].includes(say), say); if (say === 'miss') { assert.equal(lesson.mood, 'miss'); assert.ok(lesson.rev > rev); out.hints.push(lesson.step.sub); pupil.told?.(lesson.step.sub); } rev = lesson.rev; pupil.event?.(e); if (say === 'next') { assert.equal(lesson.i, was + 1); pupil.next?.(); } }
+    if (lesson.rev !== shown) { shown = lesson.rev; if (lesson.step) out.said.push(lesson.step.sub); }
     assert.equal(sim.p.dead, false); assert.ok(sim.p.hp === HP, 'nobody gets hurt here'); assert.ok(!['ko', 'dizzy'].includes(sim.foe.state)); for (const m of lesson.marks) assert.ok(['', 'on', 'ok', 'bad'].includes(m.state));
   }
-  assert.ok(lesson.done, `stuck at ${lesson.i} ${lesson.step?.say} / ${lesson.step?.sub}`); out.secs = sim.t; for (let i = 0; i < 360; i++) { lesson.hold(sim, STEP); sim.step(STEP); } /* and nothing goes wrong while the lesson says goodbye */ return out;
+  if (stuck) { assert.ok(!lesson.done); return out; } assert.ok(lesson.done, `stuck at ${lesson.i} ${lesson.step?.say} / ${lesson.step?.sub}`); out.secs = sim.t; for (let i = 0; i < 360; i++) { lesson.hold(sim, STEP); sim.step(STEP); } /* and nothing goes wrong while the lesson says goodbye */ return out;
 }
 const SEQ = { gut: [['body', 'left'], ['body', 'left'], ['body', 'right']], onetwo: [['jab', 'left'], ['jab', 'right'], ['upper', 'right']] };
 const good = { // what the good pupil does in each lesson
@@ -58,18 +60,66 @@ wrong('launch', [
   ['hitting him on the way up', /Too early! Wait until he falls/, after(rise, h => h.punch('jab', 'left', .4))], ['never hitting him', /Too late! Hit him/, after(rise)],
 ]);
 
-// ---- his counters, and breathing
-const skill = (id, brain, touch = true, tilt = true) => { const l = SKILLS[id].make(touch, tilt); for (const s of l.steps) { assert.ok(s.say.length <= 26, s.say); assert.ok(s.sub.length <= 44, s.sub); } return { l, ...play(l, { foe: 'chef', breath: !!l.breath }, brain, 90) }; };
-const every = (h, gap, kind = 'jab') => { let next = 1.8; return () => { if (h.sim.t > next && h.sim.foe.state === 'idle' && !h.lesson.pause) { next = h.sim.t + gap; h.punch(kind, 'left'); } }; };
-const back = (h, how = {}) => ({ step: every(h, .45), event(e) { if (e.type === 'cue') h.lean(e.atk.beats[0], .33 + h.jitter(.05)); if (e.type === 'dodge' && h.lesson.step?.want === 'payback') h.punch(how.kind || 'jab', 'right', how.wait ?? .25); } });
-for (const kind of ['jab', 'body', 'hook', 'upper']) { const { hints, secs, sim } = skill('payback', h => back(h, { kind }), kind !== 'jab', kind === 'hook'); assert.deepEqual(hints.filter(t => !/Hit him right/.test(t)), []); assert.ok(hints.length <= 1 && secs < 60, kind + ' ' + secs + hints); assert.ok(sim.paybacks >= 4); console.log(`  payback with ${kind}: ${secs.toFixed(0)} s`); }
-for (const [name, hint, act] of [['standing still', /GOTCHA! means/, h => ({ step: every(h, .45) })], ['the wrong way', /Wrong way/, h => ({ step: every(h, .45), event(e) { if (e.type === 'cue') h.lean(e.atk.beats[0] === 'duck' ? 'left' : 'duck', .3); } })], ['too early', /Too early/, h => ({ step: every(h, .45), event(e) { if (e.type === 'parry') h.lean('duck', .1, .3); } })], ['too late', /Too slow/, h => back(h, { wait: 1 })]]) {
-  let left = 2; const { hints } = skill('payback', h => { const ok = back(h), bad = act(h); return { step: () => (left ? bad : ok).step?.(), event: e => (left ? bad : ok).event?.(e), told: t => { if (left && hint.test(t)) left--; } }; }); assert.equal(left, 0, name + ': ' + [...new Set(hints)]);
+// ---- his counters, and breathing. Each of them is taken by every kind of pupil there is.
+const WAYS = [[true, true], [true, false], [false, false]], skill = (id, brain, [touch, tilt] = WAYS[0], secs = 90, stuck = false) => {
+  const l = SKILLS[id].make(touch, tilt); for (const s of l.steps) { assert.ok(s.say.length <= 26, s.say); assert.ok(s.sub.length <= 44, s.sub); } const r = play(l, { foe: 'chef', breath: !!l.breath }, brain, secs, stuck); for (const t of r.said) assert.ok(t.length <= 44, t); return r;
+};
+// read: seconds before a pupil has read a new line and does something, react: from seeing an arrow or an opening to moving, gap: between two punches
+const pupil = (h, { read = 1.3, react = .35, gap = .45, kinds = ['jab'], dodge = true, answer = true, rest = true, late = .1 } = {}) => {
+  let from = read + 1.3, next = 0, n = 0, i = 0; const L = h.lesson, hand = () => n % 2 ? 'left' : 'right', hit = wait => h.punch(kinds[n++ % kinds.length], hand(), wait), wait = () => react + h.jitter(.08);
+  return {
+    step() {
+      const s = L.step, t = h.sim.t, p = h.sim.p; if (!s) return; if (L.i !== i) { i = L.i; from = Math.max(next, t + read); } if (t < from || t < next || h.sim.foe.state !== 'idle' && !(s.want === 'tired' || s.want === 'last') || s.want === 'rest' || s.want === 'late') return;
+      if (s.want === 'last' && rest && (p.winded || n % 4 === 3)) { n++; next = t + 1.1; return; } hit(0); next = t + (s.want === 'tired' ? .2 : gap);
+    },
+    beep(k) { if (L.step.want === 'late' && k === 2 && dodge) h.lean('left', late + h.jitter(.05)); },
+    event(e) { if (e.type === 'cue' && L.step?.want !== 'late' && dodge) h.lean(e.atk.beats[0], wait()); if (e.type === 'dodge' && h.sim.p.opening?.any && answer && L.step?.want === 'payback') hit(wait()); },
+  };
+};
+for (const id of Object.keys(SKILLS)) for (const how of WAYS) for (const kinds of [['jab'], ['body'], ['hook'], ['upper'], ['jab', 'hook', 'body', 'upper']]) { // whatever somebody likes to throw, it works, without one word of blame
+  const { hints, secs, sim, lesson } = skill(id, h => pupil(h, { kinds }), how); assert.ok(id === 'breathe' && kinds[0] === 'upper' ? hints.length < 3 && hints.every(t => /^Tired! Big punches/.test(t)) : !hints.length, `${id} with ${kinds}: ${hints}`); assert.ok(secs <= 27, `${id} with ${kinds} takes ${secs}`); if (id === 'payback') assert.ok(sim.paybacks >= 4); else assert.ok(sim.misses >= 1 && lesson.gifts === 1); if (how === WAYS[0]) console.log(`  ${id} with ${kinds}: ${secs.toFixed(0)} s`);
 }
-const pace = h => { let next = 1.8, n = 0; return { step() { const w = h.lesson.step?.want, t = h.sim.t; if (w === 'rest' || t < next || h.lesson.pause || h.sim.foe.state !== 'idle') return; h.punch(['jab', 'hook'][n % 2], n % 2 ? 'left' : 'right'); next = t + (w === 'tired' ? .25 : ++n % 3 ? .35 : 1.5); } }; };
-{ const { hints, secs, l } = skill('breathe', pace); assert.deepEqual(hints, []); assert.ok(secs < 60, secs); assert.equal(l.breath, true); console.log(`  breathe: ${secs.toFixed(0)} s`); }
-{ let told = 0; const { hints } = skill('breathe', h => { const ok = pace(h), mad = every(h, .25); return { step: () => (told < 4 ? mad : ok.step)(), told: () => told++ }; }); assert.match(hints[0], /Not yet/); }
-{ let told = 0; const { hints } = skill('breathe', h => { const ok = pace(h), mad = every(h, .25); return { step: () => (h.lesson.step?.want === 'last' && !told ? mad : ok.step)(), told: () => told++ }; }); assert.match(hints[0], /^Tired!/); }
+for (const id of Object.keys(SKILLS)) { const { hints, secs } = skill(id, h => pupil(h, { read: .15, react: .2, gap: .3, kinds: ['jab', 'jab', 'hook'] })); assert.deepEqual(hints, []); assert.ok(secs < 21, `${id} keeps somebody who knows it for ${secs}`); console.log(`  ${id}, knows it already: ${secs.toFixed(0)} s`); }
+for (const id of Object.keys(SKILLS)) for (const how of WAYS) { // does nothing: is told again and again what to do, and never told off for something else
+  const { said, hints, lesson } = skill(id, () => ({}), how, 40, true); assert.equal(lesson.i, 0); assert.ok(said.length > 4 && said.every(t => (how[0] ? /^Tap/ : /A/).test(t)), said.join()); assert.deepEqual(hints, []);
+}
+const stops = (h, at) => { const ok = pupil(h), on = () => h.lesson.i !== at; return { step() { if (on()) ok.step(); }, beep(k) { if (on()) ok.beep(k); }, event(e) { if (on()) ok.event(e); } }; }; // follows, but then puts the phone down
+for (const [id, at, want] of [['payback', 1, /^Tap/], ['payback', 2, /^Tap/], ['breathe', 1], ['breathe', 2, /^Third beep: tilt left/], ['breathe', 3, /^Go on/]]) {
+  const { said, lesson } = skill(id, h => stops(h, at), WAYS[0], 45, !!want); if (want) { assert.equal(lesson.i, at); assert.match(said.at(-1), want); } else assert.ok(lesson.done, 'doing nothing is just right while you catch your breath');
+}
+
+// hammers the screen: five punches a second, whatever is going on
+const hammer = (h, more = {}, kinds = ['jab']) => { let next = 1.8, n = 0; return { step() { if (h.sim.t > next && !more.stop?.()) { next = h.sim.t + .2; h.punch(kinds[n % kinds.length], n++ % 2 ? 'left' : 'right'); } }, ...more }; };
+{ // who never lets go is told so, and gets through as soon as they do what it says
+  let told = 0; const { hints, secs } = skill('payback', h => { const ok = pupil(h, { read: .3 }), mad = hammer(h); return { step: () => (told < 3 ? mad : ok).step(), event: e => told < 3 || ok.event(e), told: () => told++ }; }); assert.deepEqual([...new Set(hints)], ['Stop punching! After GOTCHA! you dodge']); assert.ok(secs < 45);
+  const both = skill('payback', h => { const ok = pupil(h, { answer: false }); return hammer(h, { event: ok.event }); }); assert.ok(both.hints.length <= 1 && both.secs < 40, 'hammering and dodging: ' + both.hints + both.secs);
+  const never = skill('breathe', h => { const ok = pupil(h), mad = hammer(h); return { step: mad.step, beep: ok.beep }; }, WAYS[0], 40, true); assert.equal(never.lesson.i, 1); assert.deepEqual([...new Set(never.hints)], ['No punching! Thumbs off the screen']); assert.ok(never.hints.length < 32, 'said once in a while, not at every tap');
+  let rest = 0; const c = skill('breathe', h => { const ok = pupil(h), mad = hammer(h, { stop: () => h.sim.t < rest }); return { step: mad.step, beep: ok.beep, told: () => { rest = h.sim.t + 2.6; } }; }, WAYS[0], 60); assert.ok(c.secs < 45, c.secs); assert.ok(c.hints.length <= 5, c.hints); assert.match(c.hints[0], /^No punching!/); assert.match(c.hints.at(-1), /^Tired!/);
+}
+{ // too slow to get tired at all: is told to hurry, and gets there without hurrying
+  const { said, secs } = skill('breathe', h => { const ok = pupil(h); let next = 2; return { ...ok, step() { if (h.lesson.i) return ok.step(); if (h.sim.t > next) { next = h.sim.t + .8; h.punch('jab', 'left'); } } }; }); assert.match(said[0], /^Faster!/); assert.ok(secs < 40, secs);
+}
+// every mistake by name; done twice, then the pupil does it right
+for (const [id, name, hint, act] of [
+  ['payback', 'standing still', /^GOTCHA! /, h => ({ ...pupil(h, { dodge: false }) })],
+  ['payback', 'the wrong way', /^Wrong way! The arrow said (duck|left|right)$/, h => ({ ...pupil(h), event(e) { if (e.type === 'cue') h.lean(e.atk.beats[0] === 'duck' ? 'left' : 'duck', .3); } })],
+  ['payback', 'dodging before the arrow', /^Too early! Wait for the arrow/, h => ({ ...pupil(h), event(e) { if (e.type === 'parry') h.lean(h.sim.foe.atk.beats[0], .05, .3); } })],
+  ['payback', 'leaning all the time', /^Too early! Wait for the arrow/, h => ({ ...pupil(h), event(e) { if (e.type === 'punch' && !h.busy) h.lean('duck', 0, 1.7); } })],
+  ['payback', 'dodging too late', /^Too late! Go as soon/, h => ({ ...pupil(h), event(e) { if (e.type === 'cue') h.lean(e.atk.beats[0], e.atk.lead + .15); } })],
+  ['payback', 'hitting back too late', /^Too slow! Hit him/, h => { const ok = pupil(h, { answer: false }); return { ...ok, event(e) { ok.event(e); if (e.type === 'dodge') h.punch('jab', 'left', .8); } }; }],
+  ['payback', 'not hitting back', /^Too slow! Hit him/, h => pupil(h, { answer: false, gap: 2 })],
+  ['breathe', 'punching instead of resting', /^No punching! Thumbs off/, h => { const ok = pupil(h); let next = 0; return { ...ok, step() { ok.step(); if (h.lesson.step?.want === 'rest' && h.sim.t > next) { next = h.sim.t + .4; h.punch('jab', 'left'); } } }; }],
+  ['breathe', 'dodging far too early', /^Much too early!/, h => ({ ...pupil(h), beep(k) { if (!k && h.lesson.step.want === 'late') h.lean('left', .2, .3); } })],
+  ['breathe', 'dodging a bit too early', /a tiny bit later/, h => ({ ...pupil(h), beep(k) { if (k === 1 && h.lesson.step.want === 'late') h.lean('left', .3); } }), 1],
+  ['breathe', 'dodging too late', /^Too late! Go right on/, h => ({ ...pupil(h), beep(k) { if (k === 2 && h.lesson.step.want === 'late') h.lean('left', .35); } })],
+  ['breathe', 'punching instead of dodging', /^No punching now! Only dodge/, h => { const ok = pupil(h); let next = 0; return { ...ok, beep() {}, step() { ok.step(); if (h.lesson.step?.want === 'late' && h.sim.t > next) { next = h.sim.t + .3; h.punch('jab', 'left'); } } }; }],
+  ['breathe', 'never resting', /^Tired/, h => { const ok = pupil(h, { rest: false, gap: .25 }); return ok; }],
+]) for (const how of WAYS) {
+  if (!how[0] && /Thumbs/.test(hint.source)) continue; let left = 2; const r = skill(id, h => { const ok = pupil(h), bad = act(h), who = () => left > 0 ? bad : ok; let seen = 0; return { step() { if (h.lesson.rev !== seen) { seen = h.lesson.rev; if (left && hint.test(h.lesson.step?.sub)) left--; } who().step?.(); }, beep: k => who().beep?.(k), event: e => who().event?.(e) }; }, how, 120); assert.equal(left, 0, `${id}, ${name}: ${[...new Set(r.said)]}`);
+}
+{ // three dodges are enough, even if none of them was late enough for a gift
+  const { lesson, secs } = skill('breathe', h => ({ ...pupil(h), beep(k) { if (k === 1 && h.lesson.step.want === 'late') h.lean('left', .3); } })); assert.equal(lesson.gifts, 0); assert.ok(secs < 35, secs);
+}
 
 // ---- sparring
 let longest = 0; for (const foe of Object.keys(FOES)) FOES[foe].combos.forEach((c, k) => {
@@ -87,5 +137,20 @@ assert.ok(longest < 60, longest); assert.deepEqual(tuneOf(FOES.chef.combos[0]).m
 }
 { // the first lesson ends with a word about the gym, and its words follow when the phone turns out to have no tilt sensor
   const t = new Tutorial(true, true); assert.match(t.steps.at(-1).sub, /gym/); t.i = 4; t.speak(true, false); assert.equal(t.step.say, 'SWIPE THE BOTTOM STRIP'); assert.equal(t.i, 4);
+}
+// ---- the right moment: what the result page offers after a lost fight, and where its button leads
+{
+  const kept = {}, store = { get: (k, d) => kept[k] === undefined ? d : JSON.parse(JSON.stringify(kept[k])), set(k, v) { kept[k] = v; } }; let started = null;
+  const g = { store, lesson: null, state: 'play', touch: true, sim: { round: 1, t: 0 }, byTouch: () => false, fight: async o => { started = o; } }, learned = (...l) => { kept.gym = { ...kept.gym, learned: l }; };
+  const fight = (...ev) => { g.sim = { round: 1, t: 0 }; gym.show({ type: 'enter', name: 'chef' }, g); for (const [t, e] of ev) { g.sim.t = t; gym.show(e, g); } return gym.tip(g); };
+  const call = { type: 'call', foe: 'chef', k: 2, name: 'HOT POTATO' }, combo = { type: 'hurt', atk: { combo: true } }, plain = { type: 'hurt', atk: {} }, counter = { type: 'hurt', atk: { counter: true } }, miss = { type: 'miss' };
+  assert.equal(fight([1, plain]), null); assert.match(gym.nudge(g), /big moves/); assert.deepEqual(fight([1, call], [2, combo]), { foe: 'chef', k: 2, name: 'HOT POTATO' });
+  let t = fight([1, counter], [5, call], [6, combo]); assert.equal(t.learn, 'payback'); assert.equal('Practise ' + t.name, 'Practise beating GOTCHA!'); assert.match(gym.nudge(g), /GOTCHA!/); assert.equal(t.foe, undefined);
+  gym.openGym(g, t); assert.equal(started.lesson.id, 'payback'); assert.ok(started.sim.safe && !started.sim.breath); // straight into the lesson, without a stop in the gym
+  assert.equal(fight([1, miss], [2, miss]), null, 'two misses are bad luck'); assert.equal(fight([1, miss], [70, miss], [140, miss]), null, 'and so is one a minute');
+  t = fight([1, miss], [9, miss], [30, miss], [400, plain]); assert.equal(t.learn, 'breathe'); assert.equal('Practise ' + t.name, 'Practise your breathing'); assert.match(gym.nudge(g), /breath/); gym.openGym(g, t); assert.equal(started.lesson.id, 'breathe'); assert.equal(started.sim.breath, true);
+  assert.equal(fight([1, miss], [2, miss], [3, miss], [9, counter]).learn, 'payback', 'losing a heart comes first'); learned('payback'); assert.equal(gym.tip(g).learn, 'breathe', 'then the other one');
+  learned('payback', 'breathe'); assert.equal(fight([1, counter], [2, miss], [3, miss], [4, miss], [5, call], [6, combo]).name, 'HOT POTATO', 'nobody is sent to a lesson twice'); assert.equal(gym.nudge(g), ''); kept.gym.got = ['chef:2']; assert.equal(gym.tip(g), null);
+  learned(); fight(); g.lesson = {}; gym.show(counter, g); assert.equal(gym.tip(g), null, 'what happens in a lesson does not count'); for (const s of Object.values(SKILLS)) assert.ok(('Practise ' + s.drill).length <= 26);
 }
 console.log('gym ok');
