@@ -6,7 +6,7 @@ import { ease, clamp, mix, curve } from './motion.js';
 import * as ground from './ground.js';
 import * as air from './air.js';
 import * as calls from './calls.js';
-import { droop, stray } from './breath.js';
+import { droop, brace, hang, heft, heave, stray } from './breath.js';
 import * as counters from './counters.js';
 import * as roo from './roo.js';
 // Moves with a file of their own. HERO: by the kind of punch. FOE: by his state, 'stun:' and the reason, or the kind of attack.
@@ -58,21 +58,21 @@ export class Fighter {
     const sp = p.special, ch = p.charge, tint = TINT[p.buff?.kind] || TINT.none; for (const g of Object.values(this.gloves)) { const m = g.obj.skin; m.color.setRGB(tint[0], tint[1], tint[2]); m.emissive.setRGB(tint[3], tint[4], tint[5]); }
     this.body.position.set(0, 0, 0); this.body.rotation.set(0, 0, 0); this.turn(dt); if (sp) return this.super(sp, dt);
     const own = !dead && (q && HERO[q.kind] || (this.up || !ch && sim.foe.state === 'air') && HERO.air); if (own) { this.mood(own(this, sim, dt) || 'angry'); this.trim(dt); return this.finish(dt); } // HERO.air: jumping for a boxer who is up there
-    const o = this.stand(dead ? 0 : this.t * 1.15, dead ? { y: -.35, z: .3, nod: -.6, roll: .5 } : { x: side * .56 * k, y: (duck ? -.42 * k : side ? -.09 : 0) + low.y, roll: -side * .5, nod: hurt ? -.5 : (duck ? .3 : .08) + low.nod, z: hurt ? .22 : 0, twist: q ? (q.hand === 'left' ? -1 : 1) * .45 : ch ? -.6 : 0 });
+    const o = this.stand(dead ? 0 : this.t * 1.15, dead ? { y: -.35, z: .3, nod: -.6, roll: .5 } : { x: side * .56 * k + low.x, y: (duck ? -.42 * k : side ? -.09 : 0) + low.y, roll: -side * .5 + low.roll, nod: hurt ? -.5 : (duck ? .3 : .08) + low.nod, z: (hurt ? .22 : 0) + low.z, twist: (q ? (q.hand === 'left' ? -1 : 1) * .45 : ch ? -.6 : 0) + low.twist }); if (!dead) brace(this);
     for (const hand of ['left', 'right']) {
-      const s = hand === 'left' ? -1 : 1, busy = q && q.hand === hand; let to = [o.x + s * .33 * this.S.wide, .86 + this.S.lift + o.y * .9 + (ch ? 0 : low.glove), -.3];
-      if (dead) to = [s * .6, .2, .1];
+      const s = hand === 'left' ? -1 : 1, busy = q && q.hand === hand; let to = [o.x + s * .33 * this.S.wide, .86 + this.S.lift + o.y * .9, -.3];
+      if (dead) to = [s * .6, .2, .1]; else if (!ch) hang(this, to, hand);
       if (ch && s > 0) { // winding up: the glove swells and shakes behind him
         const u = clamp(ch.t / METER.WIND), g = this.gloves.right, j = () => (Math.random() - .5) * .05 * u, k = ch.full ? .75 + Math.sin(this.t * 24) * .25 : u * .5; this.glove('right', [o.x + .55 + j(), .95 + o.y + j(), .3 + j()]); g.to[6] = g.to[7] = g.to[8] = 1 + u * 1.1; g.obj.skin.emissive.setRGB(k * .4, k * .6, k * .1); continue;
       }
       if (busy) {
-        const d = PUNCH[q.kind], kind = LIKE[q.kind] || q.kind, g = this.gloves[hand], [ox, oy] = stray(q, s), hx = (this.aimX || 0) + ox, hy = (this.aimY || 1.8) + oy, reach = -1.35;
+        const d = PUNCH[q.kind], kind = LIKE[q.kind] || q.kind, g = this.gloves[hand], [ox, oy] = stray(q, s), h = heft(q, sim), hx = (this.aimX || 0) + ox, hy = (this.aimY || 1.8) + oy, reach = -1.35;
         if (q.t < d.hit) {
-          const u = ease(clamp(q.t / d.hit)), a = q.from ||= g.now.slice(0, 3);
-          const hitAt = kind === 'body' ? [hx + s * .1, this.aimLow || .95, reach] : [hx + s * .06, hy, reach + .08], K = this.S.scale, via = kind === 'hook' ? [s * 1.15, hy - .1, -.75] : kind === 'upper' ? [s * .3, .25, -1.1] : kind === 'body' ? [s * .5, .5, -.6] : null;
+          const u = heave(clamp(q.t / d.hit), h), a = q.from ||= g.now.slice(0, 3);
+          const hitAt = kind === 'body' ? [hx + s * .1, this.aimLow || .95, reach] : [hx + s * .06, hy, reach + .08], K = this.S.scale, via = kind === 'hook' ? [s * 1.15, hy - .1, -.75] : kind === 'upper' ? [s * .3, .25, -1.1] : kind === 'body' ? [s * .5, .5, -.6] : h > .1 ? [s * .75, .75, -.45] : null;
           { const end = hitAt.map(v => v / K); g.snap(via ? curve(a, via, end, u) : a.map((v, i) => mix(v, end[i], u))); } if (kind === 'hook') g.to[4] = s * 1.2; if (kind === 'upper') g.to[3] = 1.3; g.to[6] = g.to[7] = 1.25; g.to[8] = 1.35; continue;
         }
-        const u = clamp((q.t - d.hit) / (d.len - d.hit)); if (u < .25) { if (kind === 'upper') g.to[1] = hy + .55; if (kind === 'hook') g.to[0] = -s * .35; continue; }
+        const u = clamp((q.t - d.hit) / (d.len - d.hit)); if (u < .25 && !q.wide) { if (kind === 'upper') g.to[1] = hy + .55; if (kind === 'hook') g.to[0] = -s * .35; continue; }
       }
       this.glove(hand, to, [.25, 0, 0]);
     }
@@ -83,7 +83,7 @@ export class Fighter {
   turn(dt) { this.root.rotation.y += ((this.face || 0) - this.root.rotation.y) * Math.min(1, dt * 9); }
   // out of the fight: standing about in the menu, posing in the locker room, or dancing. t: seconds since it began
   show(kind, t, dt, extra = {}) {
-    this.t += dt; this.turn(dt); for (const g of Object.values(this.gloves)) { g.obj.skin.color.setRGB(1, 1, 1); g.obj.skin.emissive.setRGB(0, 0, 0); } this.body.position.set(0, 0, 0); this.body.rotation.set(0, 0, 0);
+    this.t += dt; this.trip = null; for (const g of Object.values(this.gloves)) { g.k = 420; g.damp = 27; } this.turn(dt); for (const g of Object.values(this.gloves)) { g.obj.skin.color.setRGB(1, 1, 1); g.obj.skin.emissive.setRGB(0, 0, 0); } this.body.position.set(0, 0, 0); this.body.rotation.set(0, 0, 0);
     const up = this.S.lift, W = this.S.wide, put = (l, r) => { this.glove('left', [l[0] * W, l[1] + up, l[2]], l[3]); this.glove('right', [r[0] * W, r[1] + up, r[2]], r[3]); }, B = this.body; let mood = 'glee';
     const D = {
       idle: () => { const o = this.stand(this.t * .8, { x: Math.sin(t * .9) * .05, roll: Math.sin(t * .9) * .05, nod: .02 }); put([-.34 + o.x, .8 + o.y, -.3], [.34 + o.x, .8 + o.y, -.3]); mood = 'calm'; },
