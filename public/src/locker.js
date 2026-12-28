@@ -16,7 +16,7 @@ const NAMES = { body: 'Body', eyes: 'Eyes & more', hair: 'Hair & beards', sparks
 const PAGES = {
   eyes: [['Shape', 'eyes', '', 'eyeCol'], ['Brows', 'brows'], ['Lashes', 'lashes'], ['Make-up', 'makeup', '', 'makeCol'], ['Marks', 'marks']],
   hair: [['Short', 'hair', 'spikes bob buzz pixie sidepart afro fade shag bald slick curls quiff flat'], ['Beards', 'beard', '', 'hairCol'], ['Long', 'hair', 'long mullet waves locs'], ['Tied', 'hair', 'pony topbun braids rows buns bun pigtails ribbon plait'], ['Wild', 'hair', 'mohawk flame']],
-  hat: [['Light', 'hat', 'band none bandana bow flowers cat bunny tiara halo'], ['Hats', 'hat', 'flatcap hijab backcap cap party cowboy propeller viking wizard shark']],
+  hat: [['Bands & bows', 'hat', 'band none bandana bow flowers cat bunny tiara halo'], ['Hats', 'hat', 'flatcap hijab backcap cap party cowboy propeller viking wizard shark']],
   top: [['Sporty', 'top', 'star trunks sporty jersey tennis plain stripes karate gym champ cheer robe'], ['Street', 'top', 'flannel dungarees hoodie varsity biker'], ['Fancy', 'top', 'tux tutu gown'], ['Characters', 'top', 'bee bones hero mermaid dino']],
 };
 const shelves = tab => { const p = PAGES[tab] || [['', tab]], named = p.flatMap(q => (q[2] || '').split(' ')); return p.map(([name, slot, ids, paint], n) => ({ name, slot, paint, items: !ids ? SLOTS[slot].items : [...ids.split(' ').map(i => item(slot, i)).filter(Boolean), ...(n === p.length - 1 ? SLOTS[slot].items.filter(i => !named.includes(i.id)) : [])] })); }; // whatever nobody sorted in comes last
