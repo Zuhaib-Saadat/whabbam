@@ -55,7 +55,7 @@ export class Fighter {
     const dead = p.dead, hurt = p.hurt > 0;
     const sp = p.special, ch = p.charge, tint = TINT[p.buff?.kind] || TINT.none; for (const g of Object.values(this.gloves)) { const m = g.obj.skin; m.color.setRGB(tint[0], tint[1], tint[2]); m.emissive.setRGB(tint[3], tint[4], tint[5]); }
     this.body.position.set(0, 0, 0); this.body.rotation.set(0, 0, 0); this.turn(dt); if (sp) return this.super(sp, dt);
-    if (q && !dead && HERO[q.kind]) { this.mood(HERO[q.kind](this, sim, dt) || 'angry'); this.trim(dt); return this.finish(dt); }
+    const own = !dead && (q && HERO[q.kind] || (this.up || !ch && sim.foe.state === 'air') && HERO.air); if (own) { this.mood(own(this, sim, dt) || 'angry'); this.trim(dt); return this.finish(dt); } // HERO.air: jumping for a boxer who is up there
     const o = this.stand(dead ? 0 : this.t * 1.15, dead ? { y: -.35, z: .3, nod: -.6, roll: .5 } : { x: side * .56 * k, y: duck ? -.42 * k : side ? -.09 : 0, roll: -side * .5, nod: hurt ? -.5 : duck ? .3 : .08, z: hurt ? .22 : 0, twist: q ? (q.hand === 'left' ? -1 : 1) * .45 : ch ? -.6 : 0 });
     for (const hand of ['left', 'right']) {
       const s = hand === 'left' ? -1 : 1, busy = q && q.hand === hand; let to = [o.x + s * .33 * this.S.wide, .86 + this.S.lift + o.y * .9, -.3];
@@ -67,7 +67,7 @@ export class Fighter {
         const d = PUNCH[q.kind], kind = LIKE[q.kind] || q.kind, g = this.gloves[hand], hx = this.aimX || 0, hy = this.aimY || 1.8, reach = -1.35;
         if (q.t < d.hit) {
           const u = ease(clamp(q.t / d.hit)), a = q.from ||= g.now.slice(0, 3);
-          const hitAt = kind === 'body' ? [hx + s * .1, .95, reach] : [hx + s * .06, hy, reach + .08], K = this.S.scale, via = kind === 'hook' ? [s * 1.15, hy - .1, -.75] : kind === 'upper' ? [s * .3, .25, -1.1] : kind === 'body' ? [s * .5, .5, -.6] : null;
+          const hitAt = kind === 'body' ? [hx + s * .1, this.aimLow || .95, reach] : [hx + s * .06, hy, reach + .08], K = this.S.scale, via = kind === 'hook' ? [s * 1.15, hy - .1, -.75] : kind === 'upper' ? [s * .3, .25, -1.1] : kind === 'body' ? [s * .5, .5, -.6] : null;
           { const end = hitAt.map(v => v / K); g.snap(via ? curve(a, via, end, u) : a.map((v, i) => mix(v, end[i], u))); } if (kind === 'hook') g.to[4] = s * 1.2; if (kind === 'upper') g.to[3] = 1.3; g.to[6] = g.to[7] = 1.25; g.to[8] = 1.35; continue;
         }
         const u = clamp((q.t - d.hit) / (d.len - d.hit)); if (u < .25) { if (kind === 'upper') g.to[1] = hy + .55; if (kind === 'hook') g.to[0] = -s * .35; continue; }
@@ -164,7 +164,7 @@ export class Fighter {
   launch(f, dt) { // knocked out of the ring, turning into a twinkle
     const t = f.t, s = f.side === 'left' ? 1 : -1, up = f.by === 'upper'; this.mood('ouch'); this.shadow.visible = false;
     this.stand(0); for (const h of [-1, 1]) this.glove(h < 0 ? 'left' : 'right', [h * 1.0, 1.7 + Math.sin(t * 30 + h) * .2, 0]);
-    const k = Math.max(0, t - .12); this.body.position.set(s * (up ? .5 : 1.1) * k, (up ? 7 : 5.2) * k - 1.7 * k * k, -9 * k); this.body.rotation.set(-k * (up ? 9 : 5), 0, -s * k * (up ? 2 : 7)); this.body.scale.setScalar(clamp(1.25 - k * .8, .001, 1));
+    const k = Math.max(0, t - .12), o = f.pose ||= [this.body.position.clone(), this.body.rotation.clone()], b = 1 - clamp(k / .8); this.body.position.set(s * (up ? .5 : 1.1) * k, (up ? 7 : 5.2) * k - 1.7 * k * k, -9 * k).addScaledVector(o[0], b); this.body.rotation.set(o[1].x - k * (up ? 9 : 5), o[1].y, o[1].z - s * k * (up ? 2 : 7)); // from wherever he was, also high in the air this.body.scale.setScalar(clamp(1.25 - k * .8, .001, 1));
     if (k > 1.15) { if (this.root.visible) this.onTwinkle?.(this.body.getWorldPosition(new THREE.Vector3())); this.root.visible = false; } for (const p of this.parts()) p.step(dt);
   }
   finish(dt) { for (const p of this.parts()) p.step(dt); const r = this.S.torso[1] * 1.5, up = this.body.position.y; this.shadow.visible = true; this.shadow.position.x = this.torso.now[0]; this.shadow.scale.setScalar(r * clamp(1 - up * .12, .3, 1)); }
