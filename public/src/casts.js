@@ -1,14 +1,14 @@
-// What everybody looks like. Every piece is built facing +z (towards the player) and centred on its own joint.
+// What the opponents look like (the player is in wardrobe.js). Every piece is built facing +z (towards the player) and centred on its own joint.
 import { paint, ball, tube, ring, box, cone, toy, toon, starShape } from './toy.js';
 import * as THREE from 'three';
 const INK = '#1c0f2e';
-const glove = (col, cuff, r) => side => toy([paint(ball(r), col, [0, 0, 0], [1, .95, 1.12]), paint(ball(r * .42, 14, 10), col, [side * -r * .72, r * .22, r * .3], [1, .9, 1.35]), paint(tube(r * .7, r * .78, r * .55), cuff, [0, -r * .1, -r * 1.05], 1, [Math.PI / 2, 0, 0]), paint(ring(r * .76, r * .1), '#fff4dc', [0, -r * .1, -r * 1.3])], { mat: toon({ emissive: '#000' }) });
-const shoe = (col, r) => () => toy([paint(ball(r), col, [0, 0, r * .3], [.85, .62, 1.3]), paint(tube(r * .62, r * .7, r * .8), col, [0, r * .5, -r * .2]), paint(ring(r * .6, r * .1), '#fff4dc', [0, r * .85, -r * .2], 1, [Math.PI / 2, 0, 0])]);
+export const glove = (col, cuff, r) => side => toy([paint(ball(r), col, [0, 0, 0], [1, .95, 1.12]), paint(ball(r * .42, 14, 10), col, [side * -r * .72, r * .22, r * .3], [1, .9, 1.35]), paint(tube(r * .7, r * .78, r * .55), cuff, [0, -r * .1, -r * 1.05], 1, [Math.PI / 2, 0, 0]), paint(ring(r * .76, r * .1), '#fff4dc', [0, -r * .1, -r * 1.3])], { mat: toon({ emissive: '#000' }) });
+export const shoe = (col, r) => () => toy([paint(ball(r), col, [0, 0, r * .3], [.85, .62, 1.3]), paint(tube(r * .62, r * .7, r * .8), col, [0, r * .5, -r * .2]), paint(ring(r * .6, r * .1), '#fff4dc', [0, r * .85, -r * .2], 1, [Math.PI / 2, 0, 0])]);
 // faces: one mesh for each mood; x, y, z place the eyes on the head
-function faces(o) {
-  const { x = .15, y = .06, z = .37, r = .095, brow = '#4a2a1a', skin } = o, both = f => [f(-1), f(1)].flat();
+export function faces(o) {
+  const { x = .15, y = .06, z = .37, r = .095, brow = '#4a2a1a', low = 0 } = o, both = f => [f(-1), f(1)].flat();
   const eyes = (look = 0, big = 1) => both(s => [paint(ball(r * big, 16, 12), '#fff', [s * x, y, z], [1, 1.2, .5]), paint(ball(r * .52, 12, 8), INK, [s * x * .86, y + look, z + r * .42], [1, 1.2, .5])]);
-  const brows = (tilt, up) => both(s => [paint(box(.2, .055, .06), brow, [s * x, y + up, z + .05], 1, [0, 0, s * tilt])]);
+  const brows = (tilt, up) => both(s => [paint(box(.2, .055, .06), brow, [s * x, y + up - low, z + .05], 1, [0, 0, s * tilt])]);
   const cross = both(s => [paint(box(.17, .04, .04), INK, [s * x, y, z + .06], 1, [0, 0, .78]), paint(box(.17, .04, .04), INK, [s * x, y, z + .06], 1, [0, 0, -.78])]);
   const mouth = (w, h, dy = -.24) => [paint(ball(1, 14, 10), '#5b1526', [0, y + dy, z - .02], [w, h, .06])];
   const teeth = dy => [paint(box(.15, .04, .03), '#fff', [0, y + dy, z + .035])];
@@ -16,7 +16,7 @@ function faces(o) {
   const shut = both(s => [paint(ring(r * .75, .022, Math.PI, 12), INK, [s * x, y + .01, z + .05], 1, [0, 0, Math.PI])]);
   return { nap: m([...shut, ...brows(-.1, .15), ...mouth(.06, .07)]), calm: m([...eyes(), ...brows(.12, .17), ...mouth(.09, .03)]), angry: m([...eyes(-.01), ...brows(.5, .13), ...mouth(.13, .05), ...teeth(-.225)]), ouch: m([...cross, ...brows(-.35, .19), ...mouth(.12, .1)]), shock: m([...eyes(0, 1.25), ...brows(-.3, .24), ...mouth(.07, .1)]), dizzy: m([...both(s => [paint(ball(r * 1.15, 16, 12), '#fff', [s * x, y, z], [1, 1.15, .5]), paint(ring(r * .55, .016, 5, 14), INK, [s * x, y, z + r * .55]), paint(ball(.022, 8, 6), INK, [s * x, y, z + r * .6])]), ...brows(-.2, .2), ...mouth(.13, .05)]) , glee: m([...both(s => [paint(ring(r * .7, .024, Math.PI, 12), INK, [s * x, y - .02, z + .05])]), ...brows(-.15, .17), ...mouth(.16, .09), ...teeth(-.19)]) };
 }
-const dots = (list, r, col) => list.map(p => paint(ball(r, 10, 8), col, p)), pair = f => [...f(-1), ...f(1)];
+export const dots = (list, r, col) => list.map(p => paint(ball(r, 10, 8), col, p)), pair = f => [...f(-1), ...f(1)];
 export const CASTS = {
   disco() {
     const skin = '#d99a6c', hair = '#ff5fae', suit = '#fff4dc', shirt = '#7a3cff';
@@ -101,17 +101,6 @@ export const CASTS = {
       glove: glove('#ffc21f', '#c21f4a', .32), foot: shoe('#fff4dc', .21), faces: faces({ brow: '#c98a1a', y: .08, z: .36, r: .085 }),
     };
   },
-  hero() { // seen from behind, so his back has the details
-    const skin = '#f2b188', hair = '#5a2d82', band = '#ffd23f', vest = '#ff4b4b';
-    const spikes = [[0, .3, 0, 0, 0], [-.17, .24, 0, 0, .55], [.17, .24, 0, 0, -.55], [0, .2, -.2, -.8, 0], [-.15, .14, -.2, -.8, .5], [.15, .14, -.2, -.8, -.5], [0, .24, .16, .6, 0], [-.1, 0, -.27, -1.5, .25], [.1, 0, -.27, -1.5, -.25]];
-    return {
-      size: { torso: [0, .52], head: [0, 1.0], glove: .19, foot: [.17, .1], stance: 1, scale: .88 },
-      torso: toy([paint(ball(.27), vest, [0, .04, 0], [1, 1.08, .86]), paint(ball(.265), '#2b1a5e', [0, -.12, 0], [1.02, .72, .9]), paint(ring(.262, .03), '#fff4dc', [0, -.04, 0], [1, .88, 1], [Math.PI / 2, 0, 0]), paint(new THREE.ExtrudeGeometry(starShape(.115, .05), { depth: .03, bevelEnabled: false }), '#ffd23f', [0, .12, -.255], 1, [.18, Math.PI, 0])]),
-      head: toy([paint(ball(.3), skin, [0, 0, 0], [1, .95, .97]), paint(ball(.31), hair, [0, .05, -.035], [1.02, .95, 1]), ...spikes.map(([x, y, z, a, b]) => paint(cone(.15, .4), hair, [x * 1.15, y * 1.12, z * 1.12], 1, [a, 0, b])), paint(ring(.305, .038), band, [0, .02, -.01], [1.03, 1.02, 1], [Math.PI / 2 - .12, 0, 0]), paint(ball(.07, 12, 8), skin, [-.3, -.05, 0]), paint(ball(.07, 12, 8), skin, [.3, -.05, 0])]),
-      tail: toy([paint(ball(.05, 10, 8), band, [0, 0, 0]), paint(box(.075, .28, .025), band, [-.05, -.14, 0], 1, [0, 0, -.3]), paint(box(.075, .23, .025), band, [.05, -.12, 0], 1, [0, 0, .35])], { ink: .014 }),
-      glove: glove('#ff4b4b', '#c22a3d', .19), foot: shoe('#ffd23f', .12), faces: null,
-    };
-  },
   chef() {
     const skin = '#ffc79e', white = '#fffaf0', red = '#e8453c', stache = '#4a2a1a';
     const curl = s => [paint(ball(.12, 14, 10), stache, [s * .12, -.13, .4], [1.25, .62, .6], [0, 0, s * -.25]), paint(ring(.055, .03, 4.6, 12), stache, [s * .27, -.09, .38], 1, [0, 0, s > 0 ? -2.2 : .75])];
@@ -126,7 +115,7 @@ export const CASTS = {
 };
 
 // What the corner man throws in.
-const heartShape = () => { const h = new THREE.Shape(); h.moveTo(0, -.2); h.bezierCurveTo(-.3, .02, -.24, .24, -.1, .22); h.bezierCurveTo(-.03, .21, 0, .15, 0, .12); h.bezierCurveTo(0, .15, .03, .21, .1, .22); h.bezierCurveTo(.24, .24, .3, .02, 0, -.2); return h; };
+export const heartShape = () => { const h = new THREE.Shape(); h.moveTo(0, -.2); h.bezierCurveTo(-.3, .02, -.24, .24, -.1, .22); h.bezierCurveTo(-.03, .21, 0, .15, 0, .12); h.bezierCurveTo(0, .15, .03, .21, .1, .22); h.bezierCurveTo(.24, .24, .3, .02, 0, -.2); return h; };
 export const ITEMS = {
   heart: () => toy([paint(new THREE.ExtrudeGeometry(heartShape(), { depth: .1, bevelSize: .025, bevelThickness: .025, bevelSegments: 2 }), '#ff4b4b')]),
   iron: () => glove('#aab8d0', '#5d6b88', .2)(1), gold: () => glove('#ffc21f', '#ff9f1c', .2)(1),

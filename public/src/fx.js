@@ -1,6 +1,7 @@
 // Hit effects in the 3D scene: star bursts, rings and flying bits. Everything is reused, nothing is created during a fight.
 import * as THREE from 'three';
 import { starShape } from './toy.js';
+import { SPARKS } from './wardrobe.js';
 export class Fx {
   constructor(scene, camera) {
     this.camera = camera; this.pops = []; this.rings = []; this.shake = 0; this.zoom = 0;
@@ -11,7 +12,8 @@ export class Fx {
   }
   pop(at, size, color) { const q = this.pops.reduce((a, b) => a.t > b.t ? a : b); q.t = 0; q.size = size; q.g.position.copy(at); q.g.quaternion.copy(this.camera.quaternion); q.g.rotateZ(Math.random() * 6); q.b.material.color.set(color); q.g.visible = true; }
   wave(at, size, color, flat) { const q = this.rings.reduce((a, b) => a.t > b.t ? a : b); q.t = 0; q.size = size; q.m.position.copy(at); if (flat) q.m.rotation.set(-Math.PI / 2, 0, 0); else q.m.quaternion.copy(this.camera.quaternion); q.m.material.color.set(color); q.m.visible = true; }
-  spray(at, n, colors, speed = 3, up = 1.5) { for (let i = 0; i < n; i++) { const k = this.next = (this.next + 1) % this.N, q = this.b[k]; q.t = 0; q.life = .35 + Math.random() * .45; q.p.copy(at); q.v.set(Math.random() - .5, Math.random() - .35, Math.random() - .2).normalize().multiplyScalar(speed * (.4 + Math.random())); q.v.y += up; q.s = .6 + Math.random() * 1.3; this.bits.setColorAt(k, this.C.set(colors[i % colors.length])); } this.bits.instanceColor.needsUpdate = true; }
+  spray(at, n, colors, speed = 3, up = 1.5) { colors = this.tint || colors; for (let i = 0; i < n; i++) { const k = this.next = (this.next + 1) % this.N, q = this.b[k]; q.t = 0; q.life = .35 + Math.random() * .45; q.p.copy(at); q.v.set(Math.random() - .5, Math.random() - .35, Math.random() - .2).normalize().multiplyScalar(speed * (.4 + Math.random())); q.v.y += up; q.s = .6 + Math.random() * 1.3; this.bits.setColorAt(k, this.C.set(colors[i % colors.length])); } this.bits.instanceColor.needsUpdate = true; }
+  dress(kind) { const [make, tint] = SPARKS[kind]; this.bits.geometry.dispose(); this.bits.geometry = make(); this.tint = tint; }
   step(dt) {
     for (const q of this.pops) if (q.g.visible) { q.t += dt; const u = q.t / .2; if (u >= 1) { q.g.visible = false; continue; } q.g.scale.setScalar(q.size * (.45 + .75 * Math.sqrt(u))); for (const m of q.g.children) m.material.opacity = u < .55 ? 1 : (1 - u) / .45; }
     for (const q of this.rings) if (q.m.visible) { q.t += dt; const u = q.t / .42; if (u >= 1) { q.m.visible = false; continue; } q.m.scale.setScalar(q.size * (.2 + Math.sqrt(u))); q.m.material.opacity = (1 - u) * .9; }

@@ -10,6 +10,9 @@ Three modes, ten wacky boxers, and a scoreboard for each mode:
 - **Title Ladder**: ten fights in order, full hearts each time. No hits taken earns three stars, one or two hits earn two. Your ladder score is the sum of your best fights.
 - **60-Second Rush**: no hearts, only time. Being hit costs 3 seconds, a knockout wins 5 (10 for the boss).
 
+**Locker room**: change your boxer's height, build, skin, hair, hat, face, outfit, gloves, back, hit sparks and victory dance. Fights pay coins, each ladder boxer hands over something of his own when you beat him,
+and trophies unlock the rest. Three goals a day pay extra. None of it changes how you fight, and nothing costs real money. Everything is kept in the browser, so clearing its data clears the wardrobe too.
+
 | Action | Phone | Keyboard |
 |---|---|---|
 | Jab | tap left or right | A / D |
@@ -30,7 +33,7 @@ The special meter fills by itself and faster with good moves. Haymaker hits hard
 - `npm start` serves the game on 127.0.0.1:8091 with the shared high scores (`PORT` and `SCORES` change where). `npm test` checks the rules, controls, lesson and scores, and runs a bot that proves every attack can be avoided with human reactions.
 - Add `?debug` to the address for the frame rate and tilt numbers, or `?foe=magic` to practise against one boxer (names are in `foes.js`). Neither sends a score.
 - `scores.mjs` keeps each player's best per mode in `data/scores.json` (not in git). The published page reaches it through the address in `public/src/net.js`.
-- `public/src/sim.js` holds the rules, `foes.js` the opponents, `modes.js` the game modes, `tutorial.js` the lesson, `gestures.js` and `tilt.js` the controls, `casts.js` the looks, `fighter.js` the movement.
+- `public/src/sim.js` holds the rules, `foes.js` the opponents, `modes.js` the game modes, `tutorial.js` the lesson, `look.js` the wardrobe as data, `wardrobe.js` how each item is built, `club.js` coins, goals and trophies, `locker.js` the locker room, `stage.js` the show behind the menu, `gestures.js` and `tilt.js` the controls, `casts.js` the looks, `fighter.js` the movement.
 - `public/faces/` holds the portraits, which are pictures of the game's own 3D models.
 - The picture gets slightly softer by itself on phones that cannot keep up. Settings has an option for less shaking and flashing.
 - Every push to `main` publishes `public/` to GitHub Pages. Tilt needs HTTPS, so it works on the published page but not over plain HTTP.

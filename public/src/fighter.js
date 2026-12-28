@@ -20,14 +20,14 @@ let blobTex; const blob = () => { if (!blobTex) { const c = document.createEleme
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = .012; return m; };
 
 export class Fighter {
-  constructor(name, z, front) { // front: +1 faces the camera, -1 has his back to it
-    const c = this.c = CASTS[name](), S = this.S = c.size; this.front = front; this.t = Math.random() * 9; this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.position.z = z; this.root.scale.setScalar(S.scale || 1); this.root.add(this.body);
+  constructor(name, z, front) { // name: an opponent, or a ready-made cast. front: +1 faces the camera, -1 has his back to it
+    const c = this.c = typeof name === 'string' ? CASTS[name]() : name, S = this.S = c.size; this.front = front; this.t = Math.random() * 9; this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.position.z = z; this.root.scale.setScalar(S.scale || 1); this.root.add(this.body);
     const add = (o, k, d) => { this.body.add(o); const p = new Part(o, k, d); p.yaw = front > 0 ? 0 : Math.PI; return p; };
     this.torso = add(c.torso, 240, 17); this.head = add(c.head, 210, 13);
     // left and right are always as seen on the screen
     this.gloves = { left: add(c.glove(-front), 420, 27), right: add(c.glove(front), 420, 27) }; this.feet = { left: add(c.foot(), 260, 24), right: add(c.foot(), 260, 24) };
     if (c.faces) for (const f of Object.values(c.faces)) { c.head.add(f); f.visible = false; }
-    if (c.tail) { c.tail.position.set(0, .02, -.31); c.head.add(c.tail); }
+    if (c.tail) { c.tail.position.set(0, .1, -.31); c.head.add(c.tail); }
     this.shadow = blob(); this.root.add(this.shadow); this.settle();
   }
   settle() { this.stand(0); for (const p of this.parts()) { p.now = [...p.to]; p.vel.fill(0); p.step(.001); } }
@@ -49,10 +49,10 @@ export class Fighter {
     const p = sim.p, q = p.punch; this.t += dt; const lean = p.lean, tired = lean && p.leanT > sim.leanFor, k = tired ? .75 : 1, side = lean === 'left' ? -1 : lean === 'right' ? 1 : 0, duck = lean === 'duck';
     const dead = p.dead, hurt = p.hurt > 0;
     const sp = p.special, ch = p.charge, tint = TINT[p.buff?.kind] || TINT.none; for (const g of Object.values(this.gloves)) { const m = g.obj.skin; m.color.setRGB(tint[0], tint[1], tint[2]); m.emissive.setRGB(tint[3], tint[4], tint[5]); }
-    this.body.position.set(0, 0, 0); this.body.rotation.y = 0; if (sp) return this.super(sp, dt);
+    this.body.position.set(0, 0, 0); this.body.rotation.set(0, 0, 0); this.turn(dt); if (sp) return this.super(sp, dt);
     const o = this.stand(dead ? 0 : this.t * 1.15, dead ? { y: -.35, z: .3, nod: -.6, roll: .5 } : { x: side * .56 * k, y: duck ? -.42 * k : side ? -.09 : 0, roll: -side * .5, nod: hurt ? -.5 : duck ? .3 : .08, z: hurt ? .22 : 0, twist: q ? (q.hand === 'left' ? -1 : 1) * .45 : ch ? -.6 : 0 });
     for (const hand of ['left', 'right']) {
-      const s = hand === 'left' ? -1 : 1, busy = q && q.hand === hand; let to = [o.x + s * .33, .86 + o.y * .9, -.3];
+      const s = hand === 'left' ? -1 : 1, busy = q && q.hand === hand; let to = [o.x + s * .33 * this.S.wide, .86 + this.S.lift + o.y * .9, -.3];
       if (dead) to = [s * .6, .2, .1];
       if (ch && s > 0) { // winding up: the glove swells and shakes behind him
         const u = clamp(ch.t / METER.WIND), g = this.gloves.right, j = () => (Math.random() - .5) * .05 * u, k = ch.full ? .75 + Math.sin(this.t * 24) * .25 : u * .5; this.glove('right', [o.x + .55 + j(), .95 + o.y + j(), .3 + j()]); g.to[6] = g.to[7] = g.to[8] = 1 + u * 1.1; g.obj.skin.emissive.setRGB(k * .4, k * .6, k * .1); continue;
@@ -68,8 +68,36 @@ export class Fighter {
       }
       this.glove(hand, to, [.25, 0, 0]);
     }
+    this.mood(dead ? 'dizzy' : hurt ? 'ouch' : 'angry'); this.trim(dt); this.finish(dt);
+  }
+
+  // the root turns smoothly to where he should face: 0 is into the ring, pi is towards the camera
+  turn(dt) { this.root.rotation.y += ((this.face || 0) - this.root.rotation.y) * Math.min(1, dt * 9); }
+  // out of the fight: standing about in the menu, posing in the locker room, or dancing. t: seconds since it began
+  show(kind, t, dt, extra = {}) {
+    this.t += dt; this.turn(dt); for (const g of Object.values(this.gloves)) { g.obj.skin.color.setRGB(1, 1, 1); g.obj.skin.emissive.setRGB(0, 0, 0); } this.body.position.set(0, 0, 0); this.body.rotation.set(0, 0, 0);
+    const up = this.S.lift, W = this.S.wide, put = (l, r) => { this.glove('left', [l[0] * W, l[1] + up, l[2]], l[3]); this.glove('right', [r[0] * W, r[1] + up, r[2]], r[3]); }, B = this.body; let mood = 'glee';
+    const D = {
+      idle: () => { const o = this.stand(this.t * .8, { x: Math.sin(t * .9) * .05, roll: Math.sin(t * .9) * .05, nod: .02 }); put([-.34 + o.x, .8 + o.y, -.3], [.34 + o.x, .8 + o.y, -.3]); mood = 'calm'; },
+      stand: () => { const o = this.stand(this.t * .7, { x: Math.sin(t * .9) * .04, roll: Math.sin(t * .9) * .04 }); put([-.47 + o.x, .5 + o.y, -.05], [.47 + o.x, .5 + o.y, -.05]); mood = 'calm'; },
+      shock: () => { const j = Math.sin(t * 40) * .02; this.stand(0, { x: j, y: .1 }); B.position.y = Math.max(0, Math.sin(Math.min(1, t * 3) * Math.PI)) * .3; put([-.5, 1.15, -.15], [.5, 1.15, -.15]); mood = 'shock'; },
+      hands: () => { this.stand(this.t * .6); const b = Math.sin(t * 3) * .03; put([-.27, .72 + b, -.5, [-.5, 0, 0]], [.27, .72 - b, -.5, [-.5, 0, 0]]); },
+      hop: () => { const h = Math.abs(Math.sin(t * 6.5)); this.stand(0, { roll: Math.sin(t * 6.5) * .16, y: h * .04 }); B.position.y = h * .24; put([-.44, 1.12 + h * .2, -.1], [.44, 1.12 + h * .2, -.1]); },
+      flex: () => { const n = Math.floor(t / .7), s = n % 2 ? 1 : -1, u = ease(clamp((t % .7) / .22)); this.stand(0, { twist: s * .5 * u, roll: s * .12 * u, y: -.05 + .07 * u }); const big = [.52, .78 + .45 * u, -.02], low = [.36, .5, -.2]; put(s < 0 ? [-big[0], big[1], big[2]] : [-low[0], low[1], low[2]], s > 0 ? big : low); const g = this.gloves[s < 0 ? 'left' : 'right']; g.to[6] = g.to[7] = g.to[8] = 1 + .3 * u; mood = 'angry'; },
+      spin: () => { this.stand(0, { y: .03 }); B.rotation.y = t * 11; B.position.y = .08 + Math.sin(t * 5) * .06; put([-.66, .82 + Math.sin(t * 5) * .15, 0], [.66, .82 - Math.sin(t * 5) * .15, 0]); },
+      rock: () => { const b = Math.sin(t * 13); this.stand(0, { nod: .25 + b * .45, y: -.05 + b * .03 }); put([-.42, 1.05 + b * .1, -.2], [.42, 1.05 + b * .1, -.2]); mood = 'shock'; },
+      robot: () => { const A = [[[-.6, .8, 0], [.35, 1.15, -.35], .4], [[-.35, 1.15, -.35], [.6, .8, 0], -.4], [[-.3, .7, -.55], [.3, .7, -.55], 0], [[-.55, 1.2, 0], [.55, .45, 0], .25], [[-.55, .45, 0], [.55, 1.2, 0], -.25]][Math.floor(t * 2.6) % 5]; this.stand(0, { twist: A[2] }); put(A[0], A[1]); for (const g of [this.gloves.left, this.gloves.right]) g.vel = g.vel.map(v => v * .8); mood = 'calm'; },
+      floss: () => { const a = Math.sin(t * 9), f = Math.sin(t * 4.5) > 0 ? -.35 : .32; this.stand(0, { x: -a * .16, roll: a * .12 }); put([a * .6 - .14, .58, f], [a * .6 + .14, .58, f]); this.feet.left.to[1] += Math.max(0, a) * .06; this.feet.right.to[1] += Math.max(0, -a) * .06; },
+      break: () => { const u = ease(clamp(t / .45)); this.stand(0); B.rotation.set(Math.PI * u, Math.max(0, t - .3) * 9, 0); B.position.y = (this.S.head[1] + .3) * u; put([-.6, .62, 0], [.6, .62, 0]); const k = Math.sin(t * 6) * .25; this.feet.left.to[0] = -.3 - k; this.feet.right.to[0] = .3 - k; },
+      moon: () => { const s = Math.sin(t * 7); this.stand(0, { nod: -.12, roll: .1, y: -.03 }); B.position.x = Math.sin(t * 1.5) * .42; B.rotation.y = Math.cos(t * 1.5) > 0 ? .7 : -.7; put([-.38, .5, .1 + s * .15], [.2, 1.2, -.26]); this.feet.left.to[2] = s * .2; this.feet.right.to[2] = -s * .2; this.feet.left.to[1] += Math.max(0, s) * .08; this.feet.right.to[1] += Math.max(0, -s) * .08; mood = 'calm'; },
+    };
+    (D[kind] || D.hop)(); { const k = extra.out ?? 1, a = B.rotation.y; B.position.multiplyScalar(k); B.rotation.x *= k; B.rotation.y = Math.atan2(Math.sin(a), Math.cos(a)) * k; } // eases in and out of a dance
+    mood = extra.mood || mood; if (mood === 'calm' && (this.t % 3.1) < .13) mood = 'nap'; /* a blink */ this.mood(mood); this.trim(dt); this.finish(dt);
+  }
+  trim(dt) { // the loose bits: ribbons, wings, capes and propellers
     if (this.c.tail) { this.c.tail.rotation.x = -.5 - this.head.vel[2] * .1 + Math.sin(this.t * 5) * .1; this.c.tail.rotation.z = this.head.vel[0] * .12; }
-    this.finish(dt);
+    for (const [m, s] of this.c.torso.flaps || []) if (s) m.rotation.y = s * (.35 + Math.sin(this.t * 9) * .3); else m.rotation.x = .16 + Math.sin(this.t * 3) * .06 + clamp(Math.abs(this.torso.vel[0]) * .12 + this.torso.vel[1] * -.12, 0, .7);
+    if (this.c.head.spin) this.c.head.spin.rotation.y += dt * (6 + Math.abs(this.head.vel[0] + this.head.vel[1]) * 12);
   }
 
   super(q, dt) {
