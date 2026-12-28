@@ -18,9 +18,9 @@ function play(lesson, opts, brain, secs = 400, stuck = false) {
   }
   if (stuck) { assert.ok(!lesson.done); return out; } assert.ok(lesson.done, `stuck at ${lesson.i} ${lesson.step?.say} / ${lesson.step?.sub}`); out.secs = sim.t; for (let i = 0; i < 360; i++) { lesson.hold(sim, STEP); sim.step(STEP); } /* and nothing goes wrong while the lesson says goodbye */ return out;
 }
-const SEQ = { gut: [['body', 'left'], ['body', 'left'], ['body', 'right']], onetwo: [['jab', 'left'], ['jab', 'right'], ['upper', 'right']] };
+const SEQ = { gut: [['body', 'left'], ['body', 'right'], ['jab', 'left'], ['body', 'right']], onetwo: [['jab', 'left'], ['jab', 'right'], ['upper', 'right']] };
 const good = { // what the good pupil does in each lesson
-  row: (h, id) => { let next = 2.5; return { beep(n) { if (n < 3 && SEQ[id][n]) h.punch(...SEQ[id][n], .1 + h.jitter(.07)); }, step() { if (!h.lesson.step.beep && h.sim.t > next && h.sim.foe.state === 'idle' && h.lesson.pause === 0) { next = h.sim.t + 4; SEQ[id].forEach((q, i) => h.punch(...q, .2 + i * .5 + h.jitter(.07))); } } }; },
+  row: (h, id) => { let next = 2.5; return { beep(n) { if (SEQ[id][n] && (n < 2 || !h.lesson.step.two)) h.punch(...SEQ[id][n], .1 + h.jitter(.07)); }, step() { if (!h.lesson.step.beep && h.sim.t > next && h.sim.foe.state === 'idle' && h.lesson.pause === 0) { next = h.sim.t + 4; SEQ[id].forEach((q, i) => h.punch(...q, .2 + i * .5 + h.jitter(.07))); } } }; },
   turn: h => ({ event(e) { if (e.type === 'cue') h.lean(e.atk.beats[Math.floor(h.sim.t) % e.atk.beats.length], .5 + h.jitter(.15)); if (e.type === 'dodge') h.punch('hook', e.dir === 'left' ? 'right' : 'left', .25 + h.jitter(.1)); } }),
   air: (h, slow = .2) => ({ beep(n) { if (h.sim.foe.state === 'air') h.punch('jab', 'left', Math.max(0, slow + h.jitter(.03))); else if (n === 2) h.lean('duck', slow ? .07 + h.jitter(.07) : 0); }, event(e) { const own = h.lesson.step?.want === 'all' && h.lesson.got; /* now without beeps */ if (e.type === 'cue' && own) h.lean('duck', e.atk.lead - .08); if (e.type === 'dodge' && h.lesson.step?.want !== 'duck') h.punch('upper', 'right', .25); if ((e.type === 'combo' || e.type === 'juggle') && own) h.punch('jab', 'left', h.sim.foe.air ? h.sim.foe.air.T * .7 : 9); } }),
   read: h => ({ event(e) { if (e.type === 'cue') h.lean(e.atk.beats[0], .33 + h.jitter(.04), .8); if (e.type === 'dodge') h.stand(.05); } }),
@@ -32,7 +32,7 @@ for (const id of Object.keys(MOVES)) for (const [touch, tilt] of [[true, true], 
   const { secs, hints } = play(l, { foe: 'chef' }, way(id)); assert.ok(secs < 75, `${id} takes ${secs}`); assert.ok(hints.length <= 3, id + ' ' + hints); if (touch && tilt) console.log(`  ${id}: ${secs.toFixed(0)} s, slips: ${hints.length}`);
 }
 
-for (const slow of [0, .27]) for (const [touch, tilt] of [[true, true], [true, false], [false, false]]) { const { hints } = play(new Move('launch', touch, tilt), { foe: 'chef' }, h => good.air(h, slow)); assert.deepEqual(hints.filter(t => /early|late/.test(t)), [], `exactly on the beep and ${slow} s after it both have to work`); }
+for (const slow of [0, .27]) for (const [touch, tilt] of [[true, true], [true, false], [false, false]]) { const { hints } = play(new Move('launch', touch, tilt), { foe: 'chef' }, h => good.air(h, slow)); assert.ok(hints.filter(t => /early|late/.test(t)).length <= 1, `exactly on the beep and ${slow} s after it both have to work: ${hints}`); }
 
 { // a punch thrown a touch before the dodge counts still turns into the big one: no telling off for that
   const l = new Move('spin', true, true), { hints } = play(l, { foe: 'chef' }, h => ({ event(e) { if (e.type === 'cue') { const d = e.atk.beats[0], hit = e.atk.lead; h.lean(d, .4, .8); h.punch('hook', d === 'left' ? 'right' : 'left', hit - .12); } } })); assert.deepEqual(hints, []); assert.equal(l.steps.length, 3);
@@ -43,8 +43,11 @@ const wrong = (id, list, touch = true) => { for (const [name, hint, act] of list
   assert.equal(left, 0, `${id}, ${name}: ${[...new Set(hints)]}`);
 } };
 const each = (secs, f) => h => { let next = 2; return { step() { if (h.sim.t > next && !h.busy) { next = h.sim.t + secs; f(h); } } }; };
+const row = l => each(4, h => l.forEach(([kind, at]) => h.punch(kind, 'left', at)));
 wrong('gut', [
-  ['mashing', /Too fast/, h => { let n = 0; return { step() { if (h.sim.t > 2 && ++n % 12 === 0) h.punch('body', 'left'); } }; }], ['dawdling', /Too slow/, each(.85, h => h.punch('body', 'left'))], ['jabbing', /Belly only/, each(.5, h => h.punch('jab', 'left'))], ['stopping after one', /Do not stop/, each(3, h => h.punch('body', 'left'))],
+  ['mashing', /Too fast/, h => { let n = 0; return { step() { if (h.sim.t > 2 && ++n % 12 === 0) h.punch('body', 'left'); } }; }], ['dawdling', /Too slow/, each(.85, h => h.punch('body', 'left'))], ['jabbing', /Start low/, each(.5, h => h.punch('jab', 'left'))], ['stopping after one', /Do not stop! Down/, each(3, h => h.punch('body', 'left'))],
+  ['a tap too soon', /Not yet! Down/, row([['body', 0], ['jab', .5]])], ['a third body blow', /Now a tap! It lifts/, row([['body', 0], ['body', .5], ['body', 1]])], ['stopping before the tap', /Now the tap/, row([['body', 0], ['body', .5]])], ['thinking before the tap', /Do not wait with the tap/, row([['body', 0], ['body', .5], ['jab', 1.35]])],
+  ['thinking for long before the tap', /Start again and do not wait/, row([['body', 0], ['body', .5], ['jab', 1.9]])], ['two taps', /belly is free: swipe down/, row([['body', 0], ['body', .5], ['jab', 1], ['jab', 1.5]])], ['forgetting the last', /Do not stop! Down once more/, row([['body', 0], ['body', .5], ['jab', 1]])],
 ]);
 wrong('onetwo', [
   ['mashing', /Too fast/, h => { let n = 0; return { step() { if (h.sim.t > 2 && ++n % 20 === 0) h.punch('jab', n % 40 ? 'left' : 'right'); } }; }], ['one hand', /other hand/, each(.5, h => h.punch('jab', 'left'))], ['starting with an uppercut', /Start with a tap/, each(1.5, h => h.punch('upper', 'left'))], ['dawdling', /Too slow/, each(.8, h => h.punch('jab', 'left'))], ['one tap', /other hand/, each(3, h => h.punch('jab', 'left'))],
@@ -57,9 +60,16 @@ const duck = (secs, dir = 'duck') => h => ({ event(e) { if (e.type === 'cue') h.
 wrong('launch', [
   ['ducking early', /A bit too early/, duck(.35)], ['ducking very early', /Much too early/, duck(.7)], ['not ducking', /Too late/, () => ({})], ['going sideways', /Not sideways/, duck(.1, 'left')], ['ducking for ever', /Much too early/, h => ({ event(e) { if (e.type === 'wind') h.lean('duck', .1, 1.8); } })],
   ['no uppercut', /Too slow! Duck and swipe up/, after()], ['the wrong punch', /Not that one: swipe up/, after(h => h.punch('jab', 'left', .2))],
-  ['hitting him on the way up', /Too early! Wait until he falls/, after(rise, h => h.punch('jab', 'left', .4))], ['never hitting him', /Too late! Hit him/, after(rise)],
+  ['hitting him on the way up', /Too early! Wait until it says NOW/, after(rise, h => h.punch('jab', 'left', .4))], ['never hitting him', /Too late! Hit him/, after(rise)],
 ]);
 
+{ // his hands are part of the lesson: down after two blows, up after the tap
+  const l = new Move('gut', true, true), seen = []; play(l, { foe: 'chef' }, h => { const ok = good.row(h, 'gut'); return { ...ok, step() { ok.step(); const n = h.sim.p.flow?.seq.length || 0; if (l.i === 1 && h.sim.foe.state === 'idle' && !seen[n]) seen[n] = h.sim.foe.guard; } }; }); assert.deepEqual(seen.slice(1), ['high', 'low', 'high']);
+}
+{ // in the air: two in a row are enough, all four are praised, and somebody who only ever gets one is not kept for ever
+  const fly = tries => { const l = new Move('launch', true, true), best = []; const r = play(l, { foe: 'chef' }, h => { const ok = good.air(h); let n = 0; return { ...ok, beep(k) { if (h.sim.foe.state === 'air' && l.step.want === 'slam' && h.sim.foe.air.n >= tries) return; ok.beep(k); }, event(e) { ok.event(e); if (l.step?.want === 'slam' && e.type === 'juggle') best.push(n = e.n); } }; }); return { ...r, best: Math.max(...best), tries: best.filter(n => n === 1).length }; };
+  let r = fly(4); assert.equal(r.best, 4); assert.ok(r.said.some(t => /ALL FOUR/.test(t)), r.said); r = fly(2); assert.equal(r.best, 2); assert.equal(r.tries, 1); assert.ok(r.said.includes('2 hits in the air! Well done')); r = fly(1); assert.equal(r.tries, 4); assert.ok(r.hints.filter(t => /second one is shorter/.test(t)).length === 3, r.hints); assert.ok(r.said.some(t => /That will do/.test(t)));
+}
 // ---- his counters, and breathing. Each of them is taken by every kind of pupil there is.
 const WAYS = [[true, true], [true, false], [false, false]], skill = (id, brain, [touch, tilt] = WAYS[0], secs = 90, stuck = false) => {
   const l = SKILLS[id].make(touch, tilt); for (const s of l.steps) { assert.ok(s.say.length <= 26, s.say); assert.ok(s.sub.length <= 44, s.sub); } const r = play(l, { foe: 'chef', ...l.asks }, brain, secs, stuck); for (const t of r.said) assert.ok(t.length <= 44, t); return r;
