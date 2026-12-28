@@ -1,2 +1,79 @@
 // The gym: learn the timed moves and practise against each boxer's combos. g is the game's toolbox from main.js.
-export function openGym(g) { g.fight(true); }
+// The lessons themselves are in tutorial.js; here are the screens, the progress and the line of beats in the lesson panel.
+import { FOES } from './foes.js';
+import { LADDER } from './modes.js';
+import { audio } from './audio.js';
+import { ICON } from './icons.js';
+import { Tutorial, Move, MOVES, Spar, tuneOf } from './tutorial.js';
+
+// ---------------------------------------------------------------- progress
+const ALL = LADDER.flatMap(f => FOES[f].combos.map((_, k) => f + ':' + k)), list = v => Array.isArray(v) ? v.filter(x => typeof x === 'string') : null;
+// met: boxers seen in a real fight; learned: moves; got: combos read three times in a row, as 'chef:0'
+function load(g) { const s = g.store.get('gym', {}) || {}; return { met: list(s.met) || (g.club?.stats.ko >= 12 ? [...LADDER] : []) /* fought plenty before there was a gym */, learned: list(s.learned) || [], got: (list(s.got) || []).filter(x => ALL.includes(x)) }; }
+function add(g, key, what) { const d = load(g); if (d[key].includes(what)) return; d[key].push(what); g.store.set('gym', d); }
+// Who can be practised against: everyone met in any mode, everyone beaten on the ladder and whoever comes next there.
+function known(g, d) { const w = g.store.get('ladder', {}) || {}; let n = 0; while (n < LADDER.length && w[LADDER[n]]) n++; return { next: LADDER[n], open: f => d.met.includes(f) || LADDER.indexOf(f) <= n || LADDER.slice(LADDER.indexOf(f)).some(k => w[k]) }; }
+// Listens to the real fights (see PARTS in main.js): who has been met, and which combo did the damage.
+let shouted = null, caught = null;
+export function show(e, g) {
+  if (g.lesson || g.state !== 'play') return;
+  if (e.type === 'enter') { add(g, 'met', e.name); if (g.sim.round === 1) shouted = caught = null; } else if (e.type === 'call') shouted = { foe: e.foe, k: e.k, name: e.name }; else if (e.type === 'hurt' && e.atk.combo && shouted) caught = shouted;
+}
+// a line for the fight menu, as long as nothing has been learned here
+export const nudge = g => { const d = load(g); return d.learned.length || d.got.length ? '' : '<p class="note" id="nudge">Learn the big moves in the gym!</p>'; };
+// after a lost fight: the combo that hit the player last, unless it has been mastered; openGym(g, tip) goes straight to it
+export const tip = g => caught && !load(g).got.includes(caught.foe + ':' + caught.k) ? caught : null;
+
+// ---------------------------------------------------------------- pictures: yellow arrows dodge, coloured squares are punches
+const pic = (c, d) => `<svg viewBox="0 0 100 100" class="${c}" aria-hidden="true">${d}</svg>`, turn = (a, d) => `<g transform="rotate(${a} 50 50)">${d}</g>`, pad = d => '<rect x="8" y="8" width="84" height="84" rx="22"/>' + d;
+const DOWN = '<path d="M50 94 L10 50 H32 V8 H68 V50 H90 Z"/>', SWIPE = '<circle cx="50" cy="27" r="9"/><path d="M50 82 L25 54 H41 V40 H59 V54 H75 Z"/>', half = x => `<path class="cut" d="M50 20 V80"/><circle cx="${x}" cy="50" r="12"/>`;
+const PIC = {
+  duck: pic('go', DOWN), left: pic('go', turn(90, DOWN)), right: pic('go', turn(-90, DOWN)), side: pic('go', '<path d="M4 50 L36 16 V37 H64 V16 L96 50 L64 84 V63 H36 V84 Z"/>'), any: pic('go', '<path d="M50 14 A36 36 0 1 1 49.9 14 Z"/>'),
+  trick: pic('what', '<circle cx="50" cy="50" r="40"/><path d="M36 40 Q36 26 50 26 Q65 26 65 39 Q65 48 54 53 Q50 56 50 62"/><circle class="dot" cx="50" cy="76" r="6"/>'), beep: pic('note', '<circle cx="50" cy="50" r="24"/>'), fist: pic('pow', '<path d="M50 4 L61 27 L86 16 L77 41 L98 54 L73 62 L76 90 L52 75 L30 95 L29 67 L3 59 L25 43 L14 18 L40 27 Z"/>'),
+  body: pic('p body', pad(SWIPE)), upper: pic('p upper', pad(turn(180, SWIPE))), hookL: pic('p hook', pad(turn(90, SWIPE))), hookR: pic('p hook', pad(turn(-90, SWIPE))), hook: pic('p hook', pad('<path d="M14 50 L36 28 V41 H64 V28 L86 50 L64 72 V59 H36 V72 Z"/>')), jabL: pic('p jab', pad(half(31))), jabR: pic('p jab', pad(half(69))),
+}, KEYS = { body: 'S', upper: 'W', hookL: 'E', hookR: 'Q', hook: 'E Q', jabL: 'A', jabR: 'D' };
+const icon = (n, touch) => !touch && KEYS[n] ? `<kbd class="${n.replace(/[LR]$/, '')}">${KEYS[n]}</kbd>` : PIC[n], icons = (l, touch) => `<span class="does">${l.map(n => icon(n, touch)).join('')}</span>`;
+// marks on a line, spaced as they are in time; wide = share of the width that one second takes
+const line = (marks, touch, wide = 31) => { const a = marks[0]?.at || 0, len = (marks.at(-1)?.at || 0) - a; return `<span class="tune" style="--w:${Math.min(100, Math.max(marks.length * 13, len * wide))}%"><span>${marks.map(m => `<i style="left:${len ? ((m.at - a) / len * 100).toFixed(1) : 50}%">${icon(m.icon, touch)}</i>`).join('')}<b></b></span></span>`; };
+
+// ---------------------------------------------------------------- screens
+let scroll = 0; const COLOUR = { gut: '#1fa98f', onetwo: '#3d6bff', spin: '#ff9f1c', launch: '#e0359f' }, each = (q, f) => document.querySelectorAll('#ui ' + q).forEach(b => { b.onclick = () => { audio.start(); audio.sfx('ui'); f(b.dataset); }; });
+// to: nothing for the whole gym, { foe, k } for one boxer (k glows), { just: a move that has just been learned }
+export function openGym(g, to = {}) {
+  if (to?.foe && FOES[to.foe]) return boxer(g, to.foe, to.k, true); const d = load(g), { next, open } = known(g, d), ids = Object.keys(MOVES), taught = g.store.get('taught', false), first = ids.find(i => !d.learned.includes(i));
+  const tick = `<em>${ICON.tick}</em>`, move = i => { const m = MOVES[i], ok = d.learned.includes(i); return `<button class="move${ok ? ' ok' : ''}${i === to?.just ? ' just' : ''}${i === first && taught ? ' try' : ''}" data-m="${i}" style="--c:${COLOUR[i]}">${m.name}${icons(m.icons, g.touch)}<small>${m.does}</small>${ok ? tick : ''}</button>`; };
+  const spar = f => { const k = [0, 1, 2].filter(k => d.got.includes(f + ':' + k)).length, ok = open(f); return `<button class="spar${ok ? k === 3 ? ' ok' : f === next ? ' next' : '' : ' shut'}" ${ok ? `data-f="${f}" aria-label="${FOES[f].title}, ${k} of 3"` : 'disabled aria-label="Not met yet"'}><img src="${g.face(f)}" alt="">${ok ? `<span>${[0, 1, 2].map(i => `<i class="${i < k ? 'on' : ''}"></i>`).join('')}</span>` : '<span>?</span>'}${f === next ? '<b>NEXT</b>' : ''}</button>`; };
+  g.show(`<h2>THE GYM</h2><div class="rungs gym"><button class="first${taught ? ' ok' : ' try'}" id="gymFirst"><img src="${g.face('chef')}" alt=""><span>First steps<small>Punch, dodge, special</small></span>${taught ? tick : ''}</button><h3>Moves <small>${d.learned.length} of ${ids.length}</small></h3><div class="moves">${ids.map(move).join('')}</div><h3>Sparring <small>${d.got.length} of ${ALL.length} combos</small></h3><div class="spars">${LADDER.map(spar).join('')}</div><p class="note">Pick a boxer and learn his combos. Shadows are boxers you have not met yet.</p></div><button class="btn" id="back">Back</button>`, true);
+  const box = document.querySelector('.gym'); box.scrollTop = scroll; const go = f => d => { scroll = box.scrollTop; f(d); };
+  each('.first', go(() => play(g, new Tutorial(g.touch, !g.byTouch()), { foe: 'chef' }, () => { g.store.set('taught', true); openGym(g); }))); each('.move', go(({ m }) => learn(g, m))); each('.spar[data-f]', go(({ f }) => boxer(g, f))); g.on('back', () => { scroll = 0; g.modes(); });
+}
+function boxer(g, foe, k = -1, glow) {
+  const d = load(g), c = FOES[foe].combos, ok = i => d.got.includes(foe + ':' + i), n = c.filter((_, i) => ok(i)).length, first = glow && !ok(k) ? +k : c.findIndex((_, i) => !ok(i)), all = new Set(c.flatMap(x => tuneOf(x).map(m => m.icon)));
+  g.show(`<h2 class="long">${FOES[foe].title}</h2><div class="rungs gym"><img class="face" src="${g.face(foe)}" alt=""><p class="note">${n === 3 ? 'You can read him like a book!' : n ? `${n} of 3 combos mastered` : 'Tap a combo to practise it'}</p>${c.map((x, i) => `<button class="combo${ok(i) ? ' ok' : ''}${i === +k && !glow ? ' just' : ''}${i === first ? ' try' : ''}" data-k="${i}"><span>${x.name}${ok(i) ? `<em>${ICON.tick}</em>` : '<em class="t">TRY IT</em>'}</span>${line(tuneOf(x), true)}</button>`).join('')}<div class="key"><span>${PIC.left}Go that way</span>${all.has('any') ? `<span>${PIC.any}Any way</span>` : ''}${all.has('trick') ? `<span>${PIC.trick}A trick: wait</span>` : ''}</div></div><button class="btn" id="back">The gym</button>`, true);
+  each('.combo', ({ k }) => spar(g, foe, +k)); g.on('back', () => openGym(g));
+}
+const learn = (g, id) => { const l = new Move(id, g.touch, !g.byTouch()); play(g, l, { foe: 'chef' }, () => openGym(g, { just: l.done ? id : '' }), () => add(g, 'learned', id)); };
+const spar = (g, foe, k) => { const l = new Spar(foe, k); play(g, l, { foe, drill: { k } }, () => boxer(g, foe, l.done ? k : -1), () => add(g, 'got', foe + ':' + k)); };
+
+// ---------------------------------------------------------------- a lesson in the ring
+async function play(g, lesson, sim, end, won) { lesson.quiet = true; lesson.end = end; await g.fight({ lesson, sim: { safe: true, ...sim } }); if (g.lesson === lesson) watch(g, lesson, won); }
+// Redraws the panel when the lesson has something new: its words, the marks on the line with the ball that hops from one to the next, beeps and the count.
+function watch(g, lesson, won) {
+  const teach = g.$('teach'), skip = g.$('skip'), box = Object.assign(document.createElement('div'), { id: 'gymLine' }), badge = Object.assign(document.createElement('div'), { id: 'gymCount' }), label = skip.textContent; teach.insertBefore(box, g.$('teachDots')); teach.append(badge); teach.dataset.gym = 'on'; skip.textContent = 'To the gym';
+  let rev = -1, i = lesson.i, beeps = lesson.beeps, marks = null, dots = [], ball = null, moodT = 0, then = performance.now(), over = 0, tilt = !g.byTouch(), count = ''; audio.volume({ ...g.set, music: g.set.music * (lesson.seq ? 0 : .4) }); // the beeps are the beat now
+  const mood = m => { delete teach.dataset.mood; void teach.offsetWidth; if (m) { teach.dataset.mood = m; moodT = .9; } };
+  const frame = now => {
+    const dt = Math.min(.1, (now - then) / 1000); then = now; if (g.lesson !== lesson) { box.remove(); badge.remove(); delete teach.dataset.gym; delete teach.dataset.mood; skip.textContent = label; audio.volume(g.set); return; } requestAnimationFrame(frame);
+    if (moodT > 0 && (moodT -= dt) <= 0) mood('');
+    if (lesson.done) { if (teach.hidden) { g.$('hud').classList.add('lesson'); teach.hidden = skip.hidden = false; } if (!over) { won?.(); mood('good'); if (lesson.name) { teach.children[0].textContent = lesson.foe ? 'MASTERED!' : 'LEARNED!'; teach.children[1].textContent = lesson.name; for (const x of g.$('teachDots').children) x.className = 'on'; } } const was = over; over += dt; if (was < .5 && over >= .5 && lesson.name) { g.hud.word(lesson.foe ? 'MASTERED!' : 'LEARNED!', lesson.name, '#3ddbb4', 1); g.joy(1); g.sfx('cheer', 1); } }
+    else if (tilt !== !g.byTouch()) { tilt = !tilt; lesson.speak(g.touch, tilt); g.hud.lesson(lesson); }
+    if (lesson.rev !== undefined && rev !== lesson.rev) { const fresh = rev >= 0; rev = lesson.rev; if (!lesson.done) { g.hud.lesson(lesson, lesson.mood === 'good'); if (fresh) { mood(lesson.mood); if (lesson.mood === 'miss') g.sfx('buffEnd'); else if (lesson.mood && lesson.i === i) g.sfx('coin', lesson.got * 2); } } i = lesson.i; }
+    if (beeps !== lesson.beeps) { beeps = lesson.beeps; g.sfx('tick'); }
+    if (!lesson.marks) return; if (count !== (lesson.count || '')) { count = lesson.count || ''; badge.textContent = count; }
+    if (marks !== lesson.marks) { marks = lesson.marks; box.innerHTML = line(marks, g.touch, lesson.foe ? 42 : 52); dots = [...box.querySelectorAll('i')]; ball = box.querySelector('b'); }
+    dots.forEach((e, k) => { const s = marks[k]?.state || ''; if (e.className !== s) e.className = s; });
+    const t = lesson.now, a = marks[0].at, z = marks.at(-1).at; ball.style.opacity = t === null || z === a ? 0 : 1; if (t === null || z === a) return; // the ball comes down on every mark at its moment
+    let k = 0; while (k < marks.length && marks[k].at <= t) k++; const p = k ? marks[k - 1].at : a - .5, q = k < marks.length ? marks[k].at : z + .5, u = Math.max(0, Math.min(1, (t - p) / (q - p))); ball.style.left = (Math.max(a - .25, Math.min(z + .25, t)) - a) / (z - a) * 100 + '%'; ball.style.transform = `translateY(${(-4 * u * (1 - u) * Math.min(1.2, .4 + (q - p) * .6) * 17).toFixed(1)}px)`;
+  };
+  requestAnimationFrame(frame);
+}
