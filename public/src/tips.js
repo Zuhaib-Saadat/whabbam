@@ -9,7 +9,7 @@ import { MOVES, SKILLS } from './tutorial.js';
 // ---------------------------------------------------------------- what they say. *word* is printed in red
 const word = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? String(n), times = n => ({ 2: 'double', 3: 'triple' })[n] || word(n) + ' times the', pay = t => coinsFor({ ...newTally(), ...t }), top = s => s[0].toUpperCase() + s.slice(1);
 const MOST = Object.getOwnPropertyDescriptor(Sim.prototype, 'mult').get.call({ chain: 1e6 }), BOSS = [2, 3, 4, 5, 6, 7, 8, 9, 10].find(round => FOES[MODES.gauntlet.next({ round, rand: () => .5 })].boss), nth = n => word(n).replace(/ve$/, 'f').replace(/t$/, '') + 'th', { gauntlet, rush } = MODES;
-const TOUCH = { tap2: 'tap left, tap right', up: 'swipe up', down: 'swipe down', left: 'swipe left', side: 'swipe sideways', hold: 'Hold' }, KEYS = { tap2: 'press A, press D', up: 'press W', down: 'press S', left: 'press E', side: 'press Q', hold: 'Hold space' };
+const TOUCH = { tap2: 'tap left, tap right', up: 'swipe up', down: 'swipe down', left: 'swipe left', side: 'sideways', hold: 'Hold' }, KEYS = { tap2: 'press A, press D', up: 'press W', down: 'press S', left: 'press E', side: 'Q', hold: 'Hold space' };
 const on = learn => ({ learn }), did = (id, key, n) => f => f.learned.has(id) || f.s[key] >= n, beaten = id => f => !!f.wins[id];
 // lv: 0 for everybody, 1 and 2 for whoever has fought a little and a lot. to: where SHOW ME goes, in the words of openGym(g, to). known: has it been learned or used already? Then it comes less often. Everybody gets those of level 0 first, in this order.
 export const TIPS = [
