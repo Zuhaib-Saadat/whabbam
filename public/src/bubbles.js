@@ -3,7 +3,7 @@
 // It is written in exactly one place, LAUNCH, no list below may contain it, and bubble() refuses it in any other style.
 import { hud, em } from './hud.js';
 const LAUNCH = 'WHABBAM!';
-const MOVE = { gut: ['OOF!', '#3ddbb4'], onetwo: ['BOOM!', '#ff4b4b'], spin: ['KAPOW!', '#ff9f1c'] }, RISE = [['BIFF!', '#5bb8ff'], ['BAM!', '#ff9f1c'], ['BOOM!', '#ff4b4b']];
+const MOVE = { gut: ['OOF!', '#3ddbb4'], onetwo: ['BOOM!', '#ff4b4b'], spin: ['KAPOW!', '#ff9f1c'] }, RISE = [['BIFF!', '#5bb8ff'], ['BAM!', '#3ddbb4'], ['BOOM!', '#ff9f1c'], ['KA-BLAM!', '#ff4b4b']];
 const SPECIAL = { haymaker: ['CRUNCH!', '#ff4b4b'], rocket: ['KABOOM!', '#ff7a3d'], hurricane: ['THWACK!', '#5bb8ff'] };
 const CLEAN = ['POW!', 'SMACK!', 'WHACK!', 'BOP!', 'ZONK!', 'THWACK!'], OUCH = ['BONK!', 'OUCH!', 'CLONK!', 'SPLAT!', 'YOWCH!'], TINT = ['#ffd23f', '#ff7a3d', '#3ddbb4', '#5bb8ff', '#ff4bd8'];
 const REST = 6; // seconds of the fight without any bubble before an ordinary good punch may have one
@@ -77,6 +77,7 @@ function tell(e, g) {
   switch (e.type) {
     case 'combo': {
       const pts = '+' + e.pts; if (e.id === 'launch') return bubble(0, 0, LAUNCH, 'whabbam', { pts, tag: e.broke ? 'COMBO BREAKER!' : e.payback ? 'PAYBACK!' : '', ko: g.sim.foe.state === 'ko', back: e.payback });
+      if (e.armor) { const [x, y] = beside(g, g.him.torso, e.hand !== 'left', -10); bubble(x, y, 'NOT NOW!', 'cloud', { ms: 560 }); hud.pop(x, y + 34, '+' + e.pts, '#d9ccf0', 21); break; } // he is busy with his combo and goes on with it, so nobody may think this stopped him
       const [w, color] = MOVE[e.id], [x, y] = beside(g, g.him.torso, e.id === 'spin' ? e.hand === 'left' : e.hand !== 'left', 6); hud.hush(); /* the row's own points replace those of its last punch */
       bubble(x, y, w, 'burst', { color, pts, big: !!e.stun }); if (e.stun) hud.word(e.name, '', color, .95, 'high'); break; // a row that did not stun him is worth a small word and no title
     }
