@@ -81,7 +81,7 @@ const g = {
   get me() { return me; }, get him() { return him; }, get sim() { return sim; }, get lesson() { return lesson; }, get state() { return state; }, fx, hud, club, present, store, set, touch, V: new THREE.Vector3(), at, buzz, sfx: (n, v) => audio.sfx(n, v), bubble: bubbles.bubble,
   stop(secs) { freeze = Math.max(freeze, secs); }, slow(secs, to = .3) { slow = secs; slowTo = to; }, joy(v) { joy = Math.max(joy, v); },
   show: (...a) => show(...a), on: (...a) => on(...a), $, face: n => face(n), title: () => title(), modes: () => modes(), fight: o => fight(o), byTouch: () => byTouch(), leave() { state = 'title'; title(); },
-  enter: v => enter(v), dress: () => dress(), fit: () => fit(), room, choose: () => choose(), tryOn: k => { title(); openLocker(mode.id === 'ladder' ? () => { title(); ladder(); } : title, k.split(':')); },
+  enter: v => enter(v), dress: () => dress(), fit: () => fit(), room, choose: () => choose(), idle: () => idle(), tryOn: k => { idle(); openLocker(mode.id === 'ladder' ? () => { title(); ladder(); } : title, k.split(':')); },
 }, PARTS = [ground, air, calls, counters, breath, bubbles, gym];
 function react(e) {
   if (state === 'play' && !lesson) count(tally, e, sim.foe.d);
@@ -136,15 +136,20 @@ function twinkled(v) { fx.pop(v, 1.1, '#fff'); audio.sfx('twinkle'); }
 // ---------------------------------------------------------------- menus
 const ui = $('ui'), best = () => store.get('best', 0); const show = (html, how) => { ui.className = 'on ' + (how === true ? 'dim' : how || ''); ui.innerHTML = html; ui.scrollTop = 0; }, hide = () => { ui.className = ''; ui.textContent = ''; }; const on = (id, f) => (id.nodeType ? id : $(id))?.addEventListener('click', () => { audio.start(); audio.sfx('ui'); f(); });
 let stage = null;
-function title() {
+function idle() { // back from a fight, whatever comes next
   state = 'title'; hud.show(false); sim = new Sim(Date.now() % 1e6); sim.events = []; lesson = null; hud.lesson(null); partying = false; bare(); if (view !== 'menu' || !stage) { view = 'menu'; stage = new Stage(cast); } audio.menu = true; audio.boss = false; audio.heat = 0; audio.play(true); net.flush();
-  const left = club.today().filter(g => !g.done).length;
+}
+function title() {
+  idle(); const left = club.today().filter(g => !g.done).length;
   show(`<div class="bar"><span class="chip">${coin}${num(club.coins)}</span><button class="ico" id="opts" aria-label="Settings">${ICON.gear}</button></div>${logo()}<button class="btn main" id="go">FIGHT!</button><div class="trio"><button id="locker">${ICON.shirt}Locker room${club.fresh.size ? '<em>!</em>' : ''}</button><button id="goals">${ICON.cup}Goals${left ? `<em>${left}</em>` : ''}</button><button id="scores">${ICON.podium}Top scores</button></div>`, 'live');
   on('go', () => store.get('taught', false) ? modes() : fight(true)); on('locker', () => openLocker(title)); on('goals', goals); on('scores', board); on('opts', () => options(title)); fit(); window.checkUpdate?.();
 }
 const enter = v => { view = v; cast.hide(); cast.ball(false); sim.p.punch = sim.p.lean = null; }, bare = () => { gift.stow(g); if (present.off()) dress(); }; // bare: the outfit goes back into its box
 // want: [slot, item] that he should have on, whether it is his or not
-function openLocker(back, want) { enter('locker'); if (want) locker.tab = want[0]; locker.open(back); if (want) { locker.pick({ [want[0]]: want[1] }); const t = ui.querySelector('.tile.on'); if (t) t.parentNode.scrollTop = t.offsetTop - t.parentNode.offsetTop - 60; } }
+function openLocker(back, want) {
+  enter('locker'); locker.open(back); if (!want) return; locker.tab = want[0]; locker.try = { [want[0]]: want[1] }; locker.changed(); locker.turnTo();
+  const t = ui.querySelector('.tile.on'), s = t?.parentNode; if (s) s.scrollTop += t.getBoundingClientRect().top - s.getBoundingClientRect().top - 30;
+}
 const bounce = () => { me.torso.kick([0, 1.5, 0], [0, 0, 0], [-3, 5, -3]); me.head.kick([0, 3.5, 0]); }, burst = () => { V.set(0, 1, 1.5); fx.spray(V, 26, ['#ffd23f', '#ff4b4b', '#fff', '#3ddbb4'], 3.4, 2); fx.wave(V, 1.2, '#fff'); };
 // A picture of your boxer to keep or send to a friend.
 function photo() {
@@ -211,7 +216,7 @@ function over() {
     const was = bestOf(id); top = sim.score > was; if (top) store.set(id === 'rush' ? 'best.rush' : 'best', sim.score); if (sim.score) run = { mode: id, score: sim.score, kos: sim.kos, streak: sim.bestChain, secs: Math.ceil(sim.t) };
     html = `<h2>${top ? 'NEW BEST!' : id === 'rush' ? 'TIME IS UP' : 'KNOCKED OUT'}</h2><div class="big">${num(sim.score)}</div><p class="note" id="rank">${top ? '' : 'Your best: ' + num(bestOf(id))}</p>${spoils()}${run && !net.name ? nameForm : ''}${lent?.length ? '' : statBox()}<button class="btn main" id="go">AGAIN!</button>${drill}<div class="pair">${closet()}<button class="btn" id="quit">Main menu</button></div>`;
   }
-  partying = sim.won || top; show(html, true); countUp(); gift.wireLoans(g); gift.wire(g, title); on('closet', () => { const want = lent && gift.wish(g, lent); title(); openLocker(id === 'ladder' ? () => { title(); ladder(); } : title, want?.split(':')); }); on('drill', () => { title(); gym.openGym(g, tip); }); on('go', () => fight()); on('next', () => { rung++; fight(); }); on('quit', id === 'ladder' ? () => { title(); ladder(); } : title);
+  partying = sim.won || top; show(html, true); countUp(); gift.wireLoans(g); gift.wire(g, idle); on('closet', () => { const want = lent && gift.wish(g, lent); idle(); openLocker(id === 'ladder' ? () => { title(); ladder(); } : title, want?.split(':')); }); on('drill', () => { title(); gym.openGym(g, tip); }); on('go', () => fight()); on('next', () => { rung++; fight(); }); on('quit', id === 'ladder' ? () => { title(); ladder(); } : title);
   if (!run || practice) return; const tell = () => { const r = $('rank'); if (r && net.state === 'sent' && net.rank) r.textContent = `World rank ${net.rank}` + (id === 'ladder' ? ' on the ladder' : top ? '' : `. Your best: ${num(bestOf(id))}`); };
   const sent = net.submit(run); if (net.name) sent.then(tell); else askName(() => net.flush().then(tell));
 }

@@ -1,5 +1,5 @@
 // The player's club card: coins, what he owns, daily goals and trophies. No drawing here. Nothing can be bought with real money.
-import { SLOTS, item, gear, clean, DEFAULT, COLOURS, SIZES } from './look.js';
+import { SLOTS, item, clean, DEFAULT, COLOURS, SIZES } from './look.js';
 
 // what one fight adds up to; the names double as lifetime totals
 export const newTally = () => ({ hits: 0, upper: 0, hook: 0, body: 0, dodge: 0, perfect: 0, ko: 0, boss: 0, special: 0, catches: 0, combo: 0, launch: 0, juggle: 0, read: 0, payback: 0, fit: 0, streak: 0, fights: 0, rush: 0, score: 0 });
@@ -61,8 +61,8 @@ export class Club {
     for (const [k, v] of Object.entries(change)) if (k in SLOTS ? !this.has(k, v) : !(COLOURS[k]?.includes(v) || (k in SIZES && Number.isFinite(v)))) return false;
     this.look = clean({ ...this.look, ...change }); for (const [k, v] of Object.entries(change)) this.fresh.delete(k + ':' + v); this.save(); return true;
   }
-  // The dice only play with looks: whatever is in the corner stays there, and the gloves only change for a pair that is as good at everything.
-  random(rand = Math.random) { const pick = a => a[Math.floor(rand() * a.length)], o = {}, own = gear(this.look), fine = (s, i) => s === 'kit' ? i.id === own.kit : s !== 'gloves' || (i.acc >= own.acc && i.speed >= own.speed); for (const s in SLOTS) o[s] = pick(SLOTS[s].items.filter(i => this.has(s, i.id) && fine(s, i))).id; for (const c in COLOURS) o[c] = pick(COLOURS[c]); for (const z in SIZES) o[z] = rand(); return o; }
+  // The dice only play with looks: the gloves he relies on and whatever is in the corner stay, the gloves only change colour.
+  random(rand = Math.random) { const pick = a => a[Math.floor(rand() * a.length)], { gloves, kit } = this.look, o = {}; for (const s in SLOTS) o[s] = pick(SLOTS[s].items.filter(i => this.has(s, i.id))).id; for (const c in COLOURS) o[c] = pick(COLOURS[c]); for (const z in SIZES) o[z] = rand(); return { ...o, gloves, kit }; }
   today() { const date = dayOf(this.now()); if (this.day?.date !== date) this.day = { date, did: newTally(), paid: [], goals: goalsFor(date, GOALS.length) }; return this.day.goals.map(i => { const [key, need, text, coins] = GOALS[i]; return { i, text, need, coins, at: Math.min(need, this.day.did[key]), done: this.day.paid.includes(i) }; }); }
   trophies() { // pays out every trophy that has been reached; returns the new ones
     const got = []; for (const t of TROPHIES) if (!this.paid.has(t.id) && this.total(t.key) >= t.need) { this.paid.add(t.id); this.coins += t.coins || 0; if (t.item) this.fresh.add(t.slot + ':' + t.item); got.push(t); } return got;

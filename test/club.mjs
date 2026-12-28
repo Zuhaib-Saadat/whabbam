@@ -55,9 +55,8 @@ const all = Object.entries(SLOTS).flatMap(([s, v]) => v.items.map(i => ({ s, ...
   assert.equal(coinsFor({ ...newTally(), launch: 1, read: 1 }) - coinsFor(newTally()), 8);
   const c = new Club(box(), () => ({})); c.finish({ ...newTally(), launch: 25, read: 15 }); assert.ok(c.has('sparks', 'pow') && c.has('back', 'bam')); assert.ok(c.wear({ sparks: 'pow', back: 'bam' })); assert.equal(c.wear({ back: 'joey' }), false); assert.ok(new Club(box(), () => ({ roo: { stars: 1 } })).wear({ back: 'joey' }));
 }
-{ // the dice only play with looks: they never take the corner kit away and never hand you weaker gloves
-  const c = new Club(box({ club: { coins: 9999, owned: ['kit:banana', 'gloves:stars', 'gloves:pans', 'gloves:robot', 'gloves:claws'] } }), () => ({})); c.wear({ kit: 'banana', gloves: 'pans' }); const seen = new Set();
-  for (let i = 0; i < 200; i++) { const o = c.random(); assert.equal(o.kit, 'banana'); seen.add(o.gloves); } assert.deepEqual([...seen].sort(), ['pans', 'robot']); c.wear({ gloves: 'classic', kit: 'none' }); const any = new Set(); for (let i = 0; i < 200; i++) { const o = c.random(); any.add(o.gloves); assert.equal(o.kit, 'none'); } assert.equal(any.size, 5);
+{ // the dice only play with looks: they never touch the corner kit or the gloves, apart from their colour
+  const c = new Club(box({ club: { owned: ['kit:banana', 'gloves:stars', 'gloves:pans', 'hat:cap'] } }), () => ({})); c.wear({ kit: 'banana', gloves: 'pans' }); const seen = new Set(), hats = new Set(); for (let i = 0; i < 100; i++) { const o = c.random(); assert.ok(c.wear(o)); assert.equal(c.look.kit, 'banana'); assert.equal(c.look.gloves, 'pans'); seen.add(o.gloveCol); hats.add(o.hat); } assert.ok(seen.size > 5); assert.equal(hats.size, 3);
 }
 // ---- the mystery outfit
 const real = (c, p, n = 1) => { let l = null; for (let i = 0; i < n; i++) { l = p.fought(); c.finish(newTally()); } return l; }; // what the result page does after a real fight

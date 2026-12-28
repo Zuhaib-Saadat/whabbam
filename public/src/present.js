@@ -80,7 +80,7 @@ const about = (s, i) => i.acc ? `accuracy ${i.acc}, speed ${i.speed}` : i.does |
 export function page(g) {
   const p = g.present, news = p.news(p.on.look), shut = act?.state === 'shut', go = (id, img, name, c) => `<button id="m-${id}" style="--c:${c}"><img src="${g.face(img)}" alt="">${name}</button>`;
   g.show(`<div class="who"><small>Your mystery outfit</small><h2>${title(p.on.look)}</h2></div><div class="sill"><p class="note">${news.length ? 'On loan for <b>one fight</b>' : 'All yours already, mixed for <b>one fight</b>'}</p>${news.length ? `<ul class="lent">${news.map(k => { const i = item(...split(k)), s = about(split(k)[0], i); return `<li>${i.name}${s ? `<small>${s}</small>` : ''}</li>`; }).join('')}</ul>` : ''}<div class="trio">${go('gauntlet', 'chef', 'Gauntlet', '#ff4b4b')}${go('ladder', 'champ', 'Ladder', '#3d6bff')}${go('rush', 'disco', 'Rush', '#1fa98f')}</div><button class="btn" id="later">Save it for later</button></div>${shut ? '<button class="peel" id="go" aria-label="Open it"></button>' : ''}`, 'live outfit' + (shut ? ' shut' : ''));
-  g.choose(); g.on('later', () => { g.title(); g.modes(); }); if (shut) document.getElementById('go').onclick = () => { if (act?.state === 'shut') act.t = Math.max(act.t, POP); }; shut ? Object.assign(g.room, { d: 5.4, y: .85, shift: 0 }) : g.fit();
+  g.choose(); g.on('later', () => { g.idle(); g.modes(); }); if (shut) document.getElementById('go').onclick = () => { if (act?.state === 'shut') act.t = Math.max(act.t, POP); }; shut ? Object.assign(g.room, { d: 5.4, y: .85, shift: 0 }) : g.fit();
 }
 // Behind the menu: the box lands on him, somebody is changing in there, and out he comes.
 export function step(g, dt) {
