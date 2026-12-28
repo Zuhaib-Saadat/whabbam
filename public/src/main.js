@@ -39,9 +39,9 @@ const crew = {}; let him; // every opponent is built once and then waits off sta
 function meet(name) { const f = crew[name] ||= recruit(name); f.root.position.set(0, 0, -.75); if (him === f) return; if (him) him.root.visible = false; him = f; him.root.visible = true; him.settle(); }
 function recruit(name) { const f = new Fighter(name, -.75, 1); f.root.visible = false; f.onLand = landed; f.onTwinkle = twinkled; scene.add(f.root); return f; }
 const toys = {}; let flying = null;
-let sharp = 2; const eye = new THREE.Vector3(0, 2.95, 4.85), look = new THREE.Vector3(0, 1.5, -.3), V = new THREE.Vector3(), W = new THREE.Vector3(); let camX = 0, menuA = 1, view = 'menu'; const shot = { d: 9, y: 2.2, shift: 0 }, room = { d: 3.5, shift: 0 };
+let sharp = 2; const eye = new THREE.Vector3(0, 2.95, 4.85), look = new THREE.Vector3(0, 1.5, -.3), V = new THREE.Vector3(), W = new THREE.Vector3(); let camX = 0, menuA = 1, view = 'menu'; const shot = { d: 9, y: 2.2, shift: 0 }, room = { d: 3.5, shift: 0, y: .74 };
 // your boxer fills the space between the name of the game and the FIGHT button, whatever the screen
-function fit() { const a = ui.querySelector('h1'), b = $('go'); if (!a || !b) return; const top = (a.offsetTop + a.offsetHeight) / innerHeight - .03, low = b.offsetTop / innerHeight; room.d = Math.max(3.1, Math.min(8, 1.62 / Math.max(.15, low - top) / (2 * Math.tan(cam.fov * Math.PI / 360)))); room.shift = .5 - (top + low) / 2; }
+function fit() { const a = ui.querySelector('h1'), b = $('go'); if (!a || !b) return; const top = (a.offsetTop + a.offsetHeight) / innerHeight - .03, low = b.offsetTop / innerHeight; const tall = Math.max(1.55, me.root.scale.y * me.S.head[1] + new THREE.Box3().setFromObject(me.head.obj).max.y - me.world(me.head, V).y + .1); /* with his hat on */ room.y = (tall - .07) / 2; room.d = Math.max(3.1, Math.min(8, (tall + .07) / Math.max(.15, low - top) / (2 * Math.tan(cam.fov * Math.PI / 360)))); room.shift = .5 - (top + low) / 2; }
 function resize() { const w = innerWidth, h = innerHeight; gl.setPixelRatio(Math.min(sharp, devicePixelRatio || 1)); gl.setSize(w, h, false); cam.aspect = w / h; cam.fov = Math.max(46, Math.atan(Math.tan(13.2 * Math.PI / 180) / cam.aspect) * 360 / Math.PI); cam.updateProjectionMatrix(); fit(); Object.assign(hands.o, { w, h }); const side = touch && w > h && h < 500; document.body.classList.toggle('sideways', side); if (side && state === 'play') pause(); }
 const at = v => { W.copy(v).project(cam); return [(W.x + 1) / 2 * innerWidth, (1 - W.y) / 2 * innerHeight]; };
 
@@ -238,7 +238,7 @@ function tick(real) {
   const lift = Math.max(0, me.root.scale.y * me.S.head[1] - .95) * 1.1; // a tall boxer must not hide the other one
   cam.position.set(eye.x + camX + (Math.random() - .5) * s, eye.y + lift + (Math.random() - .5) * s, eye.z - fx.zoom * .4); cam.position.y += rise * .5; V.set(look.x + camX * .5, look.y + lift * .35 + rise, look.z); let tip = -camX * .06;
   if (menuA > .002) { // the menu and the locker room look him in the face from close by
-    const L = view === 'locker', to = L ? { ...locker.shot, shift: .235 } : { ...room, y: .74 }, q = Math.min(1, real * (state === 'title' ? 4 : 0)); for (const k in shot) shot[k] += (to[k] - shot[k]) * q;
+    const L = view === 'locker', to = L ? { ...locker.shot, shift: .235 } : room, q = Math.min(1, real * (state === 'title' ? 4 : 0)); for (const k in shot) shot[k] += (to[k] - shot[k]) * q;
     const h = 2 * Math.tan(cam.fov * Math.PI / 360) * shot.d, u = menuA * menuA * (3 - 2 * menuA), sway = L ? 0 : 1; W.set(Math.sin(T * .45) * .32 * sway + (Math.random() - .5) * s * .5, shot.y + .32 + Math.sin(T * .6) * .06 * sway, 1.05 + shot.d - fx.zoom * .2); cam.position.lerp(W, u); W.set(0, shot.y - shot.shift * h, 1.05); V.lerp(W, u); tip *= 1 - u;
   }
   cam.lookAt(V); cam.rotateZ(tip); gl.render(scene, cam);
