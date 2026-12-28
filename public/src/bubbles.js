@@ -1,4 +1,85 @@
-// Comic word bubbles. WHABBAM! is kept for the perfect counter launcher and nothing else.
-export function bubble(x, y, text, style) {}
-export function show(e, g) { if (e.type === 'combo') g.hud.word(e.name, '+' + e.pts, '#ffd23f', .9); }
-export function clear() {}
+// Comic word bubbles. Which event gets which word is decided in show(); everything else here is drawing.
+// WHABBAM! belongs to the perfect counter launcher (combo 'launch') and to nothing else: that is what makes it worth chasing.
+// It is written in exactly one place, LAUNCH, no list below may contain it, and bubble() refuses it in any other style.
+import { hud, em } from './hud.js';
+const LAUNCH = 'WHABBAM!';
+const MOVE = { gut: ['OOF!', '#3ddbb4'], onetwo: ['BOOM!', '#ff4b4b'], spin: ['KAPOW!', '#ff9f1c'] }, RISE = [['BIFF!', '#5bb8ff'], ['BAM!', '#ff9f1c'], ['BOOM!', '#ff4b4b']];
+const SPECIAL = { haymaker: ['CRUNCH!', '#ff4b4b'], rocket: ['KABOOM!', '#ff7a3d'], hurricane: ['THWACK!', '#5bb8ff'] };
+const CLEAN = ['POW!', 'SMACK!', 'WHACK!', 'BOP!', 'ZONK!', 'THWACK!'], OUCH = ['BONK!', 'OUCH!', 'CLONK!', 'SPLAT!', 'YOWCH!'], TINT = ['#ffd23f', '#ff7a3d', '#3ddbb4', '#5bb8ff', '#ff4bd8'];
+const REST = 6; // seconds of the fight without any bubble before an ordinary good punch may have one
+
+// ---------------------------------------------------------------- shapes, in pixels around 0,0
+const n1 = v => v.toFixed(1), wob = i => (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1; // the same wobble every time, so a shape looks drawn and not random
+export function star(w, h, n, depth, seed = 0) { let d = ''; for (let i = 0; i < n * 2; i++) { const a = (i + wob(i + seed) * .5 - .25) / n * Math.PI - Math.PI / 2, r = i % 2 ? 1 - depth : 1 + wob(i * 3 + seed) * depth * .55; d += `${i ? 'L' : 'M'}${n1(Math.cos(a) * r * w / 2)} ${n1(Math.sin(a) * r * h / 2)}`; } return d + 'Z'; }
+function cloud(w, h, n) { let d = ''; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, x = Math.cos(a) * w / 2, y = Math.sin(a) * h / 2; if (!i) { d = `M${n1(x)} ${n1(y)}`; continue; } const b = (i - 1) / n * Math.PI * 2, r = Math.hypot(x - Math.cos(b) * w / 2, y - Math.sin(b) * h / 2) * .56; d += `A${n1(r)} ${n1(r)} 0 0 1 ${n1(x)} ${n1(y)}`; } return d + 'Z'; }
+// A shouted speech bubble: a box with a jagged edge, and a tail to the point tx,ty.
+function jagged(w, h, tx, ty) {
+  const p = [], nx = Math.max(4, Math.round(w / 26)), ny = 2, side = (x0, y0, x1, y1, n, ox, oy) => { for (let i = 0; i < n; i++) { const a = i / n, b = (i + .5) / n, k = 6 + wob(p.length) * 7; p.push([x0 + (x1 - x0) * a, y0 + (y1 - y0) * a], [x0 + (x1 - x0) * b + ox * k, y0 + (y1 - y0) * b + oy * k]); } }, X = w / 2, Y = h / 2;
+  side(-X, -Y, X, -Y, nx, 0, -1); side(X, -Y, X, Y, ny, 1, 0); side(X, Y, -X, Y, nx, 0, 1); side(-X, Y, -X, -Y, ny, -1, 0);
+  const up = ty < 0, row = p.map((q, i) => [q, i]).filter(([q, i]) => i % 2 === 1 && (up ? q[1] < -Y : q[1] > Y)), near = row.reduce((a, b) => Math.abs(b[0][0] - tx * .6) < Math.abs(a[0][0] - tx * .6) ? b : a)[1]; p[near] = [tx, ty]; // one of the points reaches out to the mouth
+  return p.map((q, i) => (i ? 'L' : 'M') + n1(q[0]) + ' ' + n1(q[1])).join('') + 'Z';
+}
+
+// ---------------------------------------------------------------- the elements: made once, then used again and again
+const NS = 'http://www.w3.org/2000/svg', all = []; let box = null, last = '', quietT = 0, drawn = false, turn = 0, toys = null;
+function build() {
+  box = document.createElement('div'); box.id = 'bubs'; box.innerHTML = `<svg width="0" height="0"><defs><pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(28)"><circle cx="4.5" cy="4.5" r="2.5" fill="#1c0f2e"/></pattern></defs></svg>`; document.getElementById('pops').before(box);
+  for (const [style, n] of [['burst', 2], ['cloud', 1], ['shout', 1], ['whabbam', 1]]) for (let i = 0; i < n; i++) {
+    const at = document.createElement('div'), e = document.createElement('div'), svg = document.createElementNS(NS, 'svg'), b = document.createElement('b'), pts = document.createElement('i'); at.className = 'bub ' + style; at.hidden = true;
+    const paths = ['shade', 'skin', 'tone', 'core'].map(c => { const p = document.createElementNS(NS, 'path'); p.setAttribute('class', c); svg.append(p); return p; });
+    if (style === 'whabbam') b.innerHTML = [...LAUNCH].map(c => `<u>${c}</u>`).join(''); e.append(svg, b, pts); at.append(e); box.append(at); all.push({ style, at, e, svg, b, pts, paths, run: [], ends: 0, text: '' });
+  }
+}
+const hide = q => { q.at.hidden = true; q.ends = 0; q.text = ''; for (const a of q.run) a.cancel(); q.run.length = 0; };
+const play = (q, el, keys, ms, o = {}) => { const a = el.animate(keys, { duration: ms, fill: 'both', easing: 'ease-out', ...o }); q.run.push(a); return a; };
+const IN = r => [{ opacity: 1, transform: `scale(.3) rotate(${r - 14}deg)` }, { opacity: 1, transform: `scale(1.18) rotate(${r + 3}deg)`, offset: .14 }, { opacity: 1, transform: `scale(.96) rotate(${r - 1}deg)`, offset: .24 }, { opacity: 1, transform: `scale(1) rotate(${r}deg)`, offset: .34 }, { opacity: 1, transform: `scale(1.02) rotate(${r}deg)`, offset: .8 }, { opacity: 0, transform: `scale(.7) rotate(${r + 5}deg)` }];
+const CALM = r => [{ opacity: 0, transform: `rotate(${r}deg)` }, { opacity: 1, transform: `rotate(${r}deg)`, offset: .1 }, { opacity: 1, transform: `rotate(${r}deg)`, offset: .8 }, { opacity: 0, transform: `rotate(${r}deg)` }];
+
+// Draws a bubble at a point of the screen. style: 'burst' | 'cloud' | 'shout' (its tail points at the opponent's mouth; give the mouth itself and it hangs below it) | 'whabbam' (fills the width).
+// more: { color, pts, big } for a different paint, points under the word and a larger size.
+export function bubble(x, y, text, style = 'burst', more = {}) {
+  if (!box) build(); if (style === 'whabbam' || /whabbam/i.test(text)) return style === 'whabbam' ? whabbam(more.pts) : undefined;
+  const W = innerWidth, H = innerHeight, now = performance.now(), mine = all.filter(q => q.style === style), q = mine.find(m => m.at.hidden) || mine.reduce((a, b) => a.ends < b.ends ? a : b); hide(q); last = text;
+  const k = Math.min(1.15, W / 390), shout = style === 'shout', size = Math.min((shout ? 38 : style === 'cloud' ? 25 : more.big ? 46 : 36) * k, (W - (shout ? 74 : 60)) / em(text)), tw = em(text) * size, pts = more.pts || '';
+  let mx = x, my = y; if (shout && toys) { toys.him.world(toys.him.head, toys.V); [mx, my] = toys.at(toys.V); my += H * .022; } // the tail always finds his mouth, wherever the caller wants the bubble
+  const w = shout ? tw + 34 : style === 'cloud' ? tw + 44 : tw * 1.24 + 38, h = shout ? size + 24 : style === 'cloud' ? size * 2.1 : size * (pts ? 2.75 : 2.35), half = w / 2 + (shout ? 14 : 8);
+  const top = hud.roof + h / 2, over = shout && y < my - 40 && my - h / 2 - H * .085 > top - 14 /* above his eyes if there is room, else over his chest */, cx = Math.max(half, Math.min(W - half, x)), cy = Math.max(top, Math.min(H * .8 - h / 2, !shout ? y : over ? Math.min(y, my - h / 2 - H * .085) : my + h / 2 + 40)), [shade, skin, tone, core] = q.paths;
+  const tx = mx + (over ? Math.sign(cx - mx) * 24 : 0) - cx, ty = my - cy, d = shout ? jagged(w, h, tx, ty) : style === 'cloud' ? cloud(w, h, 11) : star(w, h, 13, .24, text.length * 7);
+  shade.setAttribute('d', d); skin.setAttribute('d', d); tone.setAttribute('d', shout ? '' : d); core.setAttribute('d', style === 'burst' ? star(w * .8, h * .76, 13, .2, text.length * 5) : '');
+  q.at.style.transform = `translate(${n1(cx)}px, ${n1(cy)}px)`; q.at.style.setProperty('--c', more.color || '#ffd23f'); q.b.textContent = q.text = text; q.b.style.fontSize = n1(size) + 'px'; q.pts.textContent = pts; const ps = Math.max(18, size * .46); q.pts.style.fontSize = n1(ps) + 'px'; q.pts.style.top = n1(size * .42 + ps * .3) + 'px'; q.b.style.top = pts ? n1(-ps * .42) + 'px' : ''; q.at.hidden = false;
+  const ms = more.ms || (shout ? 1000 : style === 'cloud' ? 850 : more.big ? 800 : 620), r = shout ? -3 : (turn = -turn || 7); q.ends = now + ms; if (shout) q.e.style.transformOrigin = `${n1(tx)}px ${n1(ty)}px`; // a shout grows out of the mouth
+  play(q, q.e, (hud.calm ? CALM : IN)(r), ms).onfinish = () => hide(q); if (style !== 'shout') drawn = true;
+}
+// The big one. It sits between the flying opponent's feet and the player's head, so both stay in view and the timing bar below stays clear.
+function whabbam(pts = '') {
+  const q = all.find(a => a.style === 'whabbam'), W = Math.min(innerWidth, 620), H = innerHeight; all.forEach(hide); hud.hush();
+  const size = Math.min(110, (W - 30) / em(LAUNCH)), w = W * 1.06, h = size * 2.7, [shade, skin, tone, core] = q.paths, calm = hud.calm;
+  shade.setAttribute('d', star(w * 1.16, h * 1.2, 21, .3, 4)); skin.setAttribute('d', star(w, h, 21, .24, 9)); tone.setAttribute('d', star(w, h, 21, .24, 9)); core.setAttribute('d', star(w * .84, h * .7, 21, .2, 2));
+  q.at.style.transform = `translate(${n1(innerWidth / 2)}px, ${n1(H * (H < 640 ? .54 : .565))}px)`; q.b.style.fontSize = n1(size) + 'px'; q.pts.textContent = pts; q.pts.style.fontSize = n1(size * .42) + 'px'; q.pts.style.top = n1(size * .78) + 'px'; q.at.hidden = false; drawn = true;
+  if (calm) return void (play(q, q.e, CALM(-4), 860).onfinish = () => hide(q));
+  play(q, q.e, [{ opacity: 1, transform: 'scale(1) rotate(-4deg)' }, { opacity: 1, transform: 'scale(1.03) rotate(-4deg)', offset: .8 }, { opacity: 0, transform: 'scale(1.3) rotate(-4deg)' }], 860).onfinish = () => hide(q);
+  play(q, shade, [{ transform: 'scale(.1) rotate(-30deg)' }, { transform: 'scale(1.12) rotate(4deg)', offset: .5 }, { transform: 'none' }], 230); for (const [i, p] of [skin, tone, core].entries()) play(q, p, [{ transform: 'scale(.05)' }, { transform: 'scale(1.15)', offset: .55 }, { transform: 'none' }], 240, { delay: 30 + i * 25 });
+  [...q.b.children].forEach((u, i) => play(q, u, [{ opacity: 0, transform: `translateY(-70%) scale(2.1) rotate(${i % 2 ? 24 : -24}deg)` }, { opacity: 1, transform: `translateY(8%) scale(1.12, .84) rotate(${i % 2 ? 5 : -5}deg)`, offset: .5 }, { opacity: 1, transform: 'translateY(-10%) scale(.95, 1.1)', offset: .75 }, { opacity: 1, transform: 'none' }], 230, { delay: 50 + i * 34 }));
+  play(q, q.pts, [{ opacity: 0, transform: 'scale(.2)' }, { opacity: 1, transform: 'scale(1.3)', offset: .6 }, { opacity: 1, transform: 'none' }], 180, { delay: 300 }); hud.flash('#ff4bd8', .8);
+}
+
+// ---------------------------------------------------------------- when a word appears
+const pick = list => { let w; do w = list[Math.floor(Math.random() * list.length)]; while (w === last); return w; }, paint = () => TINT[Math.floor(Math.random() * TINT.length)];
+// Beside him, never on him: left or right of a part of his body, far enough out that his face and gloves stay readable.
+function beside(g, part, left, up = 0) { g.him.world(part, g.V); const [x, y] = g.at(g.V), out = Math.min(innerWidth * .33, 190); return [x + (left ? -out : out), y - up]; }
+export function show(e, g) { toys = g; drawn = false; tell(e, g); if (drawn) quietT = g.sim.t; }
+function tell(e, g) {
+  switch (e.type) {
+    case 'combo': {
+      const pts = '+' + e.pts; if (e.id === 'launch') return bubble(0, 0, LAUNCH, 'whabbam', { pts });
+      const [w, color] = MOVE[e.id], [x, y] = beside(g, g.him.torso, e.id === 'spin' ? e.hand === 'left' : e.hand !== 'left', e.id === 'gut' ? 0 : 40); hud.hush(); /* the row's own points replace those of its last punch */ bubble(x, y, w, 'burst', { color, big: true }); hud.word(e.name, pts, color, .95, 'high'); break;
+    }
+    case 'juggle': { const [w, color] = RISE[e.n - 1], [x, y] = beside(g, g.him.torso, e.hand === 'left', -20); bubble(x, y, w, 'burst', { color, big: e.last, pts: '+' + e.pts }); break; }
+    case 'drop': { const [x, y] = beside(g, g.him.torso, false); bubble(x, y, e.early ? 'TOO SOON!' : 'TOO LATE!', 'cloud'); break; } // so that the next one is better timed
+    case 'hit': // the points stand on the side of the glove, so the word goes on the other one
+      if (e.special ? e.last : g.sim.t - quietT > REST && (e.counter || e.kind === 'upper' || e.kind === 'hook')) { const [w, color] = e.special ? SPECIAL[e.special] : [pick(CLEAN), paint()], [x, y] = beside(g, g.him.head, e.hand !== 'left'); bubble(x, y, w, 'burst', { color, big: !!e.special }); } break;
+    case 'hurt': { g.me.world(g.me.head, g.V); const [x, y] = g.at(g.V), left = e.atk.hand !== 'left'; bubble(x + (left ? -1 : 1) * Math.min(innerWidth * .3, 170), y - 30, e.atk.kind === 'kick' ? 'THUMP!' : pick(OUCH), 'burst', { color: '#b388ff' }); break; }
+    case 'ko': all.forEach(q => { if (q.style !== 'whabbam') hide(q); }); break; // the K.O. has its own big star
+  }
+}
+export function clear() { all.forEach(hide); quietT = 0; }
