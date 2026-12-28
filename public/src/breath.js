@@ -64,7 +64,7 @@ export function step(g, dt) {
   if (!bar) build(g); const { sim, me, him } = g, p = sim.p, v = p.breath, calm = g.set.calm; if (of !== sim) { of = sim; lo = hi = last = v; hold = smug = heard = 0; chuckle = -9; nag = -99; breaths = lung.n; face.style.setProperty('--skin', g.club.look.skin); }
   const off = !!sim.opts.safe && !sim.opts.breath; set('off', off, x => { bar.hidden = x; }); drift(dt); if (off) return;
   // What a punch costs breaks off and falls behind; what a dodge or a big move gives back is swallowed in one gulp.
-  const jump = v - last; last = v; if (abs(jump) > .034) { hold = jump > 0 ? .1 : .3; set('up', jump > 0, x => part.classList.toggle('up', x)); if (jump > 0 && !calm && !p.hurt) { swell(face, 1.5, 380); swell(bar.firstChild, '1 1.35', 300); } }
+  const jump = v - last; last = v; if (abs(jump) > .034) { hold = jump > 0 ? .1 : .3; if (jump < 0) hi = v - jump; /* only what this punch took, however fast they come */ set('up', jump > 0, x => part.classList.toggle('up', x)); if (jump > 0 && !calm && !p.hurt) { swell(face, 1.5, 380); swell(bar.firstChild, '1 1.35', 300); } }
   if (hold > 0) hold -= dt; else { lo += min(max(0, v - lo), dt * 1.3); hi -= min(max(0, hi - v), dt * 1.1); } lo = min(lo, v); hi = max(hi, v); if (abs(jump) < .034 && was.up !== true) lo = v;
   set('lo', lo.toFixed(3), x => { fill.style.transform = `translateX(${(x - 1) * 100}%)`; }); set('hi', hi.toFixed(3), x => { part.style.transform = `translateX(${(x - 1) * 100}%)`; });
   const stars = p.woozy > 0, air = !stars && v < 1 && p.rested * sim.gear.back > BREATH.REST; // air: it is coming back, which takes a while, so a gleam runs along the bar to show it
