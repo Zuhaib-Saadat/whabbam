@@ -34,7 +34,7 @@ Object.assign(PUNCH, { spin: { hit: .27, len: .56, pts: 0, dmg: 0, zone: 'high' 
 // him dizzy or knock him out, and a slip gives no turnaround before the last punch. Only a WHABBAM! breaks it; after a special he starts the same one over.
 // Dodging all of it wears him out: points for every punch in it, and for as long as he is tired every hit is a counter.
 export const CALL = .8, MIN_GAP = .46, ARMOR = .5, READ = { pts: 200, tired: 2.3 };
-// ---- breath. Every punch costs some, and it comes back after a short rest. With enough of it nothing changes; below LOW punches get slower, below MISS
+// ---- breath. Every punch costs some (nothing while he is helpless), and it comes back slowly after a short rest: about seven seconds from empty to full, so dodging one attack does not fill it. With enough of it nothing changes; below LOW punches get slower, below MISS
 // they can go wide as well. The timed moves, the juggling and the specials never do either, and he never runs out completely.
 export const BREATH = { cost: { jab: .11, body: .12, hook: .14, upper: .17 }, helpless: 0, REST: .7, FILL: .155, dodge: .04, perfect: .14, move: .12, hurt: 1, LOW: .3, MISS: .15, slow: .35, wide: .4, OK: .45 };
 // ---- gear. It only does something for somebody who is out of breath: below LOW and MISS better gloves are slowed down less and go wide less often. With enough breath
@@ -47,7 +47,9 @@ export const GEAR = {
 // anything missing or broken is the free gloves and nothing in the corner
 export const gearOf = g => { const at = (t, v) => t[Number.isInteger(v) && v > 0 && v <= t.length ? v - 1 : 0], k = GEAR.kit[typeof g?.kit === 'string' && Object.hasOwn(GEAR.kit, g.kit) ? g.kit : 'none']; return { slow: at(GEAR.speed, g?.speed), wide: at(GEAR.acc, g?.acc) * (k.wide || 1), tank: k.tank || 1, back: k.back || 1, dodge: k.dodge || 1 }; };
 // ---- his counters. Now and then he catches a punch and sends one straight back. Dodge that, and whatever you hit him with next is a WHABBAM!.
-// GAP: seconds between two of them. mercy: seconds without one after the player has been hit. odds: for a punch at a boxer who is standing there; more for the same punch again and again, and for one that goes wide.
+// GAP: seconds between two of them at least. The first boxers are shy: from level 1 (up to `shy` times longer in between, `easy` less often) to `upto` that wears off. odds: for a punch at a boxer who is
+// standing there; more for the same punch again and again, and for one that goes wide. mercy: seconds without one after the player has been hit, and `hearts` more for every heart he has lost.
+// peace: more on top when it was a counter that hit him, for the first, the second... (dodging one takes a step back), which spares those who cannot dodge them yet.
 export const COUNTER = { GAP: 7, shy: 3.5, easy: .5, upto: 8, mercy: 5, hearts: 1, peace: [20, 50, 90, 120], odds: .8, same: 2, wide: 2, wind: .62, within: .7 };
 // ---- SEEING STARS: when his counter has hit you. For secs seconds a punch costs `cost` times the breath, resting brings none back, and the next hit is the last one, however many hearts are left
 // (extra hearts all go instead, and in the rush it costs STARS seconds, see modes.js). He plays fair meanwhile: no combos, no catching, and the usual arrows.
