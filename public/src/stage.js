@@ -4,7 +4,7 @@ import { Sim, STEP, PUNCH } from './sim.js';
 import { FOES } from './foes.js';
 import { ease, clamp } from './motion.js';
 import { LAND, shown, still, boom, aside } from './brand.js';
-const V = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), Q = new THREE.Quaternion(), BOX = [[.25, 'jab', 'left'], [.6, 'jab', 'right'], [.95, 'jab', 'left'], [1.45, 'hook', 'right'], [2.15, 'upper', 'left']], names = Object.keys(FOES), LEN = { launch: 9.6, ambush: 6.2, box: 3, dance: 4, dodge: 3.3 }, TURN = .94, LOW = .66; // LOW: he flies a little lower than in a fight, or the name would hide him
+const V = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), Q = new THREE.Quaternion(), BOX = [[.25, 'jab', 'left'], [.6, 'jab', 'right'], [.95, 'jab', 'left'], [1.45, 'hook', 'right'], [2.15, 'upper', 'left']], names = Object.keys(FOES), LEN = { launch: 9.6, ambush: 6.2, box: 3, dance: 4, dodge: 3.3 }, TURN = .94, LOW = .85; // LOW: he flies a little lower than in a fight, or the name would hide him
 export class Stage {
   constructor(g) { this.g = g; this.bag = ['ambush', 'launch']; /* the best one first */ this.last = ''; this.pokes = 0; this.sim = g.sim(); this.go('hello', 2.9); } // g: ways to reach the boxers, effects and sounds
   go(act, len) { this.act = act; this.t = 0; this.len = len; this.n = 0; const me = this.g.me(), r = me.root.rotation; r.y = (r.y % 6.2832 + 6.2832) % 6.2832; me.face = Math.PI; me.root.position.set(0, 0, 1.05); if (act !== 'ambush') this.g.hide(); this.g.ball(false); const p = this.g.sim().p; p.punch = null; p.lean = null; if (this.bout) aside(false); this.bout = null; }
@@ -17,7 +17,7 @@ export class Stage {
   // The big one, played by the real rules: somebody throws a hook, your boxer ducks at the last moment, WHABBAM!, three hits in the air and down he goes.
   // It has rules of its own (bout), so that nothing of it is left behind in the game's when somebody presses FIGHT! halfway.
   challenge() {
-    const name = this.pick(), g = this.g, b = this.bout = new Sim(Math.floor(Math.random() * 1e6), { foe: name, safe: true }); b.foe.hp = b.foe.max = 999; b.events = []; g.meet(name); this.acc = this.stop = this.slow = 0; this.gone = false; this.side = Math.random() < .5 ? -1 : 1;
+    const name = this.pick(), g = this.g, b = this.bout = new Sim(Math.floor(Math.random() * 1e6), { foe: name, safe: true }); b.foe.hp = b.foe.max = 999; b.events = []; g.meet(name); this.acc = this.stop = this.slow = this.over = this.sink = 0; this.gone = false; this.side = Math.random() < .5 ? -1 : 1;
     const c = g.fx.camera; this.at = clamp(c.position.z - Math.max(3.1, 1.3 / c.aspect) * Math.max(1, g.him().root.scale.x) / Math.tan(c.fov * Math.PI / 360), -2.1, -.3); aside(true); // as close as both of them still fit on the screen; the name makes room for the one who flies
   }
   // Both stand turned to the side, so that you see one hit the other. The opponent's root is never turned, only his body, which every pose resets.
@@ -27,20 +27,21 @@ export class Stage {
     for (this.acc += dt; this.acc >= STEP; this.acc -= STEP) { // what a good player would do
       const inp = {}, w = f.atk; if (f.state === 'idle' && b.t > 1.7) b.wind({ kind: 'hook', hand: this.side < 0 ? 'left' : 'right', wind: 1 }); if (w && ((f.state === 'wind' && f.t > w.T - .04) || f.state === 'strike') || (p.opening && p.opening.t < .2)) inp.lean = 'duck';
       else if (p.opening && !p.punch) inp.punch = { kind: 'upper', hand: 'right' }; else if (b.prompt?.id === 'juggle' && b.prompt.open && f.t > f.air.T * .68 && !p.punch) inp.punch = { kind: ['jab', 'jab', 'hook'][f.air.n], hand: f.air.n % 2 ? 'right' : 'left' };
-      const was = f.t; b.step(STEP, inp); for (const e of b.events) this.hear(e); b.events = []; if (f.state === 'down') { f.len = 99; if (was < .22 && f.t >= .22) { V.copy(him.root.position); V.y = .05; g.fx.wave(V, 2.6, '#fff4dc', true); g.fx.spray(V, 18, ['#fff4dc', '#ffd23f'], 3.4, 2.2); g.fx.shake = Math.max(g.fx.shake, .8); g.joy(1); } }
+      const was = f.t; b.step(STEP, inp); for (const e of b.events) this.hear(e); b.events = []; if (f.state === 'down') { f.len = 99; if (f.t > .95) f.t -= .24; /* stays down */ if (was < .22 && f.t >= .22) { V.copy(him.root.position); V.y = .05; g.fx.wave(V, 2.6, '#fff4dc', true); g.fx.spray(V, 18, ['#fff4dc', '#ffd23f'], 3.4, 2.2); g.fx.shake = Math.max(g.fx.shake, .8); g.joy(1); } }
     }
-    const t = b.t, out = down ? ease(clamp((f.t - .75) / .5)) : 0, go = ease(clamp((t - 1.25) / .45)) * (1 - out);
-    him.foe(b, dt); if (f.state === 'air' || down) him.body.position.y *= LOW; this.face(him, .9, yaw);
-    if (t < .6) me.show('idle', t, dt); else if (t < 1.25) me.show('shock', t - .6, dt); else if (!out) { me.face = yaw; me.aimX = him.head.now[0]; me.aimY = him.head.now[1] + b.height * LOW; me.hero(b, dt); } else { me.face = this.side * Math.PI; me.show(g.look().dance, f.t - .75, dt, { out: Math.min(1, (f.t - .75) / .25, (this.len - this.t) / .3) }); }
+    if (down) this.over += dt; const t = b.t, over = this.over - .75, out = ease(clamp(over / .5)), go = ease(clamp((t - 1.25) / .45)) * (1 - out);
+    // the poses count on both standing where they do in a fight, so that is where they strike them; only then are they put where you see them
+    him.root.position.set(0, 0, -.75); him.foe(b, dt); this.sink += (b.height * (1 - LOW) - this.sink) * Math.min(1, dt * 14); him.body.position.y -= this.sink; this.face(him, .9, yaw);
+    if (t < .6) me.show('idle', t, dt); else if (t < 1.25) me.show('shock', t - .6, dt); else if (!out) { const y = me.root.rotation.y; me.root.position.set(0, 0, 1.05); me.root.rotation.y = me.face = 0; me.aimX = him.head.now[0]; me.aimY = him.head.now[1] + b.height; me.hero(b, dt); me.root.rotation.y = y; me.face = yaw; me.turn(dt); } else { me.face = this.side * Math.PI; me.show(g.look().dance, over, dt, { out: Math.min(1, over / .25, (this.len - this.t) / .3) }); }
     if (t >= 1.25 && this.side < 0 && me.root.rotation.y > Math.PI / 2 && go && !out) me.root.rotation.y -= Math.PI * 2; /* the short way round */ this.face(me, -.9, yaw); V.set(0, 0, 1.05); me.root.position.lerpVectors(V, me.root.position, go); if (go && go < 1) me.body.position.y += Math.sin(go * Math.PI) * .3;
     if (down && this.len - this.t < .3 && !this.gone) { this.gone = true; him.world(him.torso, V); g.fx.pop(V, .8, '#fff4dc'); g.fx.spray(V, 16, ['#fff4dc', '#c9b8e8'], 2); g.hide(); }
-    return down && f.t > .5 && !this.gone ? him.world(him.head, V) : null;
+    return over > 0 && !this.gone ? him.world(him.head, V) : null;
   }
   hear(e) { // the effects of a fight, without its sounds and words: this is only the menu
     const g = this.g, him = g.him(), me = g.me(), fx = g.fx;
     if (e.type === 'dodge') { this.slow = .5; me.world(me.head, V); V.y += .3; fx.wave(V, 1.2, '#3ddbb4'); fx.spray(V, 8, ['#3ddbb4', '#fff'], 2.4); }
     else if (e.type === 'combo' || e.type === 'juggle') {
-      const n = e.n || 0; him.flinch(n ? 'hook' : 'upper', e.hand, 1.3); him.world(n ? him.torso : him.head, V); V.z += .4; fx.pop(V, n ? .62 : 1.05, n ? '#ffd23f' : '#ff4bd8'); fx.wave(V, n ? 1.4 : 2.2, '#fff'); fx.spray(V, n ? 16 : 34, ['#ff4bd8', '#ffd23f', '#fff', '#3ddbb4'], 4.4, 2.2); fx.shake = Math.max(fx.shake, e.last ? 1 : n ? .5 : .9); this.stop = n ? .07 : .15; boom(n ? .45 : 1); g.joy(n ? .7 : 1); if (e.last) this.len = this.t + 4;
+      const n = e.n || 0; him.world(n ? him.torso : him.head, V); V.z += .4; fx.pop(V, n ? .5 : .75, n ? '#ffd23f' : '#ff4bd8'); fx.wave(V, n ? 1.4 : 2.2, '#fff'); fx.spray(V, n ? 16 : 34, ['#ff4bd8', '#ffd23f', '#fff', '#3ddbb4'], 4.4, 2.2); fx.shake = Math.max(fx.shake, e.last ? 1 : n ? .5 : .9); this.stop = n ? .07 : .15; boom(n ? .45 : 1); g.joy(n ? .7 : 1); if (e.last) this.len = this.t + 4;
     }
   }
   poke() { // tapping your boxer
