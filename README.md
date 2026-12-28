@@ -2,7 +2,7 @@
 
 A 3D arcade boxing game for phones, played with taps, swipes and tilting the phone. Plain JavaScript and three.js, with no build step.
 
-**Play it: https://zuhaib-saadat.github.io/slip-slam/** (the address still carries the game's first name)
+**Play it: https://zuhaib-saadat.github.io/whabbam/** (the old address, `/slip-slam/`, forwards here; the small repository `slip-slam` does that)
 
 Three modes, eleven wacky boxers (a kangaroo among them), a gym to learn in, and a scoreboard for each mode:
 
