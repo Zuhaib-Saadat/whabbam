@@ -21,7 +21,7 @@ export class Stage {
     const c = g.fx.camera; this.at = clamp(c.position.z - Math.max(3.1, 1.3 / c.aspect) * Math.max(1, g.him().root.scale.x) / Math.tan(c.fov * Math.PI / 360), -2.1, -.3); aside(true); // as close as both of them still fit on the screen; the name makes room for the one who flies
   }
   // Both stand turned to the side, so that you see one hit the other. The opponent's root is never turned, only his body, which every pose resets.
-  face(F, along, yaw) { F.root.position.set(this.side * .13 - Math.sin(yaw) * along, 0, this.at - Math.cos(yaw) * along); if (F.front < 0) return; Q.setFromAxisAngle(UP, yaw); F.body.quaternion.premultiply(Q); F.body.position.applyQuaternion(Q); }
+  face(F, along, yaw) { F.root.position.set(this.side * .2 - Math.sin(yaw) * along, 0, this.at - Math.cos(yaw) * along); if (F.front < 0) return; Q.setFromAxisAngle(UP, yaw); F.body.quaternion.premultiply(Q); F.body.position.applyQuaternion(Q); }
   fight(real) {
     const g = this.g, me = g.me(), him = g.him(), b = this.bout, f = b.foe, p = b.p, yaw = this.side * TURN, down = f.state === 'down'; let dt = real; if (this.stop > 0) { this.stop -= real; dt = real * .05; } else if (this.slow > 0) { this.slow -= real; dt = real * .3; }
     for (this.acc += dt; this.acc >= STEP; this.acc -= STEP) { // what a good player would do

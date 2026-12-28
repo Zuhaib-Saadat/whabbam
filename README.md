@@ -54,7 +54,7 @@ Until it is over he is in his rhythm: punches still score, but do only half the 
 In the 60-Second Rush either of them adds 3 seconds. The combos get faster with the rounds and with your streak, but always keep their shape.
 The kicks of Jabaroo Jack, the kangaroo, have to be slipped to the left or right; ducking does not help.
 
-**The gym** is under PICK A FIGHT: a lesson for each of the moves above, and sparring against any combo of any boxer, over and over, without losing hearts.
+**The gym** is under PICK A FIGHT: a lesson for each of the moves above, and sparring against every combo of the boxers you have met, over and over, without losing hearts. After a lost fight it offers the combo that hit you last.
 
 ## Help from the corner
 
