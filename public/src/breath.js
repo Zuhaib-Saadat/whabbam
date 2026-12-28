@@ -87,7 +87,7 @@ export function show(e, g) {
       const k = ['wind', 'strike'].includes(sim.foe.state) ? .4 : 1; him.torso.kick([-s * 2.4 * k, 0, -.8 * k], [0, 0, s * 3 * k]); him.head.kick([-s * 4 * k, 0, -.6 * k], [0, 0, s * 6 * k]); me.trip = { t: 0, s, e: 0, low: e.kind === 'body' }; if (sim.foe.state === 'idle') { smug = .95; if (sim.t - chuckle > 7) { chuckle = sim.t; g.sfx('heh'); } }
       for (const i of [0, 1, 2]) blow(g, .34, s * .1, .2, 0, s * (.8 + i * .5), 1.2 + i * .5, 1); g.sfx('miss'); g.buzz(6); break;
     }
-    case 'evade': me.trip = null; smug = 0; break; // he has caught it, and that is another story
+    case 'evade': me.trip = null; smug = 0; break; // he saw it coming, and that is another story: see counters.js
     case 'winded': g.sfx('winded'); if (sim.t - nag > 15) g.buzz([10, 60, 10]); breaths = lung.n; lung.at = 0; break;
     case 'fresh': me.sigh = .5; if (!me.trip) blow(g, 1.15, .24, .1, -.2, .35, .9); if (!g.set.calm) swell(face, 1.35, 420); g.sfx('fresh'); break;
   }
