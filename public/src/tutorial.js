@@ -235,10 +235,10 @@ export class Breathe extends Skill {
   constructor(touch, tilt) { super('breathe', touch, tilt); this.asks = { breath: true }; this.gifts = this.tries = this.since = this.dry = 0; this.told = 3; } // gifts goes up when a late dodge gave breath, for the display
   words(touch) {
     return [
-      { say: 'PUNCH LIKE CRAZY', sub: 'The green bar is your breath', want: 'tired', marks: [] },
+      { say: 'PUNCH LIKE CRAZY', sub: 'The blue bar is your breath', want: 'tired', marks: [] },
       { say: 'STOP AND BREATHE', sub: 'Tired punches miss! Let the bar fill up', want: 'rest', marks: [] },
       { say: 'DODGE ON THE THIRD BEEP', sub: 'A late dodge gives you breath', want: 'late', marks: ['beep', 'beep', 'any'] },
-      { say: 'STAY IN THE GREEN', sub: 'Punch, but rest when the bar gets low', want: 'last', n: 8, marks: ['jabL', 'jabR', 'rest'] },
+      { say: 'STAY IN THE BLUE', sub: 'Punch, but rest before it turns red', want: 'last', n: 8, marks: ['jabL', 'jabR', 'rest'] },
     ];
   }
   lay() { this.marks = (this.step?.marks || []).map((icon, i) => ({ icon, at: i / 2, state: '' })); this.now = null; }

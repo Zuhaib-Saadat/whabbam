@@ -1,6 +1,6 @@
 // Every lesson of the gym, played by a pupil who does as told (with human delay) and by a clumsy one who makes each mistake, reads the right hint and still gets there.
 import assert from 'node:assert/strict';
-import { Sim, STEP, HP, rng } from '../public/src/sim.js';
+import { Sim, STEP, HP, BREATH, rng } from '../public/src/sim.js';
 import { FOES } from '../public/src/foes.js';
 import { Move, MOVES, SKILLS, Spar, NEED, Tutorial, tuneOf } from '../public/src/tutorial.js';
 import * as gym from '../public/src/gym.js';
@@ -32,6 +32,9 @@ for (const id of Object.keys(MOVES)) for (const [touch, tilt] of [[true, true], 
   const { secs, hints } = play(l, { foe: 'chef' }, way(id)); assert.ok(secs < 75, `${id} takes ${secs}`); assert.ok(hints.length <= 3, id + ' ' + hints); if (touch && tilt) console.log(`  ${id}: ${secs.toFixed(0)} s, slips: ${hints.length}`);
 }
 
+{ // the last step of Breathe can be done with the breath there is: whoever keeps going without a rest runs dry before the end, and one rest is enough
+  const n = SKILLS.breathe.make(true, true).steps.at(-1).n; assert.ok(n * BREATH.cost.jab > 1 - BREATH.LOW, 'it takes a rest'); for (const kind of ['jab', 'body', 'hook', 'upper']) { const most = BREATH.cost[kind]; assert.ok(n * most < 2 * (1 - BREATH.LOW), kind); }
+}
 for (const slow of [0, .27]) for (const [touch, tilt] of [[true, true], [true, false], [false, false]]) { const { hints } = play(new Move('launch', touch, tilt), { foe: 'chef' }, h => good.air(h, slow)); assert.ok(hints.filter(t => /early|late/.test(t)).length <= 1, `exactly on the beep and ${slow} s after it both have to work: ${hints}`); }
 
 { // a punch thrown a touch before the dodge counts still turns into the big one: no telling off for that
