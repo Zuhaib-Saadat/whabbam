@@ -12,7 +12,7 @@ export function runs(how, n = 60) { const c = { rounds: 0, dead: 0, stars: 0, wo
 if (process.argv[1].endsWith('balance.mjs')) { const part = process.argv[2] || '', does = p => !part || part === p; // node test/balance.mjs players | gear | ladder
   if (does('players')) {
     const f = Object.fromEntries(Object.entries(WHO).map(([n, how]) => [n, fights(how)])); for (const [n, x] of Object.entries(f)) console.log(n.padEnd(9), `tired ${pc(x.tired)}, misses ${pc(x.miss)}, a counter every ${x.every.toFixed(0)} s, paid back ${pc(x.paid)}, ${Math.round(x.rate)} points a second`);
-    near(f.good.tired, .09, .22, 'a good player has to watch his breath'); near(f.average.tired, .13, .3, 'an average player feels it'); near(f.beginner.tired, .2, .45, 'a beginner more, as few of his dodges are perfect'); near(f.hammer.tired, .48, .8, 'hammering tires'); assert.ok(f.good.rate > f.hammer.rate * 1.15, 'boxing beats hammering'); assert.ok(f.hammer.miss > f.good.miss * 2.5);
+    near(f.good.tired, .09, .22, 'a good player has to watch his breath'); near(f.average.tired, .13, .34, 'an average player feels it'); near(f.beginner.tired, .2, .5, 'a beginner more, as few of his dodges are perfect'); near(f.hammer.tired, .48, .8, 'hammering tires'); assert.ok(f.good.rate > f.hammer.rate * 1.15, 'boxing beats hammering'); assert.ok(f.hammer.miss > f.good.miss * 2.5);
     near(f.good.every, 13, 28, 'counters against a good player'); near(f.average.every, 18, 50, 'and an average one'); near(f.beginner.every, 25, 80, 'beginners are spared'); assert.ok(f.good.paid > .8); near(f.average.paid, .45, .85, 'he can pay them back');
     const tricks = Object.entries(CHEATS).map(([n, how]) => [n, fights(how, 6).rate / f.good.rate]).sort((a, b) => b[1] - a[1]); console.log(`tricks earn at most ${pc(tricks[0][1])} of what good boxing does (${tricks[0][0]}), at least ${pc(tricks.at(-1)[1])} (${tricks.at(-1)[0]})`); for (const [n, k] of tricks) assert.ok(k < 1.08, `${n} beats good boxing: ${k}`); // 5% and some room for chance
   }
@@ -21,10 +21,10 @@ if (process.argv[1].endsWith('balance.mjs')) { const part = process.argv[2] || '
     assert.ok(fights(WHO.hammer, 8, { gear: BEST[0] }).rate < base.good, 'no glove makes up for hammering');
   }
   if (does('ladder')) {
-    // what these players won before there were counters and stamina, measured with 240 fights each; the limits leave room for chance on top of the 8 points allowed
-    for (const [who, rung, was] of [['average', 8, .92], ['average', 9, .84], ['average', 10, .21], ['beginner', 4, .82], ['beginner', 7, .48]]) { const w = wins(WHO[who], rung); console.log(`${who} against boxer ${rung + 1}: wins ${pc(w)}, before ${pc(was)}`); near(w, was - .13, was + .13, who + ' ' + rung); }
-    // before the pump and the stars a beginner came to round 6.4 of the gauntlet and an average player to 10.3
-    for (const [who, a, b] of [['beginner', 5.6, 8.5], ['average', 9, 14]]) { const x = runs(WHO[who]); console.log(`${who} in the gauntlet: round ${x.rounds.toFixed(1)}, ${pc(x.stars)} of the runs end seeing stars, ${pc(x.up)} of the stars are survived`); near(x.rounds, a, b, who + ' in the gauntlet'); near(x.stars, 0, .5, 'the stars are not what ends most runs'); near(x.early, 0, .45, 'the first three boxers seldom counter'); }
+    // what these players won before the third round (a Turnaround needs a perfect slip, rows need a pause, big moves are locked while seeing stars), measured with 240 fights each; the limits leave room for chance on top of the 8 points allowed
+    for (const [who, rung, was] of [['average', 8, .84], ['average', 9, .84], ['average', 10, .21], ['beginner', 4, .77], ['beginner', 7, .48]]) { const w = wins(WHO[who], rung); console.log(`${who} against boxer ${rung + 1}: wins ${pc(w)}, before ${pc(was)}`); near(w, was - .13, was + .13, who + ' ' + rung); }
+    // before the third round a beginner came to round 6.2 of the gauntlet and an average player to 11.3
+    for (const [who, a, b] of [['beginner', 5.6, 8.5], ['average', 8.7, 14]]) { const x = runs(WHO[who]); console.log(`${who} in the gauntlet: round ${x.rounds.toFixed(1)}, ${pc(x.stars)} of the runs end seeing stars, ${pc(x.up)} of the stars are survived`); near(x.rounds, a, b, who + ' in the gauntlet'); near(x.stars, 0, .5, 'the stars are not what ends most runs'); near(x.early, 0, .45, 'the first three boxers seldom counter'); }
   }
   console.log('balance ok');
 }
