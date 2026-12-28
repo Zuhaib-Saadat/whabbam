@@ -1,5 +1,5 @@
 // The player's club card: coins, what he owns, daily goals and trophies. No drawing here. Nothing can be bought with real money.
-import { SLOTS, item, clean, DEFAULT, COLOURS, SIZES } from './look.js';
+import { SLOTS, item, gear, clean, DEFAULT, COLOURS, SIZES } from './look.js';
 
 // what one fight adds up to; the names double as lifetime totals
 export const newTally = () => ({ hits: 0, upper: 0, hook: 0, body: 0, dodge: 0, perfect: 0, ko: 0, boss: 0, special: 0, catches: 0, combo: 0, launch: 0, juggle: 0, read: 0, payback: 0, fit: 0, streak: 0, fights: 0, rush: 0, score: 0 });
@@ -36,7 +36,7 @@ export const GOALS = [
   ['ko', 6, 'Knock out 6 boxers', 80], ['upper', 25, 'Land 25 uppercuts', 60], ['hook', 25, 'Land 25 hooks', 60], ['body', 25, 'Land 25 body blows', 60], ['dodge', 25, 'Dodge 25 punches', 70], ['perfect', 8, 'Make 8 perfect dodges', 80],
   ['special', 5, 'Use 5 special attacks', 70], ['catches', 5, 'Catch 5 gifts from the corner', 70], ['streak', 40, 'Reach a streak of 40', 80], ['fights', 4, 'Finish 4 fights', 60], ['rush', 30000, 'Score 30,000 in a Rush', 80], ['boss', 1, 'Knock out a boss', 90],
   ['launch', 3, 'Launch 3 opponents', 90], ['read', 1, 'Dodge every punch of a combo', 90], ['combo', 8, 'Land 8 combos', 80], ['juggle', 5, 'Land 5 hits in the air', 80],
-  ['payback', 4, 'Pay back 4 of their counters', 90], ['fit', 12, 'Win 12 rounds without running out of breath', 80],
+  ['payback', 3, 'Pay back 3 counters', 90], ['fit', 6, 'Win 6 rounds without running out of breath', 80],
 ], BEFORE = 12; // so many there were when a day did not yet say which goals it had
 const dayOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const goalsFor = (day, n) => { let h = 7; for (const c of day) h = (h * 31 + c.charCodeAt(0)) >>> 0; const left = [...Array(n)].map((_, i) => i), out = []; while (out.length < 3) { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; out.push(left.splice((h >>> 8) % left.length, 1)[0]); } return out; };
@@ -61,7 +61,8 @@ export class Club {
     for (const [k, v] of Object.entries(change)) if (k in SLOTS ? !this.has(k, v) : !(COLOURS[k]?.includes(v) || (k in SIZES && Number.isFinite(v)))) return false;
     this.look = clean({ ...this.look, ...change }); for (const [k, v] of Object.entries(change)) this.fresh.delete(k + ':' + v); this.save(); return true;
   }
-  random(rand = Math.random) { const pick = a => a[Math.floor(rand() * a.length)], o = {}; for (const s in SLOTS) o[s] = pick(SLOTS[s].items.filter(i => this.has(s, i.id))).id; for (const c in COLOURS) o[c] = pick(COLOURS[c]); for (const z in SIZES) o[z] = rand(); return o; }
+  // The dice only play with looks: whatever is in the corner stays there, and the gloves only change for a pair that is as good at everything.
+  random(rand = Math.random) { const pick = a => a[Math.floor(rand() * a.length)], o = {}, own = gear(this.look), fine = (s, i) => s === 'kit' ? i.id === own.kit : s !== 'gloves' || (i.acc >= own.acc && i.speed >= own.speed); for (const s in SLOTS) o[s] = pick(SLOTS[s].items.filter(i => this.has(s, i.id) && fine(s, i))).id; for (const c in COLOURS) o[c] = pick(COLOURS[c]); for (const z in SIZES) o[z] = rand(); return o; }
   today() { const date = dayOf(this.now()); if (this.day?.date !== date) this.day = { date, did: newTally(), paid: [], goals: goalsFor(date, GOALS.length) }; return this.day.goals.map(i => { const [key, need, text, coins] = GOALS[i]; return { i, text, need, coins, at: Math.min(need, this.day.did[key]), done: this.day.paid.includes(i) }; }); }
   trophies() { // pays out every trophy that has been reached; returns the new ones
     const got = []; for (const t of TROPHIES) if (!this.paid.has(t.id) && this.total(t.key) >= t.need) { this.paid.add(t.id); this.coins += t.coins || 0; if (t.item) this.fresh.add(t.slot + ':' + t.item); got.push(t); } return got;
