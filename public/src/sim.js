@@ -34,9 +34,9 @@ Object.assign(PUNCH, { spin: { hit: .27, len: .56, pts: 0, dmg: 0, zone: 'high' 
 // him dizzy or knock him out, and a slip gives no turnaround before the last punch. Only a WHABBAM! breaks it; after a special he starts the same one over.
 // Dodging all of it wears him out: points for every punch in it, and for as long as he is tired every hit is a counter.
 export const CALL = .8, MIN_GAP = .46, ARMOR = .5, READ = { pts: 200, tired: 2.3 };
-// ---- breath. Every punch costs some, and it comes back after a short rest. With enough of it nothing changes; below LOW punches get slower, below MISS
+// ---- breath. Every punch costs some (nothing while he is helpless), and it comes back slowly after a short rest: about seven seconds from empty to full, so dodging one attack does not fill it. With enough of it nothing changes; below LOW punches get slower, below MISS
 // they can go wide as well. The timed moves, the juggling and the specials never do either, and he never runs out completely.
-export const BREATH = { cost: { jab: .11, body: .12, hook: .14, upper: .17 }, helpless: 0, REST: .7, FILL: .155, dodge: .04, perfect: .14, move: .12, hurt: 1, LOW: .3, MISS: .15, slow: .35, wide: .4, OK: .45 };
+export const BREATH = { cost: { jab: .11, body: .12, hook: .14, upper: .17 }, helpless: 0, REST: .7, FILL: .155, dodge: .04, perfect: .14, move: .12, hurt: .6, LOW: .3, MISS: .15, slow: .35, wide: .4, OK: .45 };
 // ---- gear. It only does something for somebody who is out of breath: below LOW and MISS better gloves are slowed down less and go wide less often. With enough breath
 // all gloves are the same, harm and points always are, and the big moves need no help. acc and speed: by rating, 1 (free) to 4. kit: one thing for the corner.
 export const GEAR = {
@@ -47,7 +47,9 @@ export const GEAR = {
 // anything missing or broken is the free gloves and nothing in the corner
 export const gearOf = g => { const at = (t, v) => t[Number.isInteger(v) && v > 0 && v <= t.length ? v - 1 : 0], k = GEAR.kit[typeof g?.kit === 'string' && Object.hasOwn(GEAR.kit, g.kit) ? g.kit : 'none']; return { slow: at(GEAR.speed, g?.speed), wide: at(GEAR.acc, g?.acc) * (k.wide || 1), tank: k.tank || 1, back: k.back || 1, dodge: k.dodge || 1 }; };
 // ---- his counters. Now and then he catches a punch and sends one straight back. Dodge that, and whatever you hit him with next is a WHABBAM!.
-// GAP: seconds between two of them. mercy: seconds without one after the player has been hit. odds: for a punch at a boxer who is standing there; more for the same punch again and again, and for one that goes wide.
+// GAP: seconds between two of them at least. The first boxers are shy: from level 1 (up to `shy` times longer in between, `easy` less often) to `upto` that wears off. odds: for a punch at a boxer who is
+// standing there; more for the same punch again and again, and for one that goes wide. mercy: seconds without one after the player has been hit, and `hearts` more for every heart he has lost.
+// peace: more on top when it was a counter that hit him, for the first, the second... (dodging one takes a step back), which spares those who cannot dodge them yet.
 export const COUNTER = { GAP: 7, shy: 3.5, easy: .5, upto: 8, mercy: 5, hearts: 1, peace: [20, 50, 90, 120], odds: .8, same: 2, wide: 2, wind: .62, within: .7 };
 // ---- SEEING STARS: when his counter has hit you. For secs seconds a punch costs `cost` times the breath, resting brings none back, and the next hit is the last one, however many hearts are left
 // (extra hearts all go instead, and in the rush it costs STARS seconds, see modes.js). He plays fair meanwhile: no combos, no catching, and the usual arrows.
@@ -333,7 +335,7 @@ export class Sim {
     const p = this.p, chain = this.chain, mult = this.mult, stars = p.woozy > 0, extra = p.extra > 0, safe = !!this.opts.safe; this.chain = 0; this.taken++;
     if (extra) { p.extra = stars ? 0 : p.extra - 1; this.emit('spent', { left: p.extra }); } else if (this.mode.clock) this.time(-(stars ? this.mode.STARS : this.mode.HIT)); else if (!safe) p.hp = stars ? 0 : p.hp - 1;
     if (p.charge) { p.charge = null; p.meter = .5; this.emit('uncharged'); } p.hurt = .38; p.punch = p.next = null; p.counter = 0; p.flow = p.opening = null; p.lean = null; p.rest = DODGE.REST;
-    if (a.counter) this.sore = Math.min(COUNTER.peace.length, this.sore + 1); else if (!stars) this.air(BREATH.hurt); this.calm = Math.max(this.calm, COUNTER.mercy + COUNTER.hearts * (this.maxHp - p.hp) + (a.counter ? COUNTER.peace[this.sore - 1] : 0));
+    if (a.counter) this.sore = Math.min(COUNTER.peace.length, this.sore + 1); else if (!stars) p.breath = Math.max(p.breath, BREATH.hurt); this.calm = Math.max(this.calm, COUNTER.mercy + COUNTER.hearts * (this.maxHp - p.hp) + (a.counter ? COUNTER.peace[this.sore - 1] : 0));
     this.foe.queue = []; this.go('gloat', { atk: a }); this.emit('hurt', { atk: a, chain, mult, hp: p.hp, extra, woozy: stars });
     if (p.hp <= 0) { p.dead = true; this.streak = 0; this.emit('dead', { woozy: stars }); } else if (a.counter && !stars && !this.opts.drill && (!safe || this.opts.stars)) this.stars(); // a lesson has to ask for it
   }
