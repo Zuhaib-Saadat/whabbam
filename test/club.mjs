@@ -3,7 +3,7 @@ import { SLOTS, DEFAULT, COLOURS, clean, item } from '../public/src/look.js';
 import { Club, TROPHIES, GOALS, GIFT, newTally, count, coinsFor } from '../public/src/club.js';
 import { LADDER } from '../public/src/modes.js';
 import { Sim, STEP } from '../public/src/sim.js';
-import { Present, mix, title, EVERY, FIRST } from '../public/src/present.js';
+import { Present, mix, title, wish, EVERY, FIRST } from '../public/src/present.js';
 import { rng } from '../public/src/sim.js';
 const box = (start = {}) => { const d = { ...start }; return { d, get: (k, v) => d[k] === undefined ? v : JSON.parse(JSON.stringify(d[k])), set: (k, v) => { d[k] = JSON.parse(JSON.stringify(v)); } }; };
 const all = Object.entries(SLOTS).flatMap(([s, v]) => v.items.map(i => ({ s, ...i })));
@@ -89,6 +89,9 @@ const real = (c, p, n = 1) => { let l = null; for (let i = 0; i < n; i++) { l = 
   [c, p] = start(); assert.equal(p.on, null); assert.equal(JSON.stringify(p.look), own); assert.ok(p.ready); same(); assert.equal(JSON.stringify(p.wear().look), o); // the page was closed or updated itself in the middle of the fight: your own clothes, and the present is still there
   const n = p.n; p.off(); assert.equal(p.n, n); p.wear(); const lent = real(c, p); assert.ok(lent.length >= 2 && lent.every(k => !c.has(...k.split(':')))); assert.ok(p.spent && !p.ready); assert.equal(JSON.stringify(p.look), o); /* still on while the result is shown */ same(); assert.ok(p.off()); assert.equal(JSON.stringify(p.look), own); assert.equal(p.wear(), null); [c, p] = start(); assert.ok(!p.ready); same();
   c.wear({ skin: '#7fc4ff', height: 1 }); p.n = 9; p.open(); c.wear({ height: 0, skin: '#ffd9c0' }); p.wear(); assert.equal(p.look.height, 0); assert.equal(p.look.skin, '#ffd9c0'); p.off(); // a boxer who was changed in between is still himself
+}
+{ // the locker room opens with the best he can pay for, else the nearest, else something to win
+  const c = new Club(box({ club: { coins: 400 } }), () => ({})), w = (...l) => wish({ club: c }, l); assert.equal(w('gloves:paws', 'hair:flat', 'hat:halo'), 'gloves:paws'); assert.equal(w('gloves:gold', 'top:dino', 'top:tux'), 'top:tux'); assert.equal(w('gloves:gold', 'hat:halo'), 'gloves:gold'); assert.equal(w(), undefined);
 }
 { // slots and colours that are invented later (eyes, say) stay the player's own, on and off, and are never lent
   SLOTS.later = { title: 'Later', items: [{ id: 'none', name: 'Nothing' }, { id: 'long', name: 'Long' }, { id: 'dear', name: 'Dear', cost: 500 }] }; COLOURS.laterCol = ['#111111', '#222222']; Object.assign(DEFAULT, { later: 'none', laterCol: '#111111' });

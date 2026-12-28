@@ -104,7 +104,7 @@ export function step(g, dt) {
 // ---------------------------------------------------------------- after the fight: what was not his, and what it takes to keep it
 const price = (g, k) => { const [s, id] = split(k), i = item(s, id); return i.cost ? { can: g.club.coins >= i.cost, tag: coin + i.cost, far: i.cost - g.club.coins } : { far: 1e5, tag: ICON.lock + (i.foe ? 'Beat ' + FOES[i.foe].title : TROPHIES.find(t => t.id === i.trophy).text) }; };
 // the one the locker room opens with: the best he can pay for, or else the nearest
-export const wish = (g, l) => { const a = l.filter(k => !g.club.has(...split(k))).map(k => ({ k, ...price(g, k) })), c = a.filter(x => x.can); return (c.length ? c.sort((x, y) => x.far - y.far) : a.sort((x, y) => x.far - y.far))[0]?.k; };
+export const wish = (g, l) => { const a = l.filter(k => !g.club.has(...split(k))).map(k => ({ k, ...price(g, k) })), c = a.filter(x => x.can); return (c.length ? c.sort((x, y) => y.far - x.far) : a.sort((x, y) => x.far - y.far))[0]?.k; };
 export function loans(g, l) {
   l = l.filter(k => !g.club.has(...split(k))); if (!l.length) return ''; const best = wish(g, l);
   return `<div class="loans"><p>On loan today. Tap one to try it on:</p><div>${l.map(k => { const [s, id] = split(k), { can, tag } = price(g, k); return `<button data-loan="${k}" class="${can ? 'can' : ''}${k === best ? ' best' : ''}"><canvas width="128" height="128"></canvas><span>${item(s, id).name}</span><em>${tag}</em></button>`; }).join('')}</div></div>`;
