@@ -72,7 +72,7 @@ export class Tips {
 
 // ---------------------------------------------------------------- the bubble. Called with every frame of the menu; every other page throws it away together with the rest of #ui
 export const secsFor = s => 2 + plain(s).length * .072; // slow enough for a ten year old: some 14 letters a second, after two seconds to notice it
-const REST = 4.5, SEEN = 2; // seconds between two tips; seconds until one counts as seen
+const PADS = 34, REST = 4.5, SEEN = 2; // seconds between two tips; seconds until one counts as seen. PADS: the air beside the words
 let tips = null, box = null, tip = null, up = false, left = 0, age = 0, wait = 0, nod = 0;
 export function step(g, dt, stage, openGym) {
   const ui = g.$('ui'); if (!ui.classList.contains('live')) { box = null; up = false; return; } if (!box?.isConnected) build(g, ui, openGym);
@@ -82,12 +82,12 @@ export function step(g, dt, stage, openGym) {
   if ((left -= dt) <= 0) { if (box.querySelector(':focus-visible')) left = 1; else hush(g); }
 }
 function build(g, ui, openGym) {
-  tips ||= new Tips(g.store); box = Object.assign(document.createElement('div'), { id: 'menuTip', className: 'off', innerHTML: '<div><button class="say"><span></span><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M4 0 Q8 14 22 22 Q20 10 32 0"/></svg></button><button class="how">SHOW ME</button></div>' }); const [b, how] = box.querySelectorAll('button'), h1 = ui.querySelector('h1'); b.disabled = how.disabled = true;
+  tips ||= new Tips(g.store); box = Object.assign(document.createElement('div'), { id: 'menuTip', className: 'off', innerHTML: '<div><button class="say"><span></span><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M4 0 Q8 14 22 22 Q20 10 32 0"/></svg></button><button class="learn">SHOW ME</button></div>' }); const [b, how] = box.querySelectorAll('button'), h1 = ui.querySelector('h1'); b.disabled = how.disabled = true;
   b.onclick = () => { g.sfx('ui'); if (age < SEEN && age > .5) tips.read(tip); say(g, true); }; how.onclick = () => { if (!up) return; g.sfx('ui'); tips.read(tip); openGym(tip.to); }; ui.append(box); up = false; h1.classList.toggle('speaks', g.set.calm); /* less movement: the name keeps out of the way all the time */ wait = g.set.calm ? .2 : h1.classList.contains('quick') ? 1.1 : 2.5;
 }
 const esc = s => s.replace(/[&<>]/g, c => `&#${c.charCodeAt(0)};`);
 function say(g, tapped = false) {
-  tip = tips.next(facts(g.store, g.club)); const s = text(tip, g.touch), [b, how] = box.querySelectorAll('button'); b.firstChild.innerHTML = esc(s).replace(/\*(.+?)\*/g, '<b>$1</b>'); b.setAttribute('aria-label', `Tip: ${plain(s)} Tap for another.`); b.ariaLive = tapped ? 'polite' : 'off'; // read out only for whoever asks for it
+  tip = tips.next(facts(g.store, g.club)); const s = text(tip, g.touch), [b, how] = box.querySelectorAll('button'); b.firstChild.innerHTML = esc(s).replace(/\*(.+?)\*/g, '<b>$1</b>'); b.style.width = ''; b.style.width = b.firstChild.offsetWidth + b.offsetWidth - b.clientWidth + PADS + 'px'; /* balanced lines are shorter than the bubble would be */ b.setAttribute('aria-label', `Tip: ${plain(s)} Tap for another.`); b.ariaLive = tapped ? 'polite' : 'off'; // read out only for whoever asks for it
   how.hidden = !taught(tip.to); b.disabled = how.disabled = false; up = true; age = nod = 0; left = secsFor(s) * (g.set.calm ? 1.5 : 1); box.className = 'on' + (tapped ? ' again' : '') + (how.hidden ? '' : ' more'); if (tapped) { const d = box.firstChild; d.style.animation = 'none'; void d.offsetWidth; d.style.animation = ''; } box.parentNode.querySelector('h1').classList.add('speaks'); if (!g.set.calm) g.me.head.kick([0, 2, 0], [0, 0, 0], [1, -1.5, 1]);
 }
 function hush(g) { up = false; wait = g.set.calm ? 1.2 : REST; box.className = 'off'; for (const b of box.querySelectorAll('button')) b.disabled = true; if (!g.set.calm) box.parentNode.querySelector('h1').classList.remove('speaks'); }
