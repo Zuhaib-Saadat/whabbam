@@ -10,8 +10,8 @@ export const LADDER = ['chef', 'snooze', 'disco', 'lumber', 'nana', 'orbit', 'ma
 export const MODES = {
   gauntlet: { id: 'gauntlet', title: 'GAUNTLET', hearts: 5, hp: sim => Math.min(2.5, 1 + .08 * (sim.round - 1)), level: sim => sim.round, next: shuffled },
   // one opponent, full hearts, stars for not getting hit. opts.rung: which step of the ladder, from 0
-  ladder: { id: 'ladder', title: 'TITLE LADDER', hearts: 5, single: true, hp: sim => 3.8 + .26 * (sim.opts.rung || 0), level: sim => 1 + 2 * (sim.opts.rung || 0), next: sim => LADDER[sim.opts.rung || 0] },
-  // no hearts, only time: being hit costs HIT seconds, a knockout adds KO
-  rush: { id: 'rush', title: '60-SECOND RUSH', hearts: 5, clock: 60, HIT: 3, KO: 5, quick: true, hp: sim => .8 + .22 * (sim.round - 1), level: sim => sim.round, next: shuffled },
+  ladder: { id: 'ladder', title: 'TITLE LADDER', hearts: 5, single: true, hp: sim => 3.5 + .18 * (sim.opts.rung || 0), level: sim => 1 + 1.8 * (sim.opts.rung || 0), next: sim => LADDER[sim.opts.rung || 0] },
+  // no hearts, only time: being hit costs HIT seconds, a knockout adds KO, getting through a combo or breaking it READ
+  rush: { id: 'rush', title: '60-SECOND RUSH', hearts: 5, clock: 60, HIT: 3, KO: 5, READ: 3, quick: true, hp: sim => .8 + .22 * (sim.round - 1), level: sim => sim.round, next: shuffled },
 };
 export const starsFor = taken => taken === 0 ? 3 : taken <= 2 ? 2 : 1;
