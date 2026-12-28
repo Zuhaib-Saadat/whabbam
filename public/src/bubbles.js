@@ -49,7 +49,7 @@ export function bubble(x, y, text, style = 'burst', more = {}) {
   const tx = mx + (over ? Math.sign(cx - mx) * 24 : 0) - cx, ty = my - cy, d = shout ? jagged(w, h, tx, ty) : style === 'cloud' ? cloud(w, h, 11) : star(w, h, 13, .24, text.length * 7);
   shade.setAttribute('d', d); skin.setAttribute('d', d); tone.setAttribute('d', shout ? '' : d); core.setAttribute('d', style === 'burst' ? star(w * .8, h * .76, 13, .2, text.length * 5) : '');
   q.at.style.transform = `translate(${n1(cx)}px, ${n1(cy)}px)`; q.at.style.setProperty('--c', more.color || '#ffd23f'); q.b.textContent = q.text = text; q.b.style.fontSize = n1(size) + 'px'; q.pts.textContent = pts; const ps = Math.max(18, size * .46); q.pts.style.fontSize = n1(ps) + 'px'; q.pts.style.top = n1(size * .42 + ps * .3) + 'px'; q.b.style.top = pts ? n1(-ps * .42) + 'px' : ''; q.at.hidden = false;
-  const ms = more.ms || (shout ? 1000 : style === 'cloud' ? 850 : more.big ? 800 : 620), r = shout ? -3 : (turn = -turn || 7); q.ends = now + ms; if (shout) q.e.style.transformOrigin = `${n1(tx)}px ${n1(ty)}px`; // a shout grows out of the mouth
+  const ms = more.ms || (shout ? 820 /* gone when the first arrow of his combo comes */ : style === 'cloud' ? 850 : more.big ? 800 : 620), r = shout ? -3 : (turn = -turn || 7); q.ends = now + ms; if (shout) q.e.style.transformOrigin = `${n1(tx)}px ${n1(ty)}px`; // a shout grows out of the mouth
   play(q, q.e, (hud.calm ? CALM : IN)(r), ms).onfinish = () => hide(q); if (style !== 'shout') drawn = true;
 }
 // The big one: it slams across the middle at the moment of impact, then gets out of the way to just under the score, so that the flight and the timing bar can be seen.
