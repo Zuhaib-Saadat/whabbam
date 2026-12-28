@@ -34,7 +34,7 @@ const ACT = {
     (F, t) => { const u = ease(clamp(t / .4)); pose(F, { nod: -.12 - .4 * u, roll: .1 }, [-.24, -.72, .72], [.2, -.62 + .5 * u, .74], 1, .95); return u > .8 ? 'nap' : 'calm'; }, // one sip
   ],
   orbit: [
-    (F, t, e, B) => { B.position.y += .3 * e; B.position.x = .3 * e; B.rotation.z = .42 * e; step(F, 'left', .16); step(F, 'right', .3); pose(F, { nod: -.2 }, [-.9, .32 + sin(t * 6) * .1, .1], [.9, -.1 - sin(t * 6) * .1, .3]); return 'nap'; }, // adrift
+    (F, t, e, B) => { B.position.y += .3 * e; B.position.x = .3 * e; B.rotation.z = .42 * e; step(F, 'left', .16); step(F, 'right', .3); pose(F, { nod: -.2 }, [-.72, .3 + sin(t * 6) * .1, .1], [.85, -.1 - sin(t * 6) * .1, .3]); return 'nap'; }, // adrift
     (F, t) => { const n = Math.min(2, Math.floor(t / .26)); pose(F, { y: -.09 * n, nod: .08 * n }, [-.36, -.88, .35], [.66, .9 - n * .42, .35], 1, 1.35 - n * .15); return n < 2 ? 'calm' : 'angry'; }, // three, two, one
     (F, t, e, B) => { B.position.y += .12 * e; const a = t * 15; pose(F, { nod: -.5, y: .06 }, [-.56 + sin(a) * .14, .5 + cos(a) * .28, .35], [.56 + sin(a) * .14, .5 - cos(a) * .28, .35], 1.1); return 'shock'; }, // look what is falling out of the sky
   ],
@@ -89,7 +89,7 @@ export const FOE = {
   },
 };
 export function show(e, g) {
-  const { sim, him, V } = g, c = sim.foe.combo; box = g; if (on && !c) { on = false; g.sfx('hush', 0); } // over, one way or the other: the band comes back in
+  const { sim, him, V } = g, c = sim.foe.combo; box = g; if (on && !c) { on = false; g.sfx('hush', 0); if (e.type === 'punch') g.sfx('scratch'); } // over, one way or the other: the band comes back in
   if (e.type === 'call' && c) {
     on = true; g.sfx('hush', c.total + .5); him.head.kick([0, 2.6, 0], [0, 0, 0], [-1.5, 3, -1.5]); him.torso.kick([0, 1, 0]); him.world(him.head, V); V.y += .1; g.fx.wave(V, 1.5, '#ff9f1c');
     const [x, y] = g.at(V); g.bubble(x + innerWidth * .17, y - 74, e.name + '!', 'shout'); // his own words
