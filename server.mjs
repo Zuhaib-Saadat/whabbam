@@ -1,18 +1,19 @@
-// Tiny local server for trying the game out.
+// Tiny server for the game's files and the shared high scores. Local only; Tailscale puts HTTPS in front of it.
 import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { Scores, api } from './scores.mjs';
 
 const root = fileURLToPath(new URL('./public', import.meta.url));
 const port = Number(process.env.PORT || 8091);
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.glb': 'model/gltf-binary', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const zipped = new Map();
-
+const scores = api(new Scores(process.env.SCORES || fileURLToPath(new URL('./data/scores.json', import.meta.url))));
 http.createServer(async (req, res) => {
   try {
-
+    if (await scores(req, res)) return;
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405).end(); return; }
     let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (path.endsWith('/')) path += 'index.html';

@@ -1,7 +1,8 @@
 // A boxer made of loose toy parts on springs. The rules say what he is doing; this turns it into movement.
 import * as THREE from 'three';
 import { CASTS } from './casts.js';
-import { PUNCH, STRIKE, DODGE } from './sim.js';
+import { PUNCH, SPECIAL, METER, STRIKE } from './sim.js';
+const TINT = { iron: [.35, .8, 1, .3, .36, .42], fire: [1, 1, 1, .5, .3, 0], gold: [1, 1, 1, .35, .62, .02], none: [1, 1, 1, 0, 0, 0] };
 const ease = t => t * t * (3 - 2 * t), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
 const curve = (a, b, c, t) => a.map((v, i) => (1 - t) * (1 - t) * v + 2 * (1 - t) * t * b[i] + t * t * c[i]);
 
@@ -45,12 +46,17 @@ export class Fighter {
 
   // ---------------------------------------------------------------- the player
   hero(sim, dt) {
-    const p = sim.p, q = p.punch; this.t += dt; const lean = p.lean, tired = lean && p.leanT > DODGE.ACTIVE, k = tired ? .75 : 1, side = lean === 'left' ? -1 : lean === 'right' ? 1 : 0, duck = lean === 'duck';
+    const p = sim.p, q = p.punch; this.t += dt; const lean = p.lean, tired = lean && p.leanT > sim.leanFor, k = tired ? .75 : 1, side = lean === 'left' ? -1 : lean === 'right' ? 1 : 0, duck = lean === 'duck';
     const dead = p.dead, hurt = p.hurt > 0;
-    const o = this.stand(dead ? 0 : this.t * 1.15, dead ? { y: -.35, z: .3, nod: -.6, roll: .5 } : { x: side * .56 * k, y: duck ? -.42 * k : side ? -.09 : 0, roll: -side * .5, nod: hurt ? -.5 : duck ? .3 : .08, z: hurt ? .22 : 0, twist: q ? (q.hand === 'left' ? -1 : 1) * .45 : 0 });
+    const sp = p.special, ch = p.charge, tint = TINT[p.buff?.kind] || TINT.none; for (const g of Object.values(this.gloves)) { const m = g.obj.skin; m.color.setRGB(tint[0], tint[1], tint[2]); m.emissive.setRGB(tint[3], tint[4], tint[5]); }
+    this.body.position.set(0, 0, 0); this.body.rotation.y = 0; if (sp) return this.super(sp, dt);
+    const o = this.stand(dead ? 0 : this.t * 1.15, dead ? { y: -.35, z: .3, nod: -.6, roll: .5 } : { x: side * .56 * k, y: duck ? -.42 * k : side ? -.09 : 0, roll: -side * .5, nod: hurt ? -.5 : duck ? .3 : .08, z: hurt ? .22 : 0, twist: q ? (q.hand === 'left' ? -1 : 1) * .45 : ch ? -.6 : 0 });
     for (const hand of ['left', 'right']) {
       const s = hand === 'left' ? -1 : 1, busy = q && q.hand === hand; let to = [o.x + s * .33, .86 + o.y * .9, -.3];
       if (dead) to = [s * .6, .2, .1];
+      if (ch && s > 0) { // winding up: the glove swells and shakes behind him
+        const u = clamp(ch.t / METER.WIND), g = this.gloves.right, j = () => (Math.random() - .5) * .05 * u, k = ch.full ? .75 + Math.sin(this.t * 24) * .25 : u * .5; this.glove('right', [o.x + .55 + j(), .95 + o.y + j(), .3 + j()]); g.to[6] = g.to[7] = g.to[8] = 1 + u * 1.1; g.obj.skin.emissive.setRGB(k * .4, k * .6, k * .1); continue;
+      }
       if (busy) {
         const d = PUNCH[q.kind], g = this.gloves[hand], hx = this.aimX || 0, hy = this.aimY || 1.8, reach = -1.35;
         if (q.t < d.hit) {
@@ -66,6 +72,15 @@ export class Fighter {
     this.finish(dt);
   }
 
+  super(q, dt) {
+    const u = q.t / SPECIAL[q.kind].len, K = this.S.scale, hx = (this.aimX || 0) / K, hy = (this.aimY || 1.8) / K, z = -1.3 / K, R = this.gloves.right, L = this.gloves.left; const o = this.stand(0, { twist: .7, nod: .1 });
+    this.glove('left', [o.x - .35, .9, -.2]); for (const g of [R, L]) g.obj.skin.emissive.setRGB(.4, .55, .05);
+    if (q.kind === 'haymaker') { const v = clamp(q.t / .24), e = v * v * v; if (q.t < .5) { const from = q.from ||= R.now.slice(0, 3); R.snap(curve(from, [.95, 1.3, -.2], [hx, hy, z], e)); R.to[6] = R.to[7] = R.to[8] = 2.7; this.body.position.z = -.45 * e; this.torso.to[4] = -1.1 * e; } }
+    else if (q.kind === 'rocket') { const h = q.t < .16 ? -.25 * Math.sin(q.t / .16 * Math.PI) : Math.sin(clamp((q.t - .16) / .6) * Math.PI) * 1.05; this.body.position.set(0, h, -.75 * clamp(q.t / .2) * (1 - clamp((u - .8) / .2))); this.body.rotation.y = clamp((q.t - .16) / .5) * Math.PI * 4; const c = Math.cos(-this.body.rotation.y), s = Math.sin(-this.body.rotation.y), x = .1, d = -.35; R.snap([x * c + d * s, q.t < .16 ? .4 : 1.65, -x * s + d * c]); R.to[6] = R.to[7] = R.to[8] = 2; }
+    else { const a = q.t * 24, k = clamp(q.t / .12) * (1 - clamp((u - .86) / .14)); this.body.position.z = -.95 * k; this.body.position.y = .12 * k; this.body.rotation.y = a * (u < .97 ? 1 : 0); for (const [g, s] of [[R, 1], [L, -1]]) { g.snap([s * (.35 + .62 * k), 1.0 + Math.sin(a * .5) * .35, 0]); g.to[6] = g.to[7] = g.to[8] = 1.7; } }
+    this.finish(dt);
+  }
+
   // ---------------------------------------------------------------- the opponent
   foe(sim, dt) {
     const f = sim.foe, a = f.atk; this.t += dt; let mood = 'calm', glow = 0; const [, hy] = this.S.head, w = this.S.stance;
@@ -73,7 +88,7 @@ export class Fighter {
     if (f.state === 'ko') return this.launch(f, dt);
     this.body.position.set(0, 0, 0); this.body.rotation.set(0, 0, 0); this.body.scale.setScalar(1); this.root.visible = true;
     if (f.state === 'enter') { // drops in from above and lands with a squash
-      const u = clamp(f.t / .55); this.body.position.y = (1 - u * u) * 6; this.stand(0); for (const s of [-1, 1]) this.glove(s < 0 ? 'left' : 'right', f.t < .6 ? [s * .95, 2.1, .2] : f.t < 1.1 ? [s * .8, 1.95 + Math.sin(f.t * 22) * .15, .3] : [s * .3, 1.45, .6]);
+      const u = clamp(f.t / .55); this.shadow.visible = true; this.body.position.y = (1 - u * u) * 6; this.stand(0); for (const s of [-1, 1]) this.glove(s < 0 ? 'left' : 'right', f.t < .6 ? [s * .95, 2.1, .2] : f.t < 1.1 ? [s * .8, 1.95 + Math.sin(f.t * 22) * .15, .3] : [s * .3, 1.45, .6]);
       if (u >= 1 && !f.landed) { f.landed = true; for (const p of [this.torso, this.head]) p.kick([0, -4, 0], [0, 0, 0], [5, -8, 5]); this.onLand?.(); } this.mood('glee'); return this.finish(dt);
     }
     let o; const guard = () => { for (const s of [-1, 1]) this.glove(s < 0 ? 'left' : 'right', f.guard === 'high' ? [s * .25 + o.x, hy - .22 + o.y, .62] : [s * .33 + o.x, .92, .72], [f.guard === 'high' ? -.5 : .1, 0, s * .15]); };
@@ -90,11 +105,14 @@ export class Fighter {
         const from = a.from ||= g.now.slice(0, 3); g.snap(curve(from, via, end, e)); g.to[6] = g.to[7] = g.to[8] = 1.5; glow = 1; this.torso.to[2] += .3 * v; this.head.to[2] += .35 * v; this.head.to[4] = -this.head.to[4];
       }
       { const k = clamp(glow), m = g.obj.skin; m.color.setRGB(1, 1 - k * .85, 1 - k * .6); m.emissive.setRGB(k * .55, 0, k * .12); } // red hot
+    } else if (f.state === 'nap') { // out like a light, on his feet
+      const b = Math.sin(this.t * 2.2); o = this.stand(0, { y: -.1 + b * .03, nod: .55 + b * .08, roll: .22, x: .06 }); for (const s of [-1, 1]) this.glove(s < 0 ? 'left' : 'right', [s * .58, .55 + b * .03, .25]); mood = 'nap';
+    } else if (f.state === 'stun') { o = this.stand(0, { z: -.12, nod: -.25 }); for (const s of [-1, 1]) this.glove(s < 0 ? 'left' : 'right', [s * .85, 1.35 + Math.sin(this.t * 30 + s) * .05, .1]); mood = 'shock';
     } else if (f.state === 'recover') { // off balance after missing
       const s = a.hand === 'left' ? -1 : 1; o = this.stand(this.t, { x: -s * .22, y: -.12, z: .35, roll: s * .35, nod: .4 }); this.glove(a.hand, [-s * .45, .7, .95]); this.glove(a.hand === 'left' ? 'right' : 'left', [-s * .85, 1.0, -.1]); mood = 'shock';
     } else if (f.state === 'gloat') { o = this.stand(this.t * 1.6, { y: .04, nod: -.2 }); for (const s of [-1, 1]) this.glove(s < 0 ? 'left' : 'right', [s * .62, 1.0 + Math.sin(this.t * 14 + s) * .08, .4]); mood = 'glee'; }
     else { o = this.stand(this.t, { x: Math.sin(this.t * 1.3) * .1 }); guard(); }
-    if (f.flinch > 0) mood = 'ouch'; this.mood(mood); this.aimX = o.x; this.finish(dt);
+    if (f.flinch > 0) mood = 'ouch'; if (mood === 'calm' && sim.angry) mood = 'angry'; this.mood(mood); this.aimX = o.x; this.finish(dt);
   }
   // being hit throws the parts about; the springs bring them back
   flinch(kind, hand, big = 1) {

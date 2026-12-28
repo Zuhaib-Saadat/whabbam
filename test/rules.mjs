@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { Sim, STEP, PTS, PUNCH, HP, beats } from '../public/src/sim.js';
+import { Sim, STEP, PTS, PUNCH, HP, SPECIAL, BUFFS, METER, beats } from '../public/src/sim.js';
 const run = (s, secs, inp = {}) => { for (let i = 0; i < Math.round(secs / STEP); i++) s.step(STEP, typeof inp === 'function' ? inp(s) : inp); };
 const ready = () => { const s = new Sim(3); run(s, 1.35); assert.equal(s.foe.state, 'idle'); s.foe.wait = 99; s.events = []; return s; };
 const hit = (s, kind, hand = 'left') => { s.step(STEP, { punch: { kind, hand } }); run(s, .45); };
@@ -33,14 +33,45 @@ for (const kind of ['straight', 'hook', 'upper', 'overhead']) for (const hand of
   s = at(.4); assert.equal(got(s, 'dodge')[0].perfect, false); assert.equal(s.score, PTS.dodge);
   s = at(.95); assert.equal(s.p.hp, HP - 1);
 }
+for (const setup of [() => {}, s => { s.p.buff = { kind: 'eyes', t: 99 }; }, s => { s.opts.safe = true; }]) for (const now of [0, .2]) { // obeying the arrow at once, or a little later, always works
+  const s = ready(); setup(s); attack(s, { kind: 'hook', wind: 1.4 }); while (!got(s, 'cue').length) s.step(STEP); run(s, now); run(s, 1.2, { lean: 'duck' }); assert.equal(got(s, 'dodge').length, 1); assert.equal(s.p.hp, HP);
+}
 { // dizzy after enough clean hits, then a knockout, then the next opponent; the streak carries over
   const s = ready(); let dizzy = 0; for (let i = 0; i < 80 && s.foe.state !== 'ko'; i++) { s.foe.guard = 'low'; if (s.foe.state === 'idle') s.foe.wait = 1e9; hit(s, 'hook'); dizzy ||= s.foe.state === 'dizzy'; }
-  assert.ok(dizzy); assert.equal(s.kos, 1); const chain = s.chain; assert.ok(got(s, 'ko')[0].pts >= PTS.ko); run(s, 3); assert.equal(s.round, 2); assert.equal(s.foe.state, 'enter'); assert.equal(s.chain, chain); assert.ok(s.foe.max > 34);
+  assert.ok(dizzy); assert.equal(s.kos, 1); const chain = s.chain; assert.ok(got(s, 'ko')[0].pts >= PTS.ko); run(s, 3); assert.equal(s.round, 2); assert.equal(s.foe.state, 'enter'); assert.equal(s.chain, chain); assert.notEqual(s.foe.name, 'chef');
 }
 { // out of hearts
   const s = new Sim(5); run(s, 60); assert.ok(s.p.dead); assert.equal(got(s, 'hurt').length, HP); assert.equal(got(s, 'dead').length, 1);
 }
 { // quick taps are remembered: ten taps, one every 0.17 s, are ten punches
   const s = ready(); s.foe.guard = 'low'; let n = 0; for (let i = 0; i < 10; i++) { s.foe.state = 'dizzy'; s.foe.t = 0; s.foe.hp = 30; s.step(STEP, { punch: { kind: 'jab', hand: i % 2 ? 'left' : 'right' } }); run(s, .17 - STEP); } run(s, .3); n = got(s, 'hit').length; assert.equal(n, 10);
+}
+{ // specials need a full meter and a full wind-up
+  const s = ready(); run(s, .7, { hold: true }); assert.equal(s.p.charge, null, 'nothing to wind up yet');
+  s.p.meter = 1; run(s, .3, { hold: true }); assert.ok(s.p.charge); s.step(STEP, { release: 'haymaker' }); assert.equal(s.p.special, null, 'too early'); assert.equal(s.p.meter, 1, 'and costs nothing');
+  for (const kind of Object.keys(SPECIAL)) {
+    const s = ready(), d = SPECIAL[kind]; s.foe.hp = s.foe.max = 200; s.foe.guard = 'high'; s.p.meter = 1; run(s, METER.WIND + .05, { hold: true }); assert.equal(got(s, 'charged').length, 1); s.wind({ kind: 'straight', hand: 'left', wind: .3 }); s.step(STEP, { release: kind }); assert.equal(s.foe.state, 'stun', 'it stops his attack'); run(s, d.len);
+    assert.equal(got(s, 'hit').length, d.hits.length); assert.ok(Math.abs(200 - s.foe.hp - d.dmg * d.hits.length) < 1e-6); assert.equal(s.chain, d.hits.length); assert.ok(s.p.meter < .02); assert.equal(s.p.hp, HP); assert.equal(s.foe.state === 'dizzy', !!d.dizzy);
+  }
+}
+{ // being hit during the wind-up costs half the meter; the meter fills by itself and with hits
+  const s = ready(); s.p.meter = 1; attack(s, { kind: 'straight', wind: .72 }); run(s, 1.1, { hold: true }); assert.equal(s.p.hp, HP - 1); assert.ok(s.p.meter >= .5 && s.p.meter < .52); assert.equal(s.p.charge, null);
+  const q = ready(); q.p.meter = 0; run(q, 5); assert.ok(Math.abs(q.p.meter - 5 / METER.FILL) < .01); q.foe.guard = 'low'; const m = q.p.meter; hit(q, 'upper'); assert.ok(q.p.meter > m + METER.upper);
+}
+{ // every tenth in a row brings a heart when hurt, or else a power, never the same one twice running
+  const s = ready(); s.chain = 9; s.p.hp = 3; s.foe.guard = 'low'; hit(s, 'jab'); assert.equal(got(s, 'item')[0].kind, 'heart'); run(s, 1); assert.equal(s.p.hp, 4);
+  s.p.hp = HP; let last = ''; for (let i = 0; i < 12; i++) { s.chain = 9; s.p.buff = null; s.foe.guard = 'low'; s.foe.hp = s.foe.max; s.foe.state = 'idle'; s.foe.wait = 1e9; s.foe.daze = 0; s.events = []; hit(s, 'jab'); run(s, 1); assert.ok(s.p.buff.kind in BUFFS); assert.notEqual(s.p.buff.kind, last); last = s.p.buff.kind; }
+  const buffed = (kind, f) => { const s = ready(); s.p.buff = { kind, t: 9 }; f(s); };
+  buffed('iron', s => { s.foe.guard = 'low'; const h = s.foe.hp; hit(s, 'jab'); assert.equal(h - s.foe.hp, 2); }); buffed('gold', s => { s.foe.guard = 'low'; hit(s, 'jab'); assert.equal(s.score, 100); }); buffed('fire', s => { s.foe.guard = 'high'; hit(s, 'jab'); assert.equal(got(s, 'hit').length, 1); });
+  buffed('eyes', s => { const slow = s.lead; s.p.buff = null; assert.ok(slow > s.lead * 1.3); }); buffed('iron', s => { run(s, 9.1); assert.equal(s.p.buff, null); assert.equal(got(s, 'buffEnd').length, 1); });
+}
+{ // tricks: a fake never shows an arrow, and a nap ends early when he is hit enough
+  const s = ready(); s.foe.queue = [{ kind: 'straight', hand: 'left', wind: 1, fake: .5 }, { kind: 'hook', hand: 'right', wind: .8 }]; s.foe.wait = 0; run(s, .4); assert.equal(got(s, 'cue').length, 0); run(s, 1.2, { lean: 'duck' }); assert.equal(got(s, 'fake').length, 1); assert.deepEqual(got(s, 'cue').map(e => e.atk.kind), ['hook']);
+  const n = ready(); n.foe.queue = [{ kind: 'nap', secs: 5, hits: 3 }, { kind: 'straight', hand: 'left', wind: .7 }]; n.foe.wait = 0; run(n, .1); assert.equal(n.foe.state, 'nap'); for (let i = 0; i < 3; i++) hit(n, 'jab'); assert.equal(got(n, 'wake').length, 1); assert.equal(got(n, 'hit').length, 3);
+}
+{ // the gauntlet: the boss every fifth round, never the same boxer twice in a row, everybody turns up, the boss gets angry
+  const s = new Sim(11), seen = []; for (let i = 0; i < 40; i++) { seen.push(s.foe.name); if (s.foe.d.boss) { const c = s.pace; s.foe.hp = 1; assert.ok(s.pace > c); } s.go('ko'); run(s, 2.85); }
+  seen.forEach((n, i) => { assert.equal(n === 'champ', i % 5 === 4, i + n); if (i) assert.notEqual(n, seen[i - 1]); }); assert.equal(new Set(seen).size, 6); assert.equal(seen[0], 'chef');
+  const b = new Sim(1, { foe: 'champ' }); run(b, 1.4); b.foe.hp = .1; b.foe.guard = 'low'; b.foe.wait = 99; hit(b, 'jab'); assert.equal(b.bosses, 1); assert.ok(b.score >= PTS.boss);
 }
 console.log('rules ok');

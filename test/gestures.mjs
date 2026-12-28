@@ -16,4 +16,8 @@ one([[100, 800], [104, 700]], { punch: 'upper', hand: 'left' }, { strip: .16 });
 { // a swipe punches before the finger lifts
   const out = [], g = new Gestures(e => out.push(e)); g.down(1, 80, 600, 0); g.move(1, 82, 570); assert.equal(out.length, 1);
 }
+{ // holding: only when a special is ready; then lifting or swiping releases it
+  const go = (ready, end) => { const out = [], g = new Gestures(e => out.push(e), { ready: () => ready }); g.down(1, 80, 600, 0); g.tick(.1); assert.equal(g.holding, false); g.tick(.4); assert.equal(g.holding, ready); g.move(1, ...end); g.up(1, ...end); assert.equal(g.holding, false); return out[0]; };
+  assert.deepEqual([go(true, [82, 602]), go(true, [84, 500]), go(true, [200, 600]), go(true, [80, 700])].map(e => e.release), ['haymaker', 'rocket', 'hurricane', 'haymaker']); assert.deepEqual(go(false, [80, 600]), { punch: 'jab', hand: 'left' });
+}
 console.log('gestures ok');

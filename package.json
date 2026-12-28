@@ -1,1 +1,1 @@
-{ "name": "slip-slam", "private": true, "type": "module", "scripts": { "start": "node server.mjs", "test": "node test/rules.mjs && node test/gestures.mjs && node test/tilt.mjs && node test/bot.mjs" } }
+{ "name": "slip-slam", "private": true, "type": "module", "scripts": { "start": "node server.mjs", "test": "node test/rules.mjs && node test/gestures.mjs && node test/tilt.mjs && node test/tutorial.mjs && node test/scores.mjs && node test/bot.mjs" } }

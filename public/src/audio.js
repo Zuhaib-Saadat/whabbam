@@ -1,7 +1,7 @@
 // Everything is synthesised: no sound files to download.
 let ac, master, music, fx, vol = { music: .7, sfx: .8 }, noiseBuf, timer = 0, next = 0, beat = 0;
 export const audio = {
-  heat: 0, // the music speeds up with the streak
+  boss: false, heat: 0, // the music speeds up with the streak
   start() {
     if (!ac) {
       ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .55;
@@ -37,16 +37,20 @@ const SFX = {
   hurt: t => { thump(t, 120, 1, .8); tone(t + .02, 330, 80, .3, .22, 'sawtooth'); }, dizzy: t => { for (let i = 0; i < 6; i++) tone(t + i * .09, 900 + (i % 2) * 260, 1100 + (i % 2) * 260, .09, .1, 'sine'); },
   ko: t => { thump(t, 90, 1, 1); noise(t, .7, .5, 2600, 120, .6); tone(t + .1, 300, 1900, .75, .13, 'sine'); }, twinkle: t => [1568, 2093, 2637, 3136].forEach((f, i) => tone(t + i * .05, f, f, .35, .09, 'sine')),
   bell: t => { bell(t, .16); }, over: t => { [0, .32, .64].forEach(d => bell(t + d, .16)); }, land: t => { thump(t, 80, .9, .4); }, cheer: (t, v = 1) => { noise(t, 1.3 * v, .17 * v, 900, 1500, .5); noise(t + .1, 1.1 * v, .1 * v, 1900, 1200, .6); },
+  ready: t => [523, 659, 784, 1046].forEach((f, i) => tone(t + i * .06, f, f, .25, .13, 'triangle')), charge: t => { tone(t, 90, 520, .62, .22, 'sawtooth'); noise(t, .6, .12, 400, 3800, 2); }, charged: t => { tone(t, 1046, 1046, .3, .16); tone(t + .05, 1568, 1568, .3, .12, 'triangle'); },
+  special: (t, v) => { noise(t, .3, .5, 400, 5200, .8); tone(t, 160, v === 'rocket' ? 1400 : 600, .35, .25, 'sawtooth'); if (v === 'hurricane') for (let i = 0; i < 8; i++) noise(t + i * .13, .11, .25, 700, 2600, 1.2); }, smash: t => { thump(t, 75, 1, 1); noise(t, .45, .5, 3000, 150, .6); tone(t, 1200, 200, .2, .12, 'square'); },
+  item: t => [880, 1175].forEach((f, i) => tone(t + i * .07, f, f, .14, .12, 'triangle')), heart: t => [523, 659, 784, 1046].forEach((f, i) => tone(t + i * .06, f, f, .18, .14, 'triangle')), buff: t => { [392, 523, 659, 784, 1046].forEach((f, i) => tone(t + i * .045, f, f * 1.02, .26, .12, i % 2 ? 'square' : 'triangle')); noise(t, .4, .12, 900, 7000, .8); }, buffEnd: t => tone(t, 780, 240, .3, .1, 'triangle'),
+  poof: t => { noise(t, .22, .4, 2400, 500, .7); tone(t, 700, 1300, .12, .1, 'triangle'); }, snore: t => { noise(t, .7, .16, 180, 420, 3); noise(t + .9, .5, .1, 900, 500, 3); }, wake: t => { [988, 784, 988, 1175].forEach((f, i) => tone(t + i * .05, f, f, .07, .13)); }, boss: t => { for (const f of [98, 147, 196]) tone(t, f, f * .98, 1.1, .16, 'sawtooth'); thump(t, 60, 1, .5); },
   multUp: (t, v = 2) => [0, 4, 7, 12, 16].forEach((n, i) => { const f = 392 * 2 ** ((n + v) / 12); tone(t + i * .05, f, f, .22, .11); tone(t + i * .05, f * 2, f * 2, .26, .09, 'triangle'); }), streakLost: t => [392, 330, 262].forEach((f, i) => tone(t + .12 + i * .09, f, f * .94, .15, .12, 'triangle')), ui: t => tone(t, 660, 880, .07, .12, 'triangle'),
 };
 // A bouncy gym-funk loop: bass and drums, with a brass answer every other bar.
 const BASS = [98, 0, 98, 116.5, 0, 98, 130.8, 0, 87.3, 0, 87.3, 98, 0, 116.5, 130.8, 146.8], LEAD = [0, 0, 392, 0, 466, 0, 392, 349, 0, 0, 294, 349, 392, 0, 0, 0, 0, 0, 392, 0, 466, 0, 523, 587, 0, 523, 466, 0, 392, 349, 392, 0];
 function sched() {
-  const st = 60 / (104 + audio.heat * 7) / 4;
+  const st = 60 / (104 + audio.heat * 7 + (audio.boss ? 8 : 0)) / 4, key = audio.boss ? 2 ** (-3 / 12) : 1; // a boss drops the tune by three notes
   while (next < ac.currentTime + .18) {
     const b = beat % 16, t = next, bar = beat >> 4; if (b % 8 === 0 || b === 10) tone(t, 130, 42, .2, .55, 'sine', music); if (b % 8 === 4) { noise(t, .12, .3, 1900, 900, .7, 'bandpass', music); tone(t, 210, 120, .08, .14, 'triangle', music); }
-    noise(t, .03, b % 4 === 2 ? .12 : .05, 8000, 7000, 1, 'highpass', music); if (BASS[b]) { tone(t, BASS[b], BASS[b], st * 1.5, .2, 'sawtooth', music); tone(t, BASS[b] / 2, BASS[b] / 2, st * 1.7, .24, 'sine', music); }
-    const l = LEAD[beat % 32]; if (l && bar % 4 >= 2) { tone(t, l, l, .13, .055, 'square', music); tone(t, l * 1.5, l * 1.5, .1, .03, 'square', music); } if (audio.heat >= 2 && b % 2) noise(t, .04, .07, 5000, 5000, 3, 'bandpass', music);
+    noise(t, .03, b % 4 === 2 ? .12 : .05, 8000, 7000, 1, 'highpass', music); const n = BASS[b] * key; if (n) { tone(t, n, n, st * 1.5, .2, 'sawtooth', music); tone(t, n / 2, n / 2, st * 1.7, .24, 'sine', music); }
+    const l = LEAD[beat % 32] * key; if (l && bar % 4 >= 2) { tone(t, l, l, .13, .055, 'square', music); tone(t, l * 1.5, l * 1.5, .1, .03, 'square', music); } if (audio.heat >= 2 && b % 2) noise(t, .04, .07, 5000, 5000, 3, 'bandpass', music);
     beat++; next += st;
   }
 }

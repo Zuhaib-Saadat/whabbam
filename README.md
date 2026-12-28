@@ -1,7 +1,10 @@
 # Slip Slam
 
 A 3D arcade boxing game for phones, played with taps, swipes and tilting the phone. Plain JavaScript and three.js, with no build step.
-**This is the first version, made to test how it feels:** one opponent who comes back tougher every round.
+
+**Play it: https://zuhaib-saadat.github.io/slip-slam/**
+
+The Gauntlet: five wacky boxers in a random order, a boss every fifth round, five hearts for the whole run.
 
 | Action | Phone | Keyboard |
 |---|---|---|
@@ -11,11 +14,17 @@ A 3D arcade boxing game for phones, played with taps, swipes and tilting the pho
 | Body blow | swipe down | S |
 | Slip | tilt left or right | Left / Right |
 | Duck | tip the top of the phone forward | Down |
+| Special (full meter) | hold until the glove glows, then let go, swipe up or swipe sideways | hold Space, then let go, W or Q |
 
 When he covers his face, hit low; when he covers his belly, hit high. Every 4 clean hits or dodges in a row raise the multiplier, up to x10.
 Getting hit resets it. A dodge at the last moment is perfect: time slows and your next punches count double.
 
-- `npm start` serves the game on 127.0.0.1:8091 (`PORT` changes it). `npm test` checks the rules, gestures and tilt, and runs a bot that proves every attack can be avoided with human reactions.
-- Add `?debug` to the address for the frame rate and tilt numbers.
-- `public/src/sim.js` holds the rules, `foes.js` the opponents, `gestures.js` and `tilt.js` the controls, `casts.js` the looks, `fighter.js` the movement.
+Every 10 in a row the corner man throws something in: a heart if you are hurt (at most one every 3 opponents), otherwise a power:
+Iron Gloves (double damage), Fire Fists (through guards), Quick Eyes (he slows down) or Golden Gloves (double points).
+The special meter fills by itself and faster with good moves. Haymaker hits hardest, Rocket leaves him dizzy, Hurricane adds eight to the streak.
+
+- `npm start` serves the game on 127.0.0.1:8091 with the shared high scores (`PORT` and `SCORES` change where). `npm test` checks the rules, controls, lesson and scores, and runs a bot that proves every attack can be avoided with human reactions.
+- Add `?debug` to the address for the frame rate and tilt numbers, or `?foe=magic` to practise against one boxer (names are in `foes.js`). Neither sends a score.
+- `scores.mjs` keeps each player's best per mode in `data/scores.json` (not in git). The published page reaches it through the address in `public/src/net.js`.
+- `public/src/sim.js` holds the rules, `foes.js` the opponents, `modes.js` the game modes, `tutorial.js` the lesson, `gestures.js` and `tilt.js` the controls, `casts.js` the looks, `fighter.js` the movement.
 - Every push to `main` publishes `public/` to GitHub Pages. Tilt needs HTTPS, so it works on the published page but not over plain HTTP.

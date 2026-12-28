@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Sim, STEP, HEATS, STREAK_STEP } from '../public/src/sim.js';
 import { FOES } from '../public/src/foes.js';
 const REACT = .43; let total = 0;
-for (const foe of Object.keys(FOES)) for (let heat = 0; heat < HEATS.length; heat++) for (const round of [1, 9]) for (let seed = 1; seed <= 4; seed++) {
+for (const foe of Object.keys(FOES)) for (let heat = 0; heat < HEATS.length; heat++) for (const round of [1, 25]) for (let seed = 1; seed <= 4; seed++) {
   const s = new Sim(seed, { foe }); s.round = round; const chain = heat * 2 * STREAK_STEP; let plan = null;
   for (let t = 0; t < 90; t += STEP) {
     s.chain = Math.max(chain, Math.min(s.chain, chain + STREAK_STEP * 2 - 1)); s.round = round; s.foe.hp = s.foe.max; // hold the heat steady
