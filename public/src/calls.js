@@ -64,6 +64,8 @@ const ACT = {
     (F, t, e, B) => { const u = ease(clamp((t - .28) / .22)); B.rotation.y = (.5 - u) * .5 * e; pose(F, { nod: .1, twist: .5 - u }, [-.68, -.9, .15], [-.75 + 1.6 * u, -.12, .85 - .3 * u], 1, 1.25); return t < .3 ? 'calm' : 'angry'; }, // and off it goes
   ],
 };
+// The calls in which his gloves are above his head: there the words go under his chin, so that they never hide the sign.
+const HIGH = { chef: [1], disco: [0, 2], lumber: [0, 2], orbit: [0, 1, 2], magic: [2], roo: [2], fizz: [0], champ: [1] };
 // While a combo runs he keeps time with his whole body, so the rhythm can be seen: he comes down exactly when the glove does. Long gaps are counted out in small steps.
 // hop: how high; sway: from side to side, step by step; drift: no counting, he hangs in the air and always falls for the last .38 s; sag: he nods off instead, and starts up just before the beat
 // Returns a mood where the usual angry one will not do: asleep, or, and that is worth knowing, grinning while he only pretends.
@@ -91,8 +93,8 @@ export const FOE = {
 export function show(e, g) {
   const { sim, him, V } = g, c = sim.foe.combo; box = g; if (on && !c) { on = false; g.sfx('hush', 0); if (e.type === 'punch') g.sfx('scratch'); } // over, one way or the other: the band comes back in
   if (e.type === 'call' && c) {
-    on = true; g.sfx('hush', c.total + .5); him.head.kick([0, 2.6, 0], [0, 0, 0], [-1.5, 3, -1.5]); him.torso.kick([0, 1, 0]); him.world(him.head, V); V.y += .1; g.fx.wave(V, 1.5, '#ff9f1c');
-    const [x, y] = g.at(V); g.bubble(x + innerWidth * .17, y - 74, e.name + '!', 'shout'); // his own words
+    on = true; g.sfx('hush', c.total * 1.4 + 1); /* at the latest */ him.head.kick([0, 2.6, 0], [0, 0, 0], [-1.5, 3, -1.5]); him.torso.kick([0, 1, 0]); him.world(him.head, V); V.y += .1; g.fx.wave(V, 1.5, '#ff9f1c');
+    const [x, y] = g.at(V), up = HIGH[sim.foe.name]?.includes(c.k); g.bubble(up ? x : x + innerWidth * .17, up ? y + 90 : y - 74, e.name + '!', 'shout'); // his own words
     const buzz = []; for (const b of c.beats) { if (b.gap) buzz.push(Math.round(b.gap * 230)); buzz.push(b.fake ? 6 : 26); } g.buzz(buzz); // the rhythm in the palm of your hand
   }
   if (e.type === 'wind' && c && e.atk.fake) g.sfx('beat', { foe: sim.foe.name, note: c.beats[c.i].note, fake: true, wait: max(0, e.atk.T - STRIKE) }); // a feint sounds hollow, but it keeps the time
