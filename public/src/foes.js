@@ -98,7 +98,7 @@ export const FOES = {
     moves: [[p('straight', 1.0), p('hook', .8), p('upper', .62)], [p('hook', 1.0, 'left'), p('hook', .78, 'right'), p('overhead', .64)], [fake('straight'), fake('hook'), p('upper', .75)], [p('overhead', 1.0), p('overhead', .7)]],
   },
   maestro: { // whole symphonies, with a big last note
-    title: 'MAESTRO BOOM', line: 'AND A ONE, A TWO...', hp: 36, dizzyAt: 15, dizzyFor: 2.4, gap: [1.0, 1.5],
+    title: 'MAESTRO BOOM', line: 'AND A ONE, A TWO...', hp: 33, dizzyAt: 15, dizzyFor: 2.4, gap: [1.0, 1.5],
     counter: { kind: 'straight', often: 1.1 },
     combos: [ // famous tunes, with the drums at the end
       c('MAD WALTZ', 'hL .8 oL .8 oR .8 hR 1.6 oR .8 oL', '0 4 7 7 19 19'), // the Blue Danube: da da da DUM, plink plink
