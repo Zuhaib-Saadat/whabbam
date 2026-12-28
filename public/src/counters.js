@@ -115,6 +115,7 @@ export function show(e, g) {
     case 'parry': { const a = g.sim.foe.atk; if (a.fake) a.counter = true; /* the rules never look at that on a feint: it only tells the figure whose turn it is */ keep(e, a); g.sfx('parry', { foe: e.foe }); g.buzz([12, 30, 44]); break; }
     case 'wind': if (e.atk.counter && !e.atk.fake) g.sfx('parry', { rise: e.atk.T + (H && !H.shut ? .13 : 0), way: e.atk.beats.length > 2 ? 'any' : e.atk.beats.length > 1 ? 'side' : e.atk.beats[0] }); break; // a crank that runs faster and faster until it is time to dodge
     case 'dodge': if (e.counter) { if (!e.perfect) g.slow(.3, .4); g.sfx('parry', 'open'); him.torso.kick([0, .5, 1.4], [0, 0, 0], [2, -2, 2]); him.head.kick([0, -.6, 2.2], [9, 0, 0]); g.joy(.7); } break;
+    case 'punch': if (e.kind === 'launch' && g.sim.p.punch?.payback) g.slow(0); break; // slow until you swing, and then full speed
     case 'combo': if (e.payback) { kit.pay = 0; g.sfx('parry', 'back'); him.world(him.torso, V); fx.spray(V, 26, ['#ffd23f', '#ff4bd8', '#fff'], 7, 3); } break;
   }
 }
