@@ -37,7 +37,7 @@ export const hud = {
     const f = sim.foe, c = f.combo;
     if (c && c !== tune) {
       tune = c; tuneOut = 0; wide = Math.min(innerWidth, 620) - 78; t0 = c.beats[0].at - 1.15; t1 = c.total; marks.forEach((m, i) => { const b = c.beats[i]; m.hidden = !b; if (!b) return; const need = b.kind === 'hook' ? 'duck' : b.kind === 'overhead' ? b.hand : b.kind === 'upper' || b.kind === 'kick' ? 'side' : 'any'; m.firstChild.firstChild.setAttribute('d', b.fake ? '' : ARROW[need]); m.style.setProperty('--x', ((b.at - t0) / (t1 - t0) * wide).toFixed(1) + 'px'); }); last.at = -1;
-      const free = Math.min(innerWidth, 620) - (el.hud.classList.contains('pumped') ? 312 : 240), k = Math.min(.62, free / (em(el.score.textContent) * 46)); el.scoreBox.style.setProperty('--k', k.toFixed(2)); el.hud.classList.add('tuned'); el.tune.className = 'on';
+      const free = Math.min(innerWidth, 620) - (el.hud.classList.contains('pumped') ? 326 : 240), k = Math.min(.62, free / (em(el.score.textContent) * 46)); el.scoreBox.style.setProperty('--k', k.toFixed(2)); el.hud.classList.add('tuned'); el.tune.className = 'on';
     }
     if (!tune) return;
     if (!c) { if (!tuneOut) { tuneOut = .75; const all = f.why === 'tired' && f.state === 'stun'; el.tune.className = all ? 'on all' : f.state === 'gloat' ? 'on bad' : 'cut'; /* a WHABBAM! knocks the whole strip off its nail */ if (all) marks.forEach(m => m.className = 'in'); else if (f.state === 'gloat') marks[Math.min(tune.i, 9)].className = 'bad'; } else if ((tuneOut -= dt) <= 0) this.untune(); return; }
