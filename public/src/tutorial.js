@@ -1,5 +1,5 @@
 // The lessons. Pure, like the rules: they pose the opponent, watch the events and say what went wrong. gym.js starts and draws them.
-import { Sim, COMBOS, BEAT, STRIKE, MIN_GAP } from './sim.js';
+import { Sim, COMBOS, BEAT, REST, STRIKE, MIN_GAP } from './sim.js';
 import { FOES } from './foes.js';
 import { MODES, LADDER } from './modes.js';
 
@@ -58,7 +58,7 @@ class Lesson {
   tell(mood, sub) { this.mood = mood; if (sub) this.step.sub = sub; this.rev++; return mood === 'good' ? 'hit' : mood; }
   nudge(dt, sub) { if ((this.still += dt) > 5) { this.still = 0; this.tell('hint', sub); } } // whoever just stands there is told once more what to do
   // Has the pupil stopped punching and leaning? Nothing begins before that, so the end of one try is never the start of the next.
-  calm(dt, sub) { const busy = this.sim.t - this.hand < BEAT[1] + .05; /* the rules want this much of a pause before a row, too */ if (!busy && !this.sim.p.lean) { this.fuss = 0; return true; } if ((this.fuss += dt) < 3) return false; this.fuss = 0; if (!busy) return true; /* the phone is only held askew */ this.tell('hint', sub); return false; }
+  calm(dt, sub) { const busy = this.sim.t - this.hand < REST + .05; /* the rules want this pause before a row, too */ if (!busy && !this.sim.p.lean) { this.fuss = 0; return true; } if ((this.fuss += dt) < 3) return false; this.fuss = 0; if (!busy) return true; /* the phone is only held askew */ this.tell('hint', sub); return false; }
   lit(n, state = 'ok') { this.marks.forEach((m, i) => { m.state = i < n ? state : ''; }); }
   beep(i) { this.beeps++; if (i !== undefined && this.marks[i] && !this.marks[i].state) this.marks[i].state = 'on'; }
   // two beeps to count in, the third is the moment to dodge the punch that is coming
@@ -129,7 +129,7 @@ export class Move extends Lesson {
   rows(sim, dt, s) {
     const f = sim.foe, w = sim.p.flow; if (f.state === 'idle' && (!w || sim.t - w.at > 1.1)) f.guard = MOVES[this.id].guard; // in the middle of a row his hands go where the rules put them: that is the picture to learn
     if (this.resting) {
-      sim.p.flow = null; this.now = null; if (!this.calm(dt, 'Hands still for a moment. Then start again') || this.pause || f.state !== 'idle') return;
+      sim.p.flow = null; this.now = null; if (!this.calm(dt, 'Short pause, then start again') || this.pause || f.state !== 'idle') return;
       this.resting = false; this.fresh = .8; this.starts++; this.lit(0); this.marks[0].state = 'on'; this.clock = -.4;
     }
     if (s.beep || this.aid) this.metronome(dt); if (this.last && sim.t - this.last.at > 1.1) sim.emit('stopped', { left: (s.two ? 2 : this.seq.length) - this.row });
