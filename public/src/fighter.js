@@ -9,6 +9,7 @@ import * as calls from './calls.js';
 import { droop, brace, hang, heft, heave, stray } from './breath.js';
 import * as counters from './counters.js';
 import * as roo from './roo.js';
+import * as bosses from './bosses.js';
 // Moves with a file of their own. HERO: by the kind of punch. FOE: by his state, 'stun:' and the reason, or the kind of attack.
 const HERO = { ...ground.HERO, ...air.HERO }, FOE = { ...ground.FOE, ...air.FOE, ...calls.FOE, ...roo.FOE }, LIKE = { spin: 'hook', launch: 'upper' };
 const TINT = { iron: [.35, .8, 1, .3, .36, .42], fire: [1, 1, 1, .5, .3, 0], gold: [1, 1, 1, .35, .62, .02], none: [1, 1, 1, 0, 0, 0] };
@@ -121,7 +122,7 @@ export class Fighter {
   foe(sim, dt) {
     const f = sim.foe, a = f.atk; this.t += dt; let mood = 'calm', glow = 0; const [, hy] = this.S.head, w = this.S.stance;
     for (const h of ['left', 'right']) { this.gloves[h].obj.skin.emissive.set('#000'); this.gloves[h].obj.skin.color.set('#fff'); }
-    if (this.S.hop) roo.loose(this, sim, dt); if (f.state === 'ko') return this.launch(f, dt);
+    if (this.S.hop) roo.loose(this, sim, dt); else bosses.loose(this, sim, dt); if (f.state === 'ko') return this.launch(f, dt);
     this.body.position.set(0, 0, 0); this.body.rotation.set(0, 0, 0); this.body.scale.setScalar(1); this.root.visible = true;
     if (f.state === 'enter') { // drops in from above and lands with a squash
       const u = clamp(f.t / .55); this.shadow.visible = true; this.body.position.y = (1 - u * u) * 6; this.stand(0); for (const s of [-1, 1]) this.glove(s < 0 ? 'left' : 'right', f.t < .6 ? [s * .95, 2.1, .2] : f.t < 1.1 ? [s * .8, 1.95 + Math.sin(f.t * 22) * .15, .3] : [s * .3, 1.45, .6]);
@@ -130,7 +131,7 @@ export class Fighter {
     if (this.S.float) this.body.position.y = this.S.float + Math.sin(this.t * 1.7) * .07; // weightless
     if (this.S.hop) roo.hop(this, sim, dt);
     if (a?.counter && (f.state === 'wind' || f.state === 'strike')) { const m = counters.FOE.counter(this, sim, dt); if (m) { this.mood(m); this.aimX = this.head.to[0]; return this.finish(dt); } }
-    { const act = FOE[f.state === 'stun' ? 'stun:' + f.why : f.state === 'wind' || f.state === 'strike' ? a.kind : f.state]; if (act) { this.mood(act(this, sim, dt) || 'shock'); this.aimX = this.head.to[0]; return this.finish(dt); } }
+    { const act = bosses.ACT[f.name]?.[f.state] || FOE[f.state === 'stun' ? 'stun:' + f.why : f.state === 'wind' || f.state === 'strike' ? a.kind : f.state]; if (act) { this.mood(act(this, sim, dt) || 'shock'); this.aimX = this.head.to[0]; return this.finish(dt); } }
     let o; const guard = () => { for (const s of [-1, 1]) this.glove(s < 0 ? 'left' : 'right', f.guard === 'high' ? [s * .25 + o.x, hy - .22 + o.y, .62] : [s * .33 + o.x, .92, .72], [f.guard === 'high' ? -.5 : .1, 0, s * .15]); };
     if (f.state === 'dizzy') {
       o = this.stand(0, { x: Math.sin(this.t * 3.2) * .22, y: -.06, roll: Math.sin(this.t * 3.2 + .6) * .3, nod: Math.cos(this.t * 3.2) * .2 }); for (const s of [-1, 1]) this.glove(s < 0 ? 'left' : 'right', [s * .72 + o.x * .5, .5 + Math.sin(this.t * 4 + s) * .06, .25]); mood = 'dizzy';

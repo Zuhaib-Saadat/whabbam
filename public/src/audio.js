@@ -43,6 +43,9 @@ const VOICE = {
   roo: (t, f, v) => { tone(t, f * .55, f * 1.5, .11, v * 1.1, 'triangle'); tone(t + .1, f * 1.5, f, .18, v * 1.05, 'triangle'); tone(t + .1, f * 3, f * 2, .14, v * .4, 'sine'); tone(t, f * 1.1, f * 3, .1, v * .3); }, // boing
   fizz: (t, f, v) => { tone(t, f, f * 2.4, .09, v * 1.2, 'sine'); tone(t + .07, f * 1.5, f * 3.4, .08, v * .8, 'sine'); tone(t, f, f, .16, v * .5, 'triangle'); noise(t + .02, .2, v * .4, 5000, 8000, 1, 'highpass'); }, // bubbles
   maestro: (t, f, v) => { for (const k of [1, 1.006, 2]) tone(t, f * k, f * k, .32, v * .62, 'sawtooth'); tone(t, f / 2, f / 2, .3, v * .8, 'triangle'); }, // all the strings together
+  bins: (t, f, v) => { tone(t, f * 2, f * 1.98, .3, v * .7, 'triangle'); tone(t, f * 5.52, f * 5.5, .22, v * .5, 'sine'); tone(t, f * .5, f * .5, .1, v * .7); noise(t, .09, v * 1.6, 3200, 900, 1.5); noise(t + .07, .06, v * .7, 4200, 2600, 3); }, // bottles in a bin
+  tide: (t, f, v) => { tone(t, f * 2.02, f * 2, .32, v * .9, 'sine'); tone(t, f * 4.02, f * 4, .16, v * .55, 'sine'); tone(t, f, f, .2, v * .6, 'triangle'); noise(t, .3, v * .45, 900, 3600, .6); }, // a steel drum on the beach
+  express: (t, f, v) => { for (const [k, a] of [[1, .7], [1.26, .5], [1.5, .5]]) tone(t, f * k * .95, f * k, .34, v * a, 'triangle'); tone(t, f * 3, f * 3, .3, v * .2, 'square'); noise(t, .3, v * .6, 5200, 3600, .8); }, // a steam whistle
   champ: (t, f, v) => { tone(t, f * .97, f, .32, v * .9, 'sawtooth'); tone(t, f * 1.5, f * 1.5, .3, v * .6, 'sawtooth'); tone(t, f * 2, f * 2, .26, v * .45); }, // two trumpets
 };
 const sing = (t, foe, note, v) => { const f = 392 * 2 ** ((note + (audio.boss ? -3 : 0)) / 12); VOICE[foe]?.(t, f, v); return f; };
