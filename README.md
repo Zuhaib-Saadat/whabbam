@@ -37,11 +37,27 @@ All of these are about timing, so hammering the screen does not bring them out. 
 | **Gut Buster** | three body blows on the beat, about half a second apart (.38 to .66 s) | keeps a high guard open and stuns him for 2.5 s | 600 |
 | **One-Two-Boom** | jab with one hand, jab with the other, then an uppercut, all on the same beat | keeps a low guard open and stuns him for 2.2 s | 600 |
 | **Turnaround** | slip a punch to the left or right, then within .55 s hook the way your body is already turning (slip left, swipe left) | a spinning backhand that stuns him for 2.6 s | 800 |
-| **WHABBAM!** | duck a punch at the very last moment, then swipe up within .6 s | sends him flying, ready to be juggled, and is the only thing that breaks a combo of his | 800 |
+| **WHABBAM!** | duck a punch at the very last moment, then swipe up within .6 s | sends him flying, ready to be juggled, and is the only thing that breaks a combo of his. Dodging one of his counters earns one too (see below) | 800 |
 | **Juggling** | hit him again as he comes back down, with any punch, up to three times | every hit throws him up again, the third slams him into the mat. Too early and he drops, too late and he lands. A flight lasts 1.2, 1.1 and then 1 second, and the right moment is from 60% to 92% of it | 500, 800, 1600 |
 
 After a Gut Buster or a One-Two-Boom he is ready for them for 6 seconds: another one still hurts him, but does not stun him and is worth less.
 A hook or uppercut that sets off a moment before the dodge is certain still counts, so there is no need to wait for the word on the screen.
+
+## Their counters
+
+Now and then a boxer catches your punch, shouts GOTCHA! and sends one straight back. It comes with the usual arrow and the usual warning. Dodge it, and whatever you hit him with in the next .7 s is a WHABBAM!, no perfect timing needed.
+Everybody has a favourite: Chef Meatball a hook, Jabaroo Jack a kick, and Marvo shows a fake one first. It happens about every 20 seconds, sooner if you keep throwing the same punch, go wide while tired, or hit his guard three times;
+never during a combo, never twice within 8 s, and not for 7 s after you have been hit. The first boxers do it less often.
+
+## Getting tired
+
+The green bar on top of the special meter is your breath. An uppercut costs 17%, a hook 13%, a body blow 10%, a jab 8%; half of that while he is helpless and nothing while he is in the air.
+It starts coming back .45 s after your last punch and is full again after about 3 s. A dodge gives back 5%, a perfect dodge or a timed move 15%, and being hit half the bar.
+
+- **Below 30%** your punches take longer, by up to a third.
+- **Below 15%** they can also go wide, up to 4 in 10. A miss scores nothing but keeps your streak.
+
+The moves above, juggling and the specials never miss and never slow down, and neither does a punch that carries one on.
 
 ## Their combos
 
@@ -54,7 +70,7 @@ Until it is over he is in his rhythm: punches still score, but do only half the 
 In the 60-Second Rush either of them adds 3 seconds. The combos get faster with the rounds and with your streak, but always keep their shape.
 The kicks of Jabaroo Jack, the kangaroo, have to be slipped to the left or right; ducking does not help.
 
-**The gym** is under PICK A FIGHT: a lesson for each of the moves above, and sparring against every combo of the boxers you have met, over and over, without losing hearts. After a lost fight it offers the combo that hit you last.
+**The gym** is under PICK A FIGHT: a lesson for each of the moves above, for paying back a counter and for keeping your breath, and sparring against every combo of the boxers you have met, over and over, without losing hearts. After a lost fight it offers the combo that hit you last.
 
 ## Help from the corner
 
@@ -64,7 +80,7 @@ The special meter fills by itself and faster with good moves. Haymaker hits hard
 
 ## For whoever works on it
 
-- `npm start` serves the game on 127.0.0.1:8091 with the shared high scores (`PORT` and `SCORES` change where). `npm test` checks the rules, controls, combos, lessons and scores, and runs a bot that proves every attack can be avoided with human reactions.
+- `npm start` serves the game on 127.0.0.1:8091 with the shared high scores (`PORT` and `SCORES` change where). `npm test` checks the rules, controls, combos, lessons and scores, runs a bot that proves every attack and every counter can be avoided with human reactions, and lets simulated players of every level fight to see that the game stays as hard as it was (`test/balance.mjs`).
 - Add `?debug` to the address for the frame rate and tilt numbers, or `?foe=magic` to practise against one boxer (names are in `foes.js`). Neither sends a score.
 - `scores.mjs` keeps each player's best per mode in `data/scores.json` (not in git). The published page reaches it through the address in `public/src/net.js`.
 - `public/faces/` holds the portraits, which are pictures of the game's own 3D models. So is the glove in `icon.png`.
@@ -78,16 +94,17 @@ The files in `public/src/`:
 |---|---|
 | `main.js` | starts everything, draws, and turns what the rules report into pictures and sound |
 | `sim.js` | the rules, and nothing but the rules |
-| `foes.js` | the opponents as data: attacks, combos and their rhythm |
+| `foes.js` | the opponents as data: attacks, counters, combos and their rhythm |
 | `modes.js` | the game modes |
 | `fighter.js` | how a boxer stands, punches and gets hit; `motion.js` has the small sums it shares with the files below |
 | `ground.js` | Gut Buster, One-Two-Boom and Turnaround: how they look |
 | `air.js` | WHABBAM! and juggling: flying, falling, and the camera that follows |
 | `calls.js` | the opponents' combos: how each boxer announces one, and being worn out |
+| `breath.js` | getting tired and being countered: the bar, the sweat, a miss, a caught punch |
 | `roo.js` | the kangaroo's hop and his kick |
-| `bubbles.js` | the comic words. WHABBAM! is kept for the perfect launcher and nothing else |
+| `bubbles.js` | the comic words. WHABBAM! is kept for the launcher and nothing else |
 | `gym.js` | the gym: the lessons and the sparring |
-| `tutorial.js` | the first lesson |
+| `tutorial.js` | what happens in each lesson |
 | `brand.js` | the name, the logo and how it comes in |
 | `stage.js` | the show behind the menu |
 | `hud.js`, `fx.js`, `audio.js`, `arena.js` | the display, the sparks, the sounds, the ring and the crowd |
