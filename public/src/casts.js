@@ -5,17 +5,17 @@ import { clamp } from './motion.js';
 const INK = '#1c0f2e';
 export const glove = (col, cuff, r) => side => toy([paint(ball(r), col, [0, 0, 0], [1, .95, 1.12]), paint(ball(r * .42, 14, 10), col, [side * -r * .72, r * .22, r * .3], [1, .9, 1.35]), paint(tube(r * .7, r * .78, r * .55), cuff, [0, -r * .1, -r * 1.05], 1, [Math.PI / 2, 0, 0]), paint(ring(r * .76, r * .1), '#fff4dc', [0, -r * .1, -r * 1.3])], { mat: toon({ emissive: '#000' }) });
 export const shoe = (col, r) => () => toy([paint(ball(r), col, [0, 0, r * .3], [.85, .62, 1.3]), paint(tube(r * .62, r * .7, r * .8), col, [0, r * .5, -r * .2]), paint(ring(r * .6, r * .1), '#fff4dc', [0, r * .85, -r * .2], 1, [Math.PI / 2, 0, 0])]);
-// faces: one mesh for each mood; x, y, z place the eyes on the head. lip: how far below and in front of the eyes the mouth is, for a snout. buck: big front teeth
+// faces: one mesh for each mood; x, y, z place the eyes on the head. lip: how far below and in front of the eyes the mouth is, for a snout. buck: big front teeth. art: what the player has chosen for his eyes, brows, lips and so on (salon.js); without it a face is drawn as always
 export function faces(o) {
-  const { x = .15, y = .06, z = .37, r = .095, brow = '#4a2a1a', low = 0, lip = [-.24, 0], buck } = o, both = f => [f(-1), f(1)].flat();
-  const eyes = (look = 0, big = 1) => both(s => [paint(ball(r * big, 16, 12), '#fff', [s * x, y, z], [1, 1.2, .5]), paint(ball(r * .52, 12, 8), INK, [s * x * .86, y + look, z + r * .42], [1, 1.2, .5])]);
-  const brows = (tilt, up) => brow === 'none' ? [] : both(s => [paint(box(.2, .055, .06), brow, [s * x, y + up - low, z + .05], 1, [0, 0, s * tilt])]);
+  const { x = .15, y = .06, z = .37, r = .095, brow = '#4a2a1a', low = 0, lip = [-.24, 0], buck, art = {} } = o, both = f => [f(-1), f(1)].flat();
+  const eyes = (look = 0, big = 1) => both(s => art.eye?.(s, look, big) || [paint(ball(r * big, 16, 12), '#fff', [s * x, y, z], [1, 1.2, .5]), paint(ball(r * .52, 12, 8), INK, [s * x * .86, y + look, z + r * .42], [1, 1.2, .5])]);
+  const brows = (tilt, up) => brow === 'none' ? [] : both(s => art.brow?.(s, tilt, y + up - low, z + .05, brow) || [paint(box(.2, .055, .06), brow, [s * x, y + up - low, z + .05], 1, [0, 0, s * tilt])]);
   const cross = both(s => [paint(box(.17, .04, .04), INK, [s * x, y, z + .06], 1, [0, 0, .78]), paint(box(.17, .04, .04), INK, [s * x, y, z + .06], 1, [0, 0, -.78])]);
-  const mouth = (w, h) => [paint(ball(1, 14, 10), '#5b1526', [0, y + lip[0], z - .02 + lip[1]], [w, h, .06])];
+  const mouth = (w, h) => [...(art.lips?.(w, h, y + lip[0], z - .02 + lip[1]) || []), paint(ball(1, 14, 10), '#5b1526', [0, y + lip[0], z - .02 + lip[1]], [w, h, .06])];
   const teeth = dy => buck ? pair(s => [paint(box(.062, .09, .03), '#fff', [s * .034, y + lip[0] + dy + .21, z + .045 + lip[1]])]) : [paint(box(.15, .04, .03), '#fff', [0, y + lip[0] + dy + .24, z + .035 + lip[1]])];
-  const m = l => toy(l, { ink: 0 });
+  const m = (l, mood) => toy([...l, ...(art.extra?.(mood) || [])], { ink: 0 });
   const shut = both(s => [paint(ring(r * .75, .022, Math.PI, 12), INK, [s * x, y + .01, z + .05], 1, [0, 0, Math.PI])]);
-  return { nap: m([...shut, ...brows(-.1, .15), ...mouth(.06, .07)]), calm: m([...eyes(), ...brows(.12, .17), ...mouth(.09, .03)]), angry: m([...eyes(-.01), ...brows(.5, .13), ...mouth(.13, .05), ...teeth(-.225)]), ouch: m([...cross, ...brows(-.35, .19), ...mouth(.12, .1)]), shock: m([...eyes(0, 1.25), ...brows(-.3, .24), ...mouth(.07, .1)]), dizzy: m([...both(s => [paint(ball(r * 1.15, 16, 12), '#fff', [s * x, y, z], [1, 1.15, .5]), paint(ring(r * .55, .016, 5, 14), INK, [s * x, y, z + r * .55]), paint(ball(.022, 8, 6), INK, [s * x, y, z + r * .6])]), ...brows(-.2, .2), ...mouth(.13, .05)]) , glee: m([...both(s => [paint(ring(r * .7, .024, Math.PI, 12), INK, [s * x, y - .02, z + .05])]), ...brows(-.15, .17), ...mouth(.16, .09), ...teeth(-.19)]) };
+  return { nap: m([...shut, ...brows(-.1, .15), ...mouth(.06, .07)], 'nap'), calm: m([...eyes(), ...brows(.12, .17), ...mouth(.09, .03)], 'calm'), angry: m([...eyes(-.01), ...brows(.5, .13), ...mouth(.13, .05), ...teeth(-.225)], 'angry'), ouch: m([...cross, ...brows(-.35, .19), ...mouth(.12, .1)], 'ouch'), shock: m([...eyes(0, 1.25), ...brows(-.3, .24), ...mouth(.07, .1)], 'shock'), dizzy: m([...both(s => [paint(ball(r * 1.15, 16, 12), '#fff', [s * x, y, z], [1, 1.15, .5]), paint(ring(r * .55, .016, 5, 14), INK, [s * x, y, z + r * .55]), paint(ball(.022, 8, 6), INK, [s * x, y, z + r * .6])]), ...brows(-.2, .2), ...mouth(.13, .05)], 'dizzy') , glee: m([...both(s => [paint(ring(r * .7, .024, Math.PI, 12), INK, [s * x, y - .02, z + .05])]), ...brows(-.15, .17), ...mouth(.16, .09), ...teeth(-.19)], 'glee') };
 }
 export const dots = (list, r, col) => list.map(p => paint(ball(r, 10, 8), col, p)), pair = f => [...f(-1), ...f(1)];
 // a round shape along a line of points that gets thinner: r(0 to 1) is how thick

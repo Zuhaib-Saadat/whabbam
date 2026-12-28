@@ -10,8 +10,10 @@ Three modes, eleven wacky boxers (a kangaroo among them), a gym to learn in, and
 - **Title Ladder**: every boxer in order, full hearts each time. No hits taken earns three stars, one or two hits earn two. Your ladder score is the sum of your best fights.
 - **60-Second Rush**: no hearts, only time. Being hit costs 3 seconds, a knockout wins 5 (10 for the boss), getting through an opponent's combo or breaking it wins 3.
 
-**Locker room**: change your boxer's height, build, skin, hair, hat, face, outfit, gloves, back, hit sparks and victory dance. Fights pay coins, each ladder boxer hands over something of his own when you beat him,
-and trophies unlock the rest. Three goals a day pay extra. None of it changes how you fight, and nothing costs real money. Everything is kept in the browser, so clearing its data clears the wardrobe too.
+**Locker room**: change your boxer's size, skin, hair, eyes, lashes, brows, make-up, hat, face, outfit, gloves, corner kit, back, hit sparks and victory dance. **My designs** keeps up to twelve looks under a name, to change into with one tap, and Reset brings back the look everybody starts with.
+Fights pay coins, each ladder boxer hands over something of his own when you beat him, and trophies unlock the rest. Three goals a day pay extra. About every fifth fight a present waits on the fight page: a mystery outfit for one fight, partly made of things you do not own yet. It is free and waits as long as you like.
+Size and clothes never change a fight. Gloves have an accuracy and a speed from 1 to 4, and one thing from the corner kit comes along (more breath, faster rest, better dodges or fewer misses). They only help when you are tired: with breath left, all gloves are equal.
+Nothing costs real money. Everything is kept in the browser, so clearing its data clears the wardrobe too.
 
 ## Controls
 
@@ -121,6 +123,8 @@ The files in `public/src/`:
 | `brand.js` | the name, the logo and how it comes in |
 | `stage.js` | the show behind the menu |
 | `hud.js`, `fx.js`, `audio.js`, `arena.js` | the display, the sparks, the sounds, the ring and the crowd |
+| `designs.js` | saved looks: keeping them, and their page in the locker room |
+| `salon.js` | how the newer hair, hats, eyes and make-up are built |
 | `casts.js`, `look.js`, `wardrobe.js`, `locker.js` | the boxers' looks, the wardrobe as data, how each item is built, the locker room |
 | `club.js`, `net.js` | coins, goals and trophies; the shared scores |
 | `gestures.js`, `tilt.js` | the controls |

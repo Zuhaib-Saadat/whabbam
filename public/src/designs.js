@@ -1,0 +1,53 @@
+// MY DESIGNS: whole looks saved under a name, to change into with one tap. The first half only keeps them, the second half is the page in the locker room.
+import { SLOTS, DEFAULT, clean } from './look.js';
+import { ICON } from './icons.js';
+export const PLACES = 12, LONG = 14; // how many designs, and how long a name may be
+const FIRST = ['Captain', 'Doctor', 'Super', 'Turbo', 'Disco', 'Mighty', 'Sneaky', 'Grumpy', 'Jolly', 'Fluffy', 'Cosmic', 'Crispy', 'Wobbly', 'Bouncy', 'Tiny', 'Royal', 'Lucky', 'Spicy', 'Fizzy', 'Major', 'Sleepy', 'Sparkly'], LAST = ['Waffle', 'Noodle', 'Pickle', 'Muffin', 'Biscuit', 'Banana', 'Pancake', 'Cactus', 'Teapot', 'Penguin', 'Turnip', 'Potato', 'Walrus', 'Sock', 'Pudding', 'Goose', 'Otter', 'Toast', 'Comet', 'Rocket', 'Pretzel', 'Llama'];
+export const tidy = s => [...String(typeof s === 'string' || typeof s === 'number' ? s : '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, LONG).join('').trim();
+const same = (a, b) => Object.keys(DEFAULT).every(k => a[k] === b[k]);
+
+export class Designs {
+  // club: whose look it is and what they own. Everything is written down at once; kept says whether that worked
+  constructor(club) { this.club = club; this.store = club.store; this.kept = true; const raw = this.store.get('designs', []); this.n = 0; this.list = (Array.isArray(raw) ? raw : []).filter(d => d && typeof d === 'object' && d.look && typeof d.look === 'object').slice(0, PLACES).map(d => ({ id: ++this.n, name: tidy(d.name) || 'My boxer', look: clean(d.look) })); }
+  write() { const data = this.list.map(({ name, look }) => ({ name, look })); this.store.set('designs', data); return this.kept = JSON.stringify(this.store.get('designs', null)) === JSON.stringify(data); } // full storage says nothing by itself
+  find(id) { return this.list.find(d => d.id === id); }
+  get full() { return this.list.length >= PLACES; }
+  get worn() { return this.list.find(d => same(this.owned(d.look), this.club.look)); } // the one he has on right now
+  owned(look) { const o = clean(look); for (const s in SLOTS) if (!this.club.has(s, o[s])) o[s] = DEFAULT[s]; return o; } // never more than what is his
+  free(name, id) { name = tidy(name) || this.suggest(); const taken = n => this.list.some(d => d.id !== id && d.name.toLowerCase() === n.toLowerCase()); if (!taken(name)) return name; for (let i = 2; ; i++) { const n = [...name].slice(0, LONG - String(i).length - 1).join('').trim() + ' ' + i; if (!taken(n)) return n; } }
+  suggest(rand = Math.random) { const pick = a => a[Math.floor(rand() * a.length)]; for (let i = 0; i < 60; i++) { const n = `${pick(FIRST)} ${pick(LAST)}`; if (n.length <= LONG && !this.list.some(d => d.name === n)) return n; } return 'My boxer'; }
+  save(name) { if (this.full) return null; const d = { id: ++this.n, name: this.free(name), look: this.owned(this.club.look) }; this.list.unshift(d); this.write(); return d; } // the newest comes first
+  wear(id) { const d = this.find(id); return !!d && this.club.wear(this.owned(d.look)); }
+  rename(id, name) { const d = this.find(id); if (!d || !tidy(name)) return false; d.name = this.free(name, id); this.write(); return true; }
+  // both of these give back a way to undo them
+  overwrite(id) { const d = this.find(id); if (!d) return null; const old = d.look; d.look = this.owned(this.club.look); this.write(); return () => { d.look = old; this.write(); }; }
+  remove(id) { const at = this.list.findIndex(d => d.id === id); if (at < 0) return null; const [d] = this.list.splice(at, 1); this.write(); return () => { if (this.full) return; this.list.splice(at, 0, d); this.write(); }; }
+}
+// back to the look everybody starts with; what helps in a fight stays on
+export const plain = () => { const { gloves, kit, ...rest } = DEFAULT; return rest; };
+
+// ---------------------------------------------------------------- the page. L: the locker room. Names only ever go in as text, never as HTML
+const el = (q, L) => L.g.ui.querySelector(q);
+export function page(L) {
+  const { list, full, worn } = L.designs;
+  return `<div class="keep"><button class="btn" id="keep"${full || worn ? ' disabled' : ''}>${worn ? 'Saved' : full ? 'All places taken' : 'Save this look'}</button><button class="btn" id="plain">${ICON.undo}Reset</button></div><div class="shelf looks">${list.map(d => `<div class="look${d === worn ? ' on' : ''}"><button class="tile" data-d="${d.id}"><canvas width="128" height="128" data-s="designs" data-p="${d.id}"></canvas><span></span></button><button class="pen" data-e="${d.id}">${ICON.pen}</button></div>`).join('')}${list.length ? '' : '<p class="honest">Save the look you have on under a name. Later, one tap puts it back on, with gloves and corner kit.</p>'}${full ? `<p class="honest">All ${PLACES} places are taken. Tap a pencil to replace or delete one.</p>` : ''}</div>`;
+}
+export function wire(L, tap) {
+  const { designs: D } = L, was = () => { const { ...l } = L.g.club.look; return l; };
+  for (const d of D.list) { const t = el(`[data-d="${d.id}"]`, L), p = el(`[data-e="${d.id}"]`, L); t.querySelector('span').textContent = d.name; t.setAttribute('aria-label', 'Put on ' + d.name); p.setAttribute('aria-label', 'Change ' + d.name); }
+  tap('#keep', () => naming(L)); tap('#plain', () => L.reset());
+  tap('[data-d]', b => { const d = D.find(+b.dataset.d), old = was(); if (d === D.worn) return naming(L, d); D.wear(d.id); L.g.sfx('buff'); L.sorry(`Wearing ${d.name}`, () => L.g.club.wear(old)); L.changed(true); });
+  tap('[data-e]', b => naming(L, D.find(+b.dataset.e)));
+}
+// The little form at the very top of the screen, where no keyboard can cover it. d: the design to change; without it the look he has on is saved as a new one
+export function naming(L, d) {
+  const { designs: D, g } = L; el('.naming', L)?.remove(); const f = document.createElement('form'); f.className = 'naming'; f.autocomplete = 'off';
+  f.innerHTML = `<div><b>${d ? 'Change this design' : 'Name your design'}</b><button type="button" class="shut" aria-label="Close">${ICON.cross}</button></div><div class="field"><input maxlength="${LONG}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Name of the design"><button type="button" class="other" aria-label="Another name">${ICON.dice}</button><button class="btn main">Save</button></div>${d ? '<div class="more"><button type="button" class="btn over">Use the look I wear</button><button type="button" class="btn gone">Delete</button></div>' : ''}`;
+  const q = s => f.querySelector(s), field = q('input'), done = () => { field.blur(); f.remove(); g.ui.classList.remove('writing'); }; field.value = d ? d.name : D.suggest(); if (d && d === D.worn) q('.over').disabled = true;
+  const note = text => D.kept ? text : 'Your phone has no room left: this is gone when you close the game';
+  f.onsubmit = e => { e.preventDefault(); const name = field.value; done(); if (d) { if (D.rename(d.id, name)) L.sorry(note(`Now called ${d.name}`)); } else { const n = D.save(name); if (n) { g.sfx('buff'); g.burst(); L.sorry(note(`Saved: ${n.name}`)); } } L.changed(!d); };
+  f.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') done(); }); // the game's own keys stay out of it
+  q('.shut').onclick = () => { g.sfx('ui'); done(); }; q('.other').onclick = () => { g.sfx('ui'); field.value = D.suggest(); };
+  if (d) { q('.over').onclick = () => { g.sfx('buff'); const back = D.overwrite(d.id); done(); L.sorry(note(`${d.name} is the look you wear now`), back); L.changed(); }; q('.gone').onclick = () => { g.sfx('ui'); const back = D.remove(d.id); done(); L.sorry(`Deleted ${d.name}`, back); L.changed(); }; }
+  field.onfocus = () => { if (!d) field.select(); }; g.ui.append(f); g.ui.classList.add('writing');
+}
