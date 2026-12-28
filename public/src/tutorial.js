@@ -163,6 +163,63 @@ export class Move extends Lesson {
   }
 }
 
+// ---------------------------------------------------------------- paying back his counters, and keeping enough breath
+export const SKILLS = {
+  payback: { name: 'Payback', does: 'He caught your punch? Dodge!', use: 'GOTCHA! Dodge, then hit back', icons: ['fist', 'duck', 'fist'], make: (touch, tilt) => new Payback(touch, tilt) },
+  breathe: { name: 'Breathe', does: 'Tired punches miss', use: 'Late dodges give breath too', icons: ['jabL', 'jabR', 'rest'], make: (touch, tilt) => new Breathe(touch, tilt) },
+};
+export class Payback extends Lesson {
+  constructor(touch, tilt) { super(); Object.assign(this, { id: 'payback', name: SKILLS.payback.name, use: SKILLS.payback.use }); this.open = false; this.free = 0; this.at = 0; /* when he last caught one */ this.speak(touch, tilt); }
+  speak(touch, tilt) {
+    this.steps = [
+      { say: 'PUNCH HIM', sub: 'He catches it! Then dodge his answer', want: 'dodge', n: 2, wind: 1.35, kinds: ['hook'], marks: ['fist', 'duck'] },
+      { say: 'DODGE, THEN HIT BACK', sub: 'Any punch will do, but be quick', want: 'payback', n: 2, wind: 1.1, kinds: ['hook'], marks: ['fist', 'duck', 'fist'] },
+      { say: 'WATCH FOR GOTCHA!', sub: 'Keep punching. He picks the moment', want: 'payback', n: 2, wind: .8, free: 4, kinds: ['straight', 'overhead', 'hook'], marks: ['fist', 'any', 'fist'] },
+    ]; this.lay();
+  }
+  get count() { return this.step ? `${this.got} of ${this.step.n}` : ''; }
+  lay() { this.marks = (this.step?.marks || []).map((icon, i) => ({ icon, at: i, state: '' })); this.now = null; this.free = this.step?.free ? 2 : 0; }
+  lit(n) { this.marks.forEach((m, i) => { m.state = i < n ? 'ok' : ''; }); }
+  hold(sim, dt) {
+    this.keep(sim); const f = sim.foe, s = this.step; if (!s || f.state === 'enter') { sim.trap = null; return; } this.pause = Math.max(0, this.pause - dt); if (f.state === 'stun') f.len = Math.min(f.len, 1.2);
+    if (f.state === 'idle') { f.guard = 'low'; sim.trap = this.pause || this.free ? null : { kind: s.kinds[(this.got + this.i) % s.kinds.length], wind: s.wind }; }
+    if (this.open && !sim.p.opening) { this.open = false; if (sim.p.punch?.kind !== 'launch') sim.emit('late'); }
+  }
+  well(more) { if (++this.got >= this.step.n) return this.next(); this.free = this.step.free ? 1 + this.got : 0; return this.tell('good', more); }
+  on(e) {
+    const s = this.step; if (!s || !this.sim) return ''; const pay = s.want === 'payback';
+    if ((e.type === 'hit' || e.type === 'block') && this.free) this.free--;
+    if (e.type === 'parry') { this.lit(1); this.at = this.sim.t; }
+    if (e.type === 'dodge') { this.lit(2); if (!pay) return this.well('Yes! Punch him again'); this.open = true; }
+    if (e.type === 'combo' && e.payback) { this.open = false; this.lit(3); return pay ? this.well('WHABBAM! Once more') : ''; }
+    if (e.type === 'late') return this.tell('miss', 'Too slow! Hit him right after the dodge');
+    if (e.type === 'hurt') { this.free = 0; const how = !this.lean || this.leanAt < this.at ? '' : e.atk.beats.includes(this.lean) ? 'early' : 'way'; return this.tell('miss', how === 'early' ? 'Too early! Go when the arrow shrinks' : how === 'way' ? 'Wrong way! Follow the arrow' : 'GOTCHA! means: stop and dodge'); }
+    return '';
+  }
+}
+export class Breathe extends Lesson {
+  constructor(touch, tilt) { super(); Object.assign(this, { id: 'breathe', name: SKILLS.breathe.name, use: SKILLS.breathe.use, breath: true }); this.speak(touch, tilt); }
+  speak() {
+    this.steps = [
+      { say: 'PUNCH LIKE CRAZY', sub: 'See the green bar? That is your breath', want: 'tired' },
+      { say: 'NOW STOP!', sub: 'Do nothing until the bar is full', want: 'rest' },
+      { say: 'STAY IN THE GREEN', sub: 'Hit, hit, short rest. 14 punches', want: 'last', n: 14 },
+    ];
+  }
+  get count() { return this.step?.n ? `${this.got} of ${this.step.n}` : ''; }
+  hold(sim, dt) {
+    this.keep(sim); const s = this.step, f = sim.foe; if (!s || f.state === 'enter') { sim.p.breath = 1; return; } this.pause = Math.max(0, this.pause - dt); if (f.state === 'idle') f.guard = 'low'; if (f.state === 'stun') f.len = Math.min(f.len, .8); sim.p.flow = null; // one lesson at a time: no rows here
+    if (s.want === 'rest' && sim.p.breath > .97) sim.emit('rested');
+  }
+  on(e) {
+    const s = this.step; if (!s || !this.sim) return '';
+    if (s.want === 'tired') return e.type === 'winded' ? this.next() : '';
+    if (s.want === 'rest') return e.type === 'rested' ? this.next() : e.type === 'punch' && !this.pause ? this.tell('miss', 'Not yet! Breathe until the bar is full') : '';
+    if (e.type === 'winded') { this.got = 0; return this.tell('miss', 'Tired! Let the bar fill, then start again'); }
+    if (e.type !== 'hit' || this.sim.p.winded) return ''; if (++this.got >= s.n) return this.next(); return this.got % 5 ? 'hit' : this.tell('good', 'Good! Leave a little gap now and then');
+  }
+}
+
 // ---------------------------------------------------------------- one combo of one boxer, over and over
 export const NEED = 3; // clean reads in a row that make a combo yours
 const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'], SIDE = 'go left or right';

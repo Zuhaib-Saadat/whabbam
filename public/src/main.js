@@ -22,6 +22,7 @@ import * as ground from './ground.js';
 import * as air from './air.js';
 import * as calls from './calls.js';
 import * as bubbles from './bubbles.js';
+import * as breath from './breath.js';
 import * as gym from './gym.js';
 import { NAME, logo } from './brand.js';
 
@@ -78,7 +79,7 @@ const g = {
   get me() { return me; }, get him() { return him; }, get sim() { return sim; }, get lesson() { return lesson; }, get state() { return state; }, fx, hud, club, store, set, touch, V: new THREE.Vector3(), at, buzz, sfx: (n, v) => audio.sfx(n, v), bubble: bubbles.bubble,
   stop(secs) { freeze = Math.max(freeze, secs); }, slow(secs, to = .3) { slow = secs; slowTo = to; }, joy(v) { joy = Math.max(joy, v); },
   show: (...a) => show(...a), on: (...a) => on(...a), $, face: n => face(n), title: () => title(), modes: () => modes(), fight: o => fight(o), byTouch: () => byTouch(), leave() { state = 'title'; title(); },
-}, PARTS = [ground, air, calls, bubbles, gym];
+}, PARTS = [ground, air, calls, breath, bubbles, gym];
 function react(e) {
   if (state === 'play' && !lesson) count(tally, e, sim.foe.d);
   for (const part of PARTS) part.show(e, g);
@@ -231,7 +232,7 @@ function tick(real) {
   if (flying) { const q = flying; q.t += dt; const u = Math.min(1, q.t / .8), e = u * u * (3 - 2 * u); me.world(me.head, V); q.mesh.position.set(-2.4 * (1 - e) + V.x * e, .9 + Math.sin(u * Math.PI) * 1.3 + (V.y + .25 - .9) * e, 2.2 * (1 - e) + (V.z + .1) * e); q.mesh.rotation.set(0, q.t * 7, (1 - u) * 1.5); q.mesh.scale.setScalar(.9 + Math.sin(u * Math.PI) * .7); if (u >= 1) { q.mesh.visible = false; flying = null; } }
   if (sim.foe.state === 'nap' && dt && (zz -= dt) <= 0) { zz = .5; him.world(him.head, V); const [x, y] = at(V); hud.pop(x + 50 + Math.random() * 20, y - 30, 'Z', '#cfe0ff', 24 + Math.random() * 16); }
   if (sim.has('fire') && dt && Math.random() < .5) { me.world(me.gloves[Math.random() < .5 ? 'left' : 'right'], V); fx.spray(V, 1, ['#ff7a3d', '#ffd23f'], .6, 1.6); }
-  joy += (.15 + sim.heat * .1 - joy) * Math.min(1, real * .8); arena.step(T, real, joy); fx.step(dt || 0); if (state === 'play') hud.step(sim, real, tilt, true);
+  joy += (.15 + sim.heat * .1 - joy) * Math.min(1, real * .8); arena.step(T, real, joy); fx.step(dt || 0); if (state === 'play') { hud.step(sim, real, tilt, true); breath.step(g, dt); }
   // camera: drifts with the lean, jumps on hits
   camX += (me.head.now[0] * .3 - camX) * Math.min(1, real * 7); const s = fx.shake * fx.shake * (set.calm ? .015 : .09), menu = state === 'title' || state === 'wait'; menuA += ((menu ? 1 : 0) - menuA) * Math.min(1, real * 3.5);
   const rise = air.camera(g, real); // the view follows a boxer who is sent up

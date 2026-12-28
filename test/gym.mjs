@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { Sim, STEP, HP, rng } from '../public/src/sim.js';
 import { FOES } from '../public/src/foes.js';
-import { Move, MOVES, Spar, NEED, Tutorial, tuneOf } from '../public/src/tutorial.js';
+import { Move, MOVES, SKILLS, Spar, NEED, Tutorial, tuneOf } from '../public/src/tutorial.js';
 
 // pupil: { beep(n in this bar), event(e), step() }, called with a hand that can do things later: punch(kind, hand, secs), lean(dir, secs, for how long)
 function play(lesson, opts, brain, secs = 400) {
@@ -57,6 +57,19 @@ wrong('launch', [
   ['no uppercut', /Too slow! Duck and swipe up/, after()], ['the wrong punch', /Not that one: swipe up/, after(h => h.punch('jab', 'left', .2))],
   ['hitting him on the way up', /Too early! Wait until he falls/, after(rise, h => h.punch('jab', 'left', .4))], ['never hitting him', /Too late! Hit him/, after(rise)],
 ]);
+
+// ---- his counters, and breathing
+const skill = (id, brain, touch = true, tilt = true) => { const l = SKILLS[id].make(touch, tilt); for (const s of l.steps) { assert.ok(s.say.length <= 26, s.say); assert.ok(s.sub.length <= 44, s.sub); } return { l, ...play(l, { foe: 'chef', breath: !!l.breath }, brain, 90) }; };
+const every = (h, gap, kind = 'jab') => { let next = 1.8; return () => { if (h.sim.t > next && h.sim.foe.state === 'idle' && !h.lesson.pause) { next = h.sim.t + gap; h.punch(kind, 'left'); } }; };
+const back = (h, how = {}) => ({ step: every(h, .45), event(e) { if (e.type === 'cue') h.lean(e.atk.beats[0], .33 + h.jitter(.05)); if (e.type === 'dodge' && h.lesson.step?.want === 'payback') h.punch(how.kind || 'jab', 'right', how.wait ?? .25); } });
+for (const kind of ['jab', 'body', 'hook', 'upper']) { const { hints, secs, sim } = skill('payback', h => back(h, { kind }), kind !== 'jab', kind === 'hook'); assert.deepEqual(hints.filter(t => !/Hit him right/.test(t)), []); assert.ok(hints.length <= 1 && secs < 60, kind + ' ' + secs + hints); assert.ok(sim.paybacks >= 4); console.log(`  payback with ${kind}: ${secs.toFixed(0)} s`); }
+for (const [name, hint, act] of [['standing still', /GOTCHA! means/, h => ({ step: every(h, .45) })], ['the wrong way', /Wrong way/, h => ({ step: every(h, .45), event(e) { if (e.type === 'cue') h.lean(e.atk.beats[0] === 'duck' ? 'left' : 'duck', .3); } })], ['too early', /Too early/, h => ({ step: every(h, .45), event(e) { if (e.type === 'parry') h.lean('duck', .1, .3); } })], ['too late', /Too slow/, h => back(h, { wait: 1 })]]) {
+  let left = 2; const { hints } = skill('payback', h => { const ok = back(h), bad = act(h); return { step: () => (left ? bad : ok).step?.(), event: e => (left ? bad : ok).event?.(e), told: t => { if (left && hint.test(t)) left--; } }; }); assert.equal(left, 0, name + ': ' + [...new Set(hints)]);
+}
+const pace = h => { let next = 1.8, n = 0; return { step() { const w = h.lesson.step?.want, t = h.sim.t; if (w === 'rest' || t < next || h.lesson.pause || h.sim.foe.state !== 'idle') return; h.punch(['jab', 'hook'][n % 2], n % 2 ? 'left' : 'right'); next = t + (w === 'tired' ? .25 : ++n % 3 ? .35 : 1.5); } }; };
+{ const { hints, secs, l } = skill('breathe', pace); assert.deepEqual(hints, []); assert.ok(secs < 60, secs); assert.equal(l.breath, true); console.log(`  breathe: ${secs.toFixed(0)} s`); }
+{ let told = 0; const { hints } = skill('breathe', h => { const ok = pace(h), mad = every(h, .25); return { step: () => (told < 4 ? mad : ok.step)(), told: () => told++ }; }); assert.match(hints[0], /Not yet/); }
+{ let told = 0; const { hints } = skill('breathe', h => { const ok = pace(h), mad = every(h, .25); return { step: () => (h.lesson.step?.want === 'last' && !told ? mad : ok.step)(), told: () => told++ }; }); assert.match(hints[0], /^Tired!/); }
 
 // ---- sparring
 let longest = 0; for (const foe of Object.keys(FOES)) FOES[foe].combos.forEach((c, k) => {

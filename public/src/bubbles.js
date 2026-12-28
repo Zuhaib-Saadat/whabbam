@@ -1,5 +1,5 @@
 // Comic word bubbles. Which event gets which word is decided in show(); everything else here is drawing.
-// WHABBAM! belongs to the perfect counter launcher (combo 'launch') and to nothing else: that is what makes it worth chasing.
+// WHABBAM! belongs to the launcher (combo 'launch') and to nothing else, whether it was earned with a perfect duck or by paying back one of his counters: that is what makes it worth chasing.
 // It is written in exactly one place, LAUNCH, no list below may contain it, and bubble() refuses it in any other style.
 import { hud, em } from './hud.js';
 const LAUNCH = 'WHABBAM!';
@@ -21,7 +21,7 @@ function jagged(w, h, tx, ty) {
 }
 
 // ---------------------------------------------------------------- the elements: made once, then used again and again
-const NS = 'http://www.w3.org/2000/svg', all = []; let box = null, last = '', quietT = 0, drawn = false, turn = 0, toys = null;
+const NS = 'http://www.w3.org/2000/svg', all = []; let box = null, last = '', quietT = 0, puffT = 0, drawn = false, turn = 0, toys = null;
 function build() {
   box = document.createElement('div'); box.id = 'bubs'; box.innerHTML = `<svg width="0" height="0"><defs><pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(28)"><circle cx="4.5" cy="4.5" r="2.5" fill="#1c0f2e"/></pattern></defs></svg>`; document.getElementById('pops').before(box);
   for (const [style, n] of [['burst', 2], ['cloud', 1], ['shout', 1], ['whabbam', 1]]) for (let i = 0; i < n; i++) {
@@ -75,16 +75,19 @@ export function show(e, g) { toys = g; drawn = false; tell(e, g); if (drawn) qui
 function tell(e, g) {
   switch (e.type) {
     case 'combo': {
-      const pts = '+' + e.pts; if (e.id === 'launch') return bubble(0, 0, LAUNCH, 'whabbam', { pts, tag: e.broke ? 'COMBO BREAKER!' : '', ko: g.sim.foe.state === 'ko' });
+      const pts = '+' + e.pts; if (e.id === 'launch') return bubble(0, 0, LAUNCH, 'whabbam', { pts, tag: e.broke ? 'COMBO BREAKER!' : e.payback ? 'PAYBACK!' : '', ko: g.sim.foe.state === 'ko' });
       const [w, color] = MOVE[e.id], [x, y] = beside(g, g.him.torso, e.id === 'spin' ? e.hand === 'left' : e.hand !== 'left', 6); hud.hush(); /* the row's own points replace those of its last punch */
       bubble(x, y, w, 'burst', { color, pts, big: !!e.stun }); if (e.stun) hud.word(e.name, '', color, .95, 'high'); break; // a row that did not stun him is worth a small word and no title
     }
     case 'juggle': { const [w, color] = RISE[e.n - 1], [x, y] = beside(g, g.him.torso, e.hand === 'left', -20); bubble(x, y, w, 'burst', { color, big: e.last, pts: '+' + e.pts }); break; }
     case 'drop': { const [x, y] = beside(g, g.him.torso, false); bubble(x, y, e.early ? 'TOO SOON!' : 'TOO LATE!', 'cloud'); break; } // so that the next one is better timed
+    case 'parry': { g.him.world(g.him.head, g.V); const [x, y] = g.at(g.V); bubble(x + (e.hand === 'left' ? 1 : -1) * innerWidth * .15, y - 74, 'GOTCHA!', 'shout', { ms: 560 }); break; } // short: his arrow is already on its way
+    case 'miss': { const [x, y] = beside(g, g.him.head, e.hand === 'left', 10); bubble(x, y, 'MISS!', 'cloud', { ms: 520 }); break; }
+    case 'winded': { if (g.sim.t < puffT) break; puffT = g.sim.t + 20; /* the bar says it every time, this only now and then */ g.me.world(g.me.head, g.V); const [x, y] = g.at(g.V); bubble(x + Math.min(innerWidth * .29, 170), y - 6, 'PUFF! PUFF!', 'cloud', { ms: 900 }); break; }
     case 'hit': // the points stand on the side of the glove, so the word goes on the other one
       if (e.special ? e.last : g.sim.t - quietT > REST && !e.armor && (e.counter || e.kind === 'upper' || e.kind === 'hook')) { const [w, color] = e.special ? SPECIAL[e.special] : [pick(CLEAN), paint()], [x, y] = beside(g, g.him.head, e.hand !== 'left'); bubble(x, y, w, 'burst', { color, big: !!e.special }); } break;
     case 'hurt': { g.me.world(g.me.head, g.V); const [x, y] = g.at(g.V), left = e.atk.hand !== 'left'; bubble(x + (left ? -1 : 1) * Math.min(innerWidth * .3, 170), y - 30, e.atk.kind === 'kick' ? 'THUMP!' : pick(OUCH), 'burst', { color: '#b388ff' }); break; }
     case 'ko': all.forEach(q => { if (q.style !== 'whabbam') hide(q); }); break; // the K.O. has its own big star
   }
 }
-export function clear() { all.forEach(hide); quietT = 0; }
+export function clear() { all.forEach(hide); quietT = puffT = 0; }

@@ -2,13 +2,13 @@
 import { SLOTS, item, clean, DEFAULT, COLOURS, SIZES } from './look.js';
 
 // what one fight adds up to; the names double as lifetime totals
-export const newTally = () => ({ hits: 0, upper: 0, hook: 0, body: 0, dodge: 0, perfect: 0, ko: 0, boss: 0, special: 0, catches: 0, combo: 0, launch: 0, juggle: 0, read: 0, streak: 0, fights: 0, rush: 0, score: 0 });
+export const newTally = () => ({ hits: 0, upper: 0, hook: 0, body: 0, dodge: 0, perfect: 0, ko: 0, boss: 0, special: 0, catches: 0, combo: 0, launch: 0, juggle: 0, read: 0, payback: 0, fit: 0, streak: 0, fights: 0, rush: 0, score: 0 });
 export function count(t, e, foe) {
   if (e.type === 'hit') { t.hits++; if (['upper', 'hook', 'body'].includes(e.kind) && !e.special) t[e.kind]++; }
   else if (e.type === 'dodge') { t.dodge++; if (e.perfect) t.perfect++; }
-  else if (e.type === 'ko') { t.ko++; if (foe?.boss) t.boss++; }
+  else if (e.type === 'ko') { t.ko++; if (foe?.boss) t.boss++; if (e.fit) t.fit++; }
   else if (e.type === 'special') t.special++; else if (e.type === 'caught') t.catches++;
-  else if (e.type === 'combo') { t.combo++; if (e.id === 'launch') { t.launch++; t.hits++; t.upper++; } else if (e.id === 'spin') { t.hits++; t.hook++; } } // the other two end with a punch that has been counted already
+  else if (e.type === 'combo') { t.combo++; if (e.payback) t.payback++; if (e.id === 'launch') { t.launch++; t.hits++; t.upper++; } else if (e.id === 'spin') { t.hits++; t.hook++; } } // the other two end with a punch that has been counted already
   else if (e.type === 'juggle') { t.juggle++; t.hits++; if (['upper', 'hook', 'body'].includes(e.kind)) t[e.kind]++; } else if (e.type === 'read') t.read++;
 }
 const MOST = ['streak', 'rush', 'score']; // these keep the best, the others add up
@@ -25,6 +25,7 @@ export const TROPHIES = [
   { id: 'stars', name: 'Star pupil', text: 'Earn 20 ladder stars', key: 'stars', need: 20, slot: 'hat', item: 'halo' },
   { id: 'launch', name: 'Lift-off', text: 'Launch 25 boxers with a WHABBAM!', key: 'launch', need: 25, slot: 'sparks', item: 'pow' },
   { id: 'read', name: 'Mind reader', text: 'Dodge every punch of 15 combos', key: 'read', need: 15, slot: 'back', item: 'bam' },
+  { id: 'payback', name: 'Payback time', text: 'Pay back 25 counters', key: 'payback', need: 25, coins: 400 },
   { id: 'juggle', name: 'Keep it up', text: 'Land 50 hits on boxers in the air', key: 'juggle', need: 50, coins: 300 },
   { id: 'combo', name: 'Combo artist', text: 'Land 100 combos', key: 'combo', need: 100, coins: 400 },
   { id: 'ko', name: 'Heavyweight', text: 'Knock out 100 boxers', key: 'ko', need: 100, slot: 'gloves', item: 'gold' },
@@ -35,6 +36,7 @@ export const GOALS = [
   ['ko', 6, 'Knock out 6 boxers', 80], ['upper', 25, 'Land 25 uppercuts', 60], ['hook', 25, 'Land 25 hooks', 60], ['body', 25, 'Land 25 body blows', 60], ['dodge', 25, 'Dodge 25 punches', 70], ['perfect', 8, 'Make 8 perfect dodges', 80],
   ['special', 5, 'Use 5 special attacks', 70], ['catches', 5, 'Catch 5 gifts from the corner', 70], ['streak', 40, 'Reach a streak of 40', 80], ['fights', 4, 'Finish 4 fights', 60], ['rush', 30000, 'Score 30,000 in a Rush', 80], ['boss', 1, 'Knock out a boss', 90],
   ['launch', 3, 'Launch 3 opponents', 90], ['read', 1, 'Dodge every punch of a combo', 90], ['combo', 8, 'Land 8 combos', 80], ['juggle', 5, 'Land 5 hits in the air', 80],
+  ['payback', 4, 'Pay back 4 of their counters', 90], ['fit', 12, 'Win 12 rounds without running out of breath', 80],
 ], BEFORE = 12; // so many there were when a day did not yet say which goals it had
 const dayOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const goalsFor = (day, n) => { let h = 7; for (const c of day) h = (h * 31 + c.charCodeAt(0)) >>> 0; const left = [...Array(n)].map((_, i) => i), out = []; while (out.length < 3) { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; out.push(left.splice((h >>> 8) % left.length, 1)[0]); } return out; };

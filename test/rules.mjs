@@ -188,6 +188,13 @@ const seek = want => { for (const foe of Object.keys(FOES)) for (const [k, c] of
   const s = big('low'); s.p.breath = .31; s.p.rested = 0; s.step(STEP, { punch: { kind: 'jab', hand: 'left' } }); run(s, 4); assert.equal(got(s, 'winded').length, 1); assert.equal(got(s, 'fresh').length, 1);
   const safe = new Sim(3, { safe: true }); run(safe, 1.4); safe.foe.wait = 99; for (let i = 0; i < 40; i++) { safe.step(STEP, { punch: { kind: 'upper', hand: 'left' } }); run(safe, .3); } assert.equal(safe.p.breath, 1); assert.equal(got(safe, 'miss').length, 0);
 }
+{ // jabbing with one hand on the beat is no row: it gets as tired, as wide and as caught as anything else
+  const s = big('low'); s.p.breath = .2; s.p.rested = -9; for (let i = 0; i < 6; i++) { s.p.breath = .2; s.p.rested = -9; s.step(STEP, { punch: { kind: 'jab', hand: 'left' } }); assert.ok(s.p.punch.pace < 1, 'jab ' + i); assert.equal(s.p.punch.row, false); run(s, .45); }
+  const ok = big('low'); hit(ok, 'jab', 'left'); ok.p.breath = 0; ok.p.rested = -9; ok.step(STEP, { punch: { kind: 'jab', hand: 'right' } }); assert.equal(ok.p.punch.row, true); assert.equal(ok.p.punch.pace, 1);
+}
+{ // a round won without running empty says so, and the next one starts afresh
+  for (const spent of [false, true]) { const s = big('low'); if (spent) { s.p.breath = .1; s.p.rested = 0; run(s, .1); } s.rand = () => .99; s.foe.hp = .1; hit(s, 'upper'); assert.equal(got(s, 'ko')[0].fit, !spent); run(s, 6); assert.equal(s.puffed, false); }
+}
 // ---------------------------------------------------------------- his counters
 for (const foe of Object.keys(FOES)) { // each boxer has one; the caught punch does nothing, dodging leads to a WHABBAM! with any punch
   const c = FOES[foe].counter; assert.ok(c && ['straight', 'hook', 'upper', 'overhead', 'kick'].includes(c.kind), foe);
