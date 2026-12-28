@@ -83,7 +83,7 @@ function tell(e, g) {
     }
     case 'juggle': { const [w, color] = RISE[e.n - 1], [x, y] = beside(g, g.him.torso, e.hand === 'left', -20); bubble(x, y, w, 'burst', { color, big: e.last, pts: '+' + e.pts }); break; }
     case 'drop': { const [x, y] = beside(g, g.him.torso, false); bubble(x, y, e.early ? 'TOO SOON!' : 'TOO LATE!', 'cloud'); break; } // so that the next one is better timed
-    case 'parry': { all.forEach(q => { if (q.style === 'cloud') hide(q); }); g.him.world(g.him.head, g.V); const [x, y] = g.at(g.V), a = g.sim.foe.atk; bubble(x + (a.hand === 'left' ? 1 : -1) * innerWidth * .17, y - 74, 'GOTCHA!', 'shout', { ms: 620, top: true }); break; } // short, always high up, because his arrow is already on its way, and never on the side of the glove that comes back
+    case 'evade': { all.forEach(q => { if (q.style === 'cloud') hide(q); }); g.him.world(g.him.head, g.V); const [x, y] = g.at(g.V), a = g.sim.foe.atk; bubble(x + (a.hand === 'left' ? 1 : -1) * innerWidth * .17, y - 74, 'GOTCHA!', 'shout', { ms: 620, top: true }); break; } // short, always high up, because his arrow is already on its way, and never on the side of the glove that comes back
     case 'miss': { const [x, y] = beside(g, g.him.head, e.hand !== 'left', 26); bubble(x, y, 'MISS!', 'cloud', { ms: 520 }); break; }
     case 'winded': { if (g.sim.t < puffT) break; puffT = g.sim.t + 20; /* the bar says it every time, this only now and then */ g.me.world(g.me.head, g.V); const [x, y] = g.at(g.V); bubble(x + Math.min(innerWidth * .29, 170), y - 44, 'PUFF! PUFF!', 'cloud', { ms: 900 }); break; }
     case 'hit': // the points stand on the side of the glove, so the word goes on the other one

@@ -61,7 +61,7 @@ class Lesson {
 // ---------------------------------------------------------------- the timed moves
 const TICK = (BEAT[0] + BEAT[1]) / 2; // seconds between two beeps, so that a slip to either side still counts
 const ENOUGH = 2; // hits in a row in the air are enough to go on; the fourth is for those who want it
-const high = n => { const [from, to] = JUGGLE.zones[n]; return (from + to) / 2 * JUGGLE.flights[n]; }; // the best moment to throw the punch, in seconds of that flight
+const high = air => air ? (air.zone[0] + air.zone[1]) / 2 * air.T : (JUGGLE.from + JUGGLE.to * JUGGLE.flights[0]) / 2; // the best moment to throw the punch, in seconds of that flight; without one, about where it is in the first
 const SOON = .25; // a punch this shortly before the dodge may still turn into the big one, so nobody is told off before that
 export const MOVES = {
   gut: { name: 'Gut Buster', does: 'When he hides his face', use: 'Use it when he hides his face', icons: ['body', 'body', 'jab', 'body'], guard: 'high', steps: (touch, tilt) => [
@@ -95,7 +95,7 @@ export class Move extends Lesson {
   get count() { const n = this.step?.n || 1; return n > 1 ? `${this.got} of ${n}` : ''; }
   lay() { // the marks of this step on their line
     const s = this.step; this.now = null; this.row = this.bye = this.tries = 0; this.last = this.open = this.soon = null; if (this.sim?.foe.state === 'air') this.sim.foe.dropped = true; /* he lands in peace while the new line is read */ if (!s) return;
-    const T = this.seq ? s.marks.map((_, i) => i * TICK) : s.fly || !s.beep ? s.marks.map((_, i) => i) : [0, .5, 1, 1.45, 1.45 + high(0)]; this.marks = s.marks.map((icon, i) => ({ icon, at: T[i], state: '' }));
+    const T = this.seq ? s.marks.map((_, i) => i * TICK) : s.fly || !s.beep ? s.marks.map((_, i) => i) : [0, .5, 1, 1.45, 1.45 + high()]; this.marks = s.marks.map((icon, i) => ({ icon, at: T[i], state: '' }));
   }
   miss(why) { return this.tell('miss', why); }
   well(more) { if (++this.got >= (this.step.n || 1)) return this.next(); return this.tell('good', more || 'Yes! Once more'); }
@@ -120,7 +120,7 @@ export class Move extends Lesson {
   // against a punch: two beeps to count in, the third is the moment. In the air: one beep for each flight.
   count3(sim, dt, s) {
     const f = sim.foe, help = s.beep && !(s.want === 'all' && this.got); if (!s.beep) return;
-    if (f.state === 'air') { if (help && !this.told && !f.dropped && f.t >= high(f.air.n) - this.ahead + (f.air.n ? 0 : .04) /* the first moment is long */) { this.told = 1; this.beep(s.want === 'slam' ? f.air.n : s.want === 'all' ? 4 : this.got); } if (f.t < .1) this.told = 0; this.now = s.want === 'all' && !f.dropped ? 1.45 + f.t : null; return; }
+    if (f.state === 'air') { if (help && !this.told && !f.dropped && f.t >= high(f.air) - this.ahead + (f.air.n ? 0 : .04) /* the first moment is long */) { this.told = 1; this.beep(s.want === 'slam' ? f.air.n : s.want === 'all' ? 4 : this.got); } if (f.t < .1) this.told = 0; this.now = s.want === 'all' && !f.dropped ? 1.45 + f.t : null; return; }
     if (f.state !== 'wind' && f.state !== 'strike') { if (this.now !== null && (this.now += dt) > 1.7) this.now = null; return; }
     this.countIn(f, help);
   }
@@ -222,7 +222,7 @@ export class Payback extends Skill {
     const s = this.step; if (!s || !this.sim) return ''; const pay = s.want === 'payback', a = e.atk;
     if (e.type === 'punch') { this.still = 0; if (this.sim.foe.atk?.counter) this.busy++; }
     if ((e.type === 'hit' || e.type === 'block') && this.free) this.free--;
-    if (e.type === 'parry') { this.lit(1); this.at = this.sim.t; this.busy = 0; }
+    if (e.type === 'evade') { this.lit(1); this.at = this.sim.t; this.busy = 0; }
     if (e.type === 'dodge') { this.lit(2); if (!pay) return this.well(); this.open = true; }
     if (e.type === 'combo' && e.payback) { this.open = false; this.lit(3); return pay ? this.well('WHABBAM! Once more') : ''; }
     if (e.type === 'late') return this.tell('miss', 'Too slow! Hit him right after the dodge');
@@ -291,7 +291,7 @@ export class Stars extends Skill {
   again() { this.got = this.taps = 0; this.lit(0); this.sim.stars(); }
   on(e) {
     const s = this.step, a = e.atk; if (!s || !this.sim) return ''; if (e.type === 'punch') { this.still = 0; this.busy++; }
-    if (s.want === 'stars') { if (e.type === 'parry') { this.lit(1); this.sure(this.sim.foe.atk); } return e.type === 'woozy' ? this.next() : ''; }
+    if (s.want === 'stars') { if (e.type === 'evade') { this.lit(1); this.sure(this.sim.foe.atk); } return e.type === 'woozy' ? this.next() : ''; }
     if (s.want === 'hit') { if (e.type !== 'hit') return ''; this.lit(++this.got); return this.got >= s.n ? this.next() : 'hit'; }
     if (e.type === 'dodge') { this.sim.p.opening = null; this.lit(++this.got); return this.tell('good', 'Good! Stay calm, keep dodging'); }
     if (e.type === 'steady') { if (this.taps < 3) return this.next(); this.again(); return this.tell('miss', 'Too many punches! Only dodge this time'); }

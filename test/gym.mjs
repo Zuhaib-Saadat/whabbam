@@ -122,7 +122,7 @@ const hammer = (h, more = {}, kinds = ['jab']) => { let next = 1.8, n = 0; retur
 for (const [id, name, hint, act] of [
   ['payback', 'standing still', /^GOTCHA! /, h => ({ ...pupil(h, { dodge: false }) })],
   ['payback', 'the wrong way', /^Wrong way! The arrow said (duck|left|right)$/, h => ({ ...pupil(h), event(e) { if (e.type === 'cue') h.lean(e.atk.beats[0] === 'duck' ? 'left' : 'duck', .3); } })],
-  ['payback', 'dodging before the arrow', /^Too early! Wait for the arrow/, h => ({ ...pupil(h), event(e) { if (e.type === 'parry') h.lean(h.sim.foe.atk.beats[0], .05, .3); } })],
+  ['payback', 'dodging before the arrow', /^Too early! Wait for the arrow/, h => ({ ...pupil(h), event(e) { if (e.type === 'evade') h.lean(h.sim.foe.atk.beats[0], .05, .3); } })],
   ['payback', 'leaning all the time', /^Too early! Wait for the arrow/, h => ({ ...pupil(h), event(e) { if (e.type === 'punch' && !h.busy) h.lean('duck', 0, 1.7); } })],
   ['payback', 'dodging too late', /^Too late! Go as soon/, h => ({ ...pupil(h), event(e) { if (e.type === 'cue') h.lean(e.atk.beats[0], e.atk.lead + .15); } })],
   ['payback', 'hitting back too late', /^Too slow! Hit him/, h => { const ok = pupil(h, { answer: false }); return { ...ok, event(e) { ok.event(e); if (e.type === 'dodge') h.punch('jab', 'left', .8); } }; }],

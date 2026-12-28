@@ -12,7 +12,7 @@ export function play(s, { react = .38, moves = 0, sloppy = 0, wrong = 0, gap = .
     s.step(STEP, inp); each(s); if (!['enter', 'ko'].includes(s.foe.state)) { n.fight += STEP; if (s.helpless) { n.helpless += STEP; n.stuck += STEP; n.longest = Math.max(n.longest, n.stuck); } else n.stuck = 0; } else n.stuck = 0;
     for (const e of s.events) { if (e.type in n) n[e.type]++; if (e.broke) n.broke++; if (e.type === 'cue' && r() >= wrong) lean = { at: s.t + react + off(), dir: e.atk.beats.includes(prefer) ? prefer : e.atk.beats[0] }; if (e.type === 'hurt') todo = [];
       if (moves && e.type === 'dodge' && s.p.opening) todo = [{ at: s.t + .2 + off(), p: s.p.opening.id === 'spin' ? { kind: 'hook', hand: e.dir === 'left' ? 'right' : 'left' } : { kind: 'upper', hand: 'right' } }];
-      if (moves && (e.id === 'launch' || e.type === 'juggle' && !e.last) && s.foe.state === 'air') todo = [{ at: s.t + s.foe.air.T * (JUGGLE.zones[s.foe.air.n][0] + JUGGLE.zones[s.foe.air.n][1]) / 2 + off(), p: { kind: 'jab', hand: 'left' } }]; } s.events = []; }
+      if (moves && (e.id === 'launch' || e.type === 'juggle' && !e.last) && s.foe.state === 'air') todo = [{ at: s.t + s.foe.air.T * (s.foe.air.zone[0] + s.foe.air.zone[1]) / 2 + off(), p: { kind: 'jab', hand: 'left' } }]; } s.events = []; }
   return n;
 }
 export const WHO = {

@@ -101,7 +101,7 @@ function star(at, size) { const m = kit.star; kit.clap = 0; kit.size = size; m.p
 function tick(sim, dt) {
   const { rays, star } = kit, calm = G.set.calm, o = sim.p.opening, him = G.him; kit.idle = 0; if (kit.warm) { kit.warm--; for (const m of [rays, star]) { m.visible = true; m.scale.setScalar(1e-4); } return; } // drawn once out of sight, so that the first catch does not stutter
   kit.clap += dt; star.visible = kit.clap < .26; if (star.visible) { const u = kit.clap / .26; star.scale.setScalar(kit.size * (.5 + .55 * Math.sqrt(u))); star.material.opacity = (1 - u * u) * (calm ? .7 : 1); }
-  const live = !!o?.any; kit.pay += dt; const paid = kit.pay < .55; if (live) kit.open += dt; else { if (kit.open && !paid && sim.foe.state === 'recover') G.sfx('parry', 'shut'); if (!paid) kit.open = 0; }
+  const live = !!o?.any; kit.pay += dt; const paid = kit.pay < .55; if (live) kit.open += dt; else { if (kit.open && !paid && sim.foe.state === 'recover') G.sfx('evade', 'shut'); if (!paid) kit.open = 0; }
   const f = sim.foe, last = !live && !paid && f.state === 'air' && !f.dropped && !sim.timeUp && f.air.n === JUGGLE.flights.length - 1; // the last flight of a juggle has them too, in red
   rays.visible = live || paid || last; if (last) { const u = f.t / f.air.T; rays.position.set(him.root.position.x, 2.1, him.root.position.z - 1.4); rays.quaternion.copy(G.fx.camera.quaternion); rays.rotateZ(calm ? .1 : u * 2.6); rays.scale.setScalar(.9 + u * .5); rays.material.color.set('#ff5a4b'); rays.material.opacity = clamp(u * 3) * (calm ? .3 : .6); } else if (rays.visible) {
     const u = paid ? 1 + .5 * ease(clamp(kit.pay / .12)) : ease(clamp(kit.open / .1)) * (1 + .12 * (1 - o.t / COUNTER.within)); G.him.world(him.torso, G.V); rays.position.set(him.root.position.x + him.torso.now[0] * .5, 1.45, him.root.position.z - 1.1); rays.quaternion.copy(G.fx.camera.quaternion); rays.rotateZ(calm ? .1 : (kit.open + kit.pay % 9 * (paid ? 1.6 : 0)) * 1.1);
@@ -113,10 +113,10 @@ export function show(e, g) {
   G = g; if (!kit) build(g.me.root.parent); g.hud.spot = tick; const { him, fx, V } = g;
   switch (e.type) {
     case 'enter': free(); break;
-    case 'parry': { const a = g.sim.foe.atk; if (a.fake) a.counter = true; /* the rules never look at that on a feint: it only tells the figure whose turn it is */ keep(e, a); g.sfx('parry', { foe: e.foe }); g.buzz([12, 30, 44]); break; }
-    case 'wind': if (e.atk.counter && !e.atk.fake) g.sfx('parry', { rise: e.atk.T + (H && !H.shut ? .13 : 0), way: e.atk.beats.length > 2 ? 'any' : e.atk.beats.length > 1 ? 'side' : e.atk.beats[0] }); break; // a crank that runs faster and faster until it is time to dodge
-    case 'dodge': if (e.counter) { if (!e.perfect) g.slow(.3, .4); g.sfx('parry', 'open'); him.torso.kick([0, .5, 1.4], [0, 0, 0], [2, -2, 2]); him.head.kick([0, -.6, 2.2], [9, 0, 0]); g.joy(.7); } break;
+    case 'evade': { const a = g.sim.foe.atk; if (a.fake) a.counter = true; /* the rules never look at that on a feint: it only tells the figure whose turn it is */ keep(e, a); g.sfx('evade', { foe: e.foe }); g.buzz([12, 30, 44]); break; }
+    case 'wind': if (e.atk.counter && !e.atk.fake) g.sfx('evade', { rise: e.atk.T + (H && !H.shut ? .13 : 0), way: e.atk.beats.length > 2 ? 'any' : e.atk.beats.length > 1 ? 'side' : e.atk.beats[0] }); break; // a crank that runs faster and faster until it is time to dodge
+    case 'dodge': if (e.counter) { if (!e.perfect) g.slow(.3, .4); g.sfx('evade', 'open'); him.torso.kick([0, .5, 1.4], [0, 0, 0], [2, -2, 2]); him.head.kick([0, -.6, 2.2], [9, 0, 0]); g.joy(.7); } break;
     case 'punch': if (e.kind === 'launch' && g.sim.p.punch?.payback) g.slow(0); break; // slow until you swing, and then full speed
-    case 'combo': if (e.payback) { kit.pay = 0; g.sfx('parry', 'back'); him.world(him.torso, V); fx.spray(V, 26, ['#ffd23f', '#ff4bd8', '#fff'], 7, 3); } break;
+    case 'combo': if (e.payback) { kit.pay = 0; g.sfx('evade', 'back'); him.world(him.torso, V); fx.spray(V, 26, ['#ffd23f', '#ff4bd8', '#fff'], 7, 3); } break;
   }
 }
