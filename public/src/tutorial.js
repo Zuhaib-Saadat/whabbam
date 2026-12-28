@@ -173,7 +173,7 @@ export const SKILLS = {
   breathe: { name: 'Breathe', does: 'Tired punches miss', use: 'Rest a little, dodge late', drill: 'your breathing', icons: ['jabL', 'jabR', 'rest'], make: (touch, tilt) => new Breathe(touch, tilt) },
   payback: { name: 'Payback', does: 'When he shouts GOTCHA!', use: 'GOTCHA! Dodge, then hit back', drill: 'beating GOTCHA!', icons: ['fist', 'duck', 'fist'], make: (touch, tilt) => new Payback(touch, tilt) },
   stars: { name: 'Seeing Stars', does: 'When GOTCHA! hits you', use: 'Stars? Do not punch, just dodge', drill: 'seeing stars', icons: ['star', 'nofist', 'side'], make: (touch, tilt) => new Stars(touch, tilt) },
-  pumped: { name: 'Pumped Up', does: 'Beat 3 in a row', use: '3 wins in a row: 2 extra hearts', drill: 'getting pumped', icons: ['three', 'heart', 'heart'], make: (touch, tilt, crew) => new Pumped(touch, tilt, crew) },
+  pumped: { name: 'Pumped Up', does: 'Beat 3 in a row', use: '3 wins in a row: 2 extra hearts', drill: 'getting pumped', icons: ['three', 'extra', 'extra'], make: (touch, tilt, crew) => new Pumped(touch, tilt, crew) },
 };
 class Skill extends Lesson {
   constructor(id, touch, tilt) { super(); Object.assign(this, { id, name: SKILLS[id].name, use: SKILLS[id].use, at: 0 /* when he began his punch */, busy: 0 /* punches thrown at him since */, hitAt: -9 /* when the pupil was last hit without having moved */ }); this.speak(touch, tilt); }
@@ -292,14 +292,14 @@ export class Stars extends Skill {
     if (e.type !== 'hurt') return ''; if (!this.moved) this.hitAt = this.sim.t; const why = this.hitWhy(a) || (this.busy > 1 ? 'K.O.! Stop punching, only dodge' : 'That is a K.O.! Follow the arrow'); this.again(); return this.tell('miss', why);
   }
 }
-const WEAK = 4; // a few jabs and he is gone
+const WEAK = 4, OWN = Array(5).fill('heart'); // a few jabs and he is gone; the pupil's own hearts, which nobody touches here
 export class Pumped extends Skill {
   constructor(touch, tilt, crew) { super('pumped', touch, tilt); this.asks = { pump: true }; this.crew = crew?.length ? crew : ['chef']; this.k = 0; } // crew: whom the pupil has met already
   words() {
     return [
       { say: 'BEAT 3 IN A ROW', sub: 'They are weak. Just punch!', want: 'ko', n: 3, marks: ['ko', 'ko', 'ko'] },
-      { say: 'PUMPED! 2 EXTRA HEARTS', sub: 'He will hit you now. Watch your hearts', want: 'spent', marks: ['heart', 'heart'] },
-      { say: 'THE EXTRA ONE WENT FIRST!', sub: 'Now beat him, and the pump is over', want: 'calm', marks: ['heart', 'ko'] },
+      { say: 'PUMPED! 2 EXTRA HEARTS', sub: 'He will hit you now. Watch your hearts', want: 'spent', marks: [...OWN, 'extra', 'extra'] },
+      { say: 'THE EXTRA ONE WENT FIRST!', sub: 'Now beat him, and the pump is over', want: 'calm', marks: [...OWN, 'extra', 'spent'] },
     ];
   }
   lay() { this.marks = (this.step?.marks || []).map((icon, i) => ({ icon, at: i, state: '' })); this.now = null; }
