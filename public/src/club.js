@@ -2,15 +2,17 @@
 import { SLOTS, item, clean, DEFAULT, COLOURS, SIZES } from './look.js';
 
 // what one fight adds up to; the names double as lifetime totals
-export const newTally = () => ({ hits: 0, upper: 0, hook: 0, body: 0, dodge: 0, perfect: 0, ko: 0, boss: 0, special: 0, catches: 0, streak: 0, fights: 0, rush: 0, score: 0 });
+export const newTally = () => ({ hits: 0, upper: 0, hook: 0, body: 0, dodge: 0, perfect: 0, ko: 0, boss: 0, special: 0, catches: 0, combo: 0, launch: 0, juggle: 0, read: 0, streak: 0, fights: 0, rush: 0, score: 0 });
 export function count(t, e, foe) {
-  if (e.type === 'hit') { t.hits++; if (e.kind in t && !e.special) t[e.kind]++; }
+  if (e.type === 'hit') { t.hits++; if (['upper', 'hook', 'body'].includes(e.kind) && !e.special) t[e.kind]++; }
   else if (e.type === 'dodge') { t.dodge++; if (e.perfect) t.perfect++; }
   else if (e.type === 'ko') { t.ko++; if (foe?.boss) t.boss++; }
   else if (e.type === 'special') t.special++; else if (e.type === 'caught') t.catches++;
+  else if (e.type === 'combo') { t.combo++; if (e.id === 'launch') { t.launch++; t.hits++; t.upper++; } else if (e.id === 'spin') { t.hits++; t.hook++; } } // the other two end with a punch that has been counted already
+  else if (e.type === 'juggle') { t.juggle++; t.hits++; if (['upper', 'hook', 'body'].includes(e.kind)) t[e.kind]++; } else if (e.type === 'read') t.read++;
 }
 const MOST = ['streak', 'rush', 'score']; // these keep the best, the others add up
-export const coinsFor = t => t.ko * 10 + t.boss * 25 + t.dodge + t.perfect * 2 + Math.floor(t.streak / 5) + (t.hits > 9 ? 5 : 0);
+export const coinsFor = t => t.ko * 10 + t.boss * 25 + t.dodge + t.perfect * 2 + t.launch * 3 + t.read * 4 + Math.floor(t.streak / 5) + (t.hits > 9 ? 5 : 0);
 
 export const TROPHIES = [
   { id: 'first', name: 'First steps', text: 'Knock out 10 boxers', key: 'ko', need: 10, coins: 100 },
@@ -21,15 +23,21 @@ export const TROPHIES = [
   { id: 'rush', name: 'Beat the clock', text: 'Score 150,000 in a Rush', key: 'rush', need: 150000, slot: 'sparks', item: 'bolts' },
   { id: 'boss', name: 'Giant slayer', text: 'Knock out 5 bosses', key: 'boss', need: 5, coins: 400 },
   { id: 'stars', name: 'Star pupil', text: 'Earn 20 ladder stars', key: 'stars', need: 20, slot: 'hat', item: 'halo' },
+  { id: 'launch', name: 'Lift-off', text: 'Launch 25 boxers with a WHABBAM!', key: 'launch', need: 25, slot: 'sparks', item: 'pow' },
+  { id: 'read', name: 'Mind reader', text: 'Dodge every punch of 50 combos', key: 'read', need: 50, slot: 'back', item: 'bam' },
+  { id: 'juggle', name: 'Keep it up', text: 'Land 60 hits on boxers in the air', key: 'juggle', need: 60, coins: 300 },
+  { id: 'combo', name: 'Combo artist', text: 'Land 100 combos', key: 'combo', need: 100, coins: 400 },
   { id: 'ko', name: 'Heavyweight', text: 'Knock out 100 boxers', key: 'ko', need: 100, slot: 'gloves', item: 'gold' },
   { id: 'dressed', name: 'Best dressed', text: 'Own 40 items', key: 'owned', need: 40, coins: 500 },
 ];
-const GOALS = [
+// a day remembers which goals it was given by their place in this list: only ever add at the end
+export const GOALS = [
   ['ko', 6, 'Knock out 6 boxers', 80], ['upper', 25, 'Land 25 uppercuts', 60], ['hook', 25, 'Land 25 hooks', 60], ['body', 25, 'Land 25 body blows', 60], ['dodge', 25, 'Dodge 25 punches', 70], ['perfect', 8, 'Make 8 perfect dodges', 80],
   ['special', 5, 'Use 5 special attacks', 70], ['catches', 5, 'Catch 5 gifts from the corner', 70], ['streak', 40, 'Reach a streak of 40', 80], ['fights', 4, 'Finish 4 fights', 60], ['rush', 30000, 'Score 30,000 in a Rush', 80], ['boss', 1, 'Knock out a boss', 90],
-];
+  ['launch', 3, 'Launch 3 opponents', 90], ['read', 4, 'Dodge 4 whole combos', 90], ['combo', 8, 'Land 8 combos', 80], ['juggle', 8, 'Land 8 hits in the air', 80],
+], BEFORE = 12; // so many there were when a day did not yet say which goals it had
 const dayOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const goalsFor = day => { let h = 7; for (const c of day) h = (h * 31 + c.charCodeAt(0)) >>> 0; const left = GOALS.map((_, i) => i), out = []; while (out.length < 3) { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; out.push(left.splice((h >>> 8) % left.length, 1)[0]); } return out; };
+const goalsFor = (day, n) => { let h = 7; for (const c of day) h = (h * 31 + c.charCodeAt(0)) >>> 0; const left = [...Array(n)].map((_, i) => i), out = []; while (out.length < 3) { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; out.push(left.splice((h >>> 8) % left.length, 1)[0]); } return out; };
 export const GIFT = 150; // to start with, so that the first visit to the shop is not empty-handed
 
 export class Club {
@@ -38,9 +46,10 @@ export class Club {
     this.store = store; this.wins = wins; this.now = now; const s = store.get('club', {}) || {}, n = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
     this.coins = s.coins === undefined ? GIFT : n(s.coins); this.owned = new Set(Array.isArray(s.owned) ? s.owned.filter(k => typeof k === 'string') : []); this.fresh = new Set(Array.isArray(s.fresh) ? s.fresh : []);
     this.stats = newTally(); for (const k in this.stats) this.stats[k] = n(s.stats?.[k]); this.paid = new Set(Array.isArray(s.paid) ? s.paid : []);
-    this.day = typeof s.day?.date === 'string' ? { date: s.day.date, did: { ...newTally(), ...s.day.did }, paid: Array.isArray(s.day.paid) ? s.day.paid : [] } : null;
+    this.day = typeof s.day?.date === 'string' ? { date: s.day.date, did: { ...newTally(), ...s.day.did }, paid: Array.isArray(s.day.paid) ? s.day.paid : [], goals: this.fits(s.day.goals) ? s.day.goals : goalsFor(s.day.date, BEFORE) } : null;
     this.known = new Set(Array.isArray(s.known) ? s.known : []); this.look = clean(s.look); for (const k in SLOTS) if (!this.has(k, this.look[k])) this.look[k] = DEFAULT[k];
   }
+  fits(g) { return Array.isArray(g) && g.length === 3 && new Set(g).size === 3 && g.every(i => Number.isInteger(i) && GOALS[i]); }
   save() { this.store.set('club', { coins: this.coins, owned: [...this.owned], fresh: [...this.fresh], stats: this.stats, paid: [...this.paid], day: this.day, known: [...this.known], look: this.look }); }
   total(key) { return key === 'stars' ? Object.values(this.wins()).reduce((a, w) => a + (w.stars || 0), 0) : key === 'owned' ? this.count : this.stats[key]; }
   has(slot, id) { const i = item(slot, id); if (!i) return false; if (i.cost) return this.owned.has(slot + ':' + id); if (i.foe) return !!this.wins()[i.foe]; if (i.trophy) return this.paid.has(i.trophy); return true; }
@@ -51,7 +60,7 @@ export class Club {
     this.look = clean({ ...this.look, ...change }); for (const [k, v] of Object.entries(change)) this.fresh.delete(k + ':' + v); this.save(); return true;
   }
   random(rand = Math.random) { const pick = a => a[Math.floor(rand() * a.length)], o = {}; for (const s in SLOTS) o[s] = pick(SLOTS[s].items.filter(i => this.has(s, i.id))).id; for (const c in COLOURS) o[c] = pick(COLOURS[c]); for (const z in SIZES) o[z] = rand(); return o; }
-  today() { const date = dayOf(this.now()); if (this.day?.date !== date) this.day = { date, did: newTally(), paid: [] }; return goalsFor(date).map(i => { const [key, need, text, coins] = GOALS[i]; return { i, text, need, coins, at: Math.min(need, this.day.did[key]), done: this.day.paid.includes(i) }; }); }
+  today() { const date = dayOf(this.now()); if (this.day?.date !== date) this.day = { date, did: newTally(), paid: [], goals: goalsFor(date, GOALS.length) }; return this.day.goals.map(i => { const [key, need, text, coins] = GOALS[i]; return { i, text, need, coins, at: Math.min(need, this.day.did[key]), done: this.day.paid.includes(i) }; }); }
   trophies() { // pays out every trophy that has been reached; returns the new ones
     const got = []; for (const t of TROPHIES) if (!this.paid.has(t.id) && this.total(t.key) >= t.need) { this.paid.add(t.id); this.coins += t.coins || 0; if (t.item) this.fresh.add(t.slot + ':' + t.item); got.push(t); } return got;
   }

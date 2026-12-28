@@ -1,22 +1,30 @@
 // What the opponents look like (the player is in wardrobe.js). Every piece is built facing +z (towards the player) and centred on its own joint.
 import { paint, ball, tube, ring, box, cone, toy, toon, starShape } from './toy.js';
 import * as THREE from 'three';
+import { clamp } from './motion.js';
 const INK = '#1c0f2e';
 export const glove = (col, cuff, r) => side => toy([paint(ball(r), col, [0, 0, 0], [1, .95, 1.12]), paint(ball(r * .42, 14, 10), col, [side * -r * .72, r * .22, r * .3], [1, .9, 1.35]), paint(tube(r * .7, r * .78, r * .55), cuff, [0, -r * .1, -r * 1.05], 1, [Math.PI / 2, 0, 0]), paint(ring(r * .76, r * .1), '#fff4dc', [0, -r * .1, -r * 1.3])], { mat: toon({ emissive: '#000' }) });
 export const shoe = (col, r) => () => toy([paint(ball(r), col, [0, 0, r * .3], [.85, .62, 1.3]), paint(tube(r * .62, r * .7, r * .8), col, [0, r * .5, -r * .2]), paint(ring(r * .6, r * .1), '#fff4dc', [0, r * .85, -r * .2], 1, [Math.PI / 2, 0, 0])]);
-// faces: one mesh for each mood; x, y, z place the eyes on the head
+// faces: one mesh for each mood; x, y, z place the eyes on the head. lip: how far below and in front of the eyes the mouth is, for a snout. buck: big front teeth
 export function faces(o) {
-  const { x = .15, y = .06, z = .37, r = .095, brow = '#4a2a1a', low = 0 } = o, both = f => [f(-1), f(1)].flat();
+  const { x = .15, y = .06, z = .37, r = .095, brow = '#4a2a1a', low = 0, lip = [-.24, 0], buck } = o, both = f => [f(-1), f(1)].flat();
   const eyes = (look = 0, big = 1) => both(s => [paint(ball(r * big, 16, 12), '#fff', [s * x, y, z], [1, 1.2, .5]), paint(ball(r * .52, 12, 8), INK, [s * x * .86, y + look, z + r * .42], [1, 1.2, .5])]);
   const brows = (tilt, up) => brow === 'none' ? [] : both(s => [paint(box(.2, .055, .06), brow, [s * x, y + up - low, z + .05], 1, [0, 0, s * tilt])]);
   const cross = both(s => [paint(box(.17, .04, .04), INK, [s * x, y, z + .06], 1, [0, 0, .78]), paint(box(.17, .04, .04), INK, [s * x, y, z + .06], 1, [0, 0, -.78])]);
-  const mouth = (w, h, dy = -.24) => [paint(ball(1, 14, 10), '#5b1526', [0, y + dy, z - .02], [w, h, .06])];
-  const teeth = dy => [paint(box(.15, .04, .03), '#fff', [0, y + dy, z + .035])];
+  const mouth = (w, h) => [paint(ball(1, 14, 10), '#5b1526', [0, y + lip[0], z - .02 + lip[1]], [w, h, .06])];
+  const teeth = dy => buck ? pair(s => [paint(box(.062, .09, .03), '#fff', [s * .034, y + lip[0] + dy + .21, z + .045 + lip[1]])]) : [paint(box(.15, .04, .03), '#fff', [0, y + lip[0] + dy + .24, z + .035 + lip[1]])];
   const m = l => toy(l, { ink: 0 });
   const shut = both(s => [paint(ring(r * .75, .022, Math.PI, 12), INK, [s * x, y + .01, z + .05], 1, [0, 0, Math.PI])]);
   return { nap: m([...shut, ...brows(-.1, .15), ...mouth(.06, .07)]), calm: m([...eyes(), ...brows(.12, .17), ...mouth(.09, .03)]), angry: m([...eyes(-.01), ...brows(.5, .13), ...mouth(.13, .05), ...teeth(-.225)]), ouch: m([...cross, ...brows(-.35, .19), ...mouth(.12, .1)]), shock: m([...eyes(0, 1.25), ...brows(-.3, .24), ...mouth(.07, .1)]), dizzy: m([...both(s => [paint(ball(r * 1.15, 16, 12), '#fff', [s * x, y, z], [1, 1.15, .5]), paint(ring(r * .55, .016, 5, 14), INK, [s * x, y, z + r * .55]), paint(ball(.022, 8, 6), INK, [s * x, y, z + r * .6])]), ...brows(-.2, .2), ...mouth(.13, .05)]) , glee: m([...both(s => [paint(ring(r * .7, .024, Math.PI, 12), INK, [s * x, y - .02, z + .05])]), ...brows(-.15, .17), ...mouth(.16, .09), ...teeth(-.19)]) };
 }
 export const dots = (list, r, col) => list.map(p => paint(ball(r, 10, 8), col, p)), pair = f => [...f(-1), ...f(1)];
+// a round shape along a line of points that gets thinner: r(0 to 1) is how thick
+export const taper = (pts, r, n = 18, m = 12) => { const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), g = new THREE.TubeGeometry(c, n, 1, m), a = g.attributes.position, v = new THREE.Vector3(); for (let i = 0; i <= n; i++) { const p = c.getPointAt(i / n); for (let j = 0; j <= m; j++) { const k = i * (m + 1) + j; v.fromBufferAttribute(a, k).sub(p).multiplyScalar(r(i / n)).add(p); a.setXYZ(k, v.x, v.y, v.z); } } return g; };
+const leaf = r => { const g = ball(r, 18, 16), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const y = a.getY(i) / r, k = 1 - Math.max(0, y) * .42; a.setX(i, a.getX(i) * k); a.setZ(i, a.getZ(i) * k); } return g; }; // a ball with a pointed top
+export const ROO = { fur: '#d2743a', pale: '#ffe6c2', dark: '#7d3f1e', pink: '#ff9f9a', nose: '#3a2036' };
+// a baby kangaroo's head without the eyes; ear: how far the ears stick out to the sides
+export const joeyHead = (ear = .42) => [paint(ball(.15, 18, 14), ROO.fur, [0, .02, 0], [1, .95, .92]), paint(ball(.09, 14, 10), ROO.pale, [0, -.025, .11], [1.05, .8, .9]), paint(ball(.034, 10, 8), ROO.nose, [0, .012, .19]), ...pair(s => { const at = d => [s * (.06 + Math.sin(ear) * d), .08 + Math.cos(ear) * d, .01]; return [paint(ball(.06, 12, 9), ROO.fur, at(.12), [.95, 1.9, .55], [.15, 0, -s * ear]), paint(ball(.04, 10, 8), ROO.pink, at(.12).map((v, i) => i === 2 ? .036 : v), [.95, 1.9, .55], [.15, 0, -s * ear])]; })];
+export const joeyEyes = (look = 0) => pair(s => [paint(ball(.05, 12, 9), '#fff', [s * .066, .07, .11], [1, 1.2, .6]), paint(ball(.03, 10, 8), INK, [s * .06 + look, .07, .136], [1, 1.2, .6])]);
 export const CASTS = {
   disco() {
     const skin = '#d99a6c', hair = '#ff5fae', suit = '#fff4dc', shirt = '#7a3cff';
@@ -101,7 +109,27 @@ export const CASTS = {
       glove: glove('#ffc21f', '#c21f4a', .32), foot: shoe('#fff4dc', .21), faces: faces({ brow: '#c98a1a', y: .08, z: .36, r: .085 }),
     };
   },
-  roo() { return { ...CASTS.lumber(), hop: true }; }, // stand-in
+  roo() { // his ears, tail and joey hang loose, roo.js moves them
+    const { fur, pale, dark, pink, nose } = ROO, blue = '#3d6bff', gold = '#ffd23f', H = .1; // H: his head sits a little higher than the joint, so that the snout looks over his gloves
+    const put = (o, at, to) => { o.position.set(...at); to.add(o); return o; };
+    const torso = toy([paint(ball(.36), fur, [0, .27, -.02], [1.04, 1, .86]), paint(ball(.52), fur, [0, -.1, -.02], [1.03, .98, .9]), paint(ball(.42), pale, [0, .07, .1], [.72, 1.14, .88]),
+      ...pair(s => [paint(ball(.28, 20, 14), fur, [s * .38, -.34, .08], [.92, 1.08, 1.12])]), paint(ball(.31), '#f4c48c', [0, -.2, .3], [1.06, .84, .78]), paint(ring(.255, .042), pale, [0, -.02, .36], [1.08, .72, 1], [Math.PI / 2 - .38, 0, 0])]);
+    const head = toy([paint(ball(.35), fur, [0, H + .03, -.04], [1, 1, .95]), paint(ball(.2, 20, 14), fur, [0, H - .04, .3], [.92, .84, 1.35]), paint(ball(.2, 20, 14), pale, [0, H - .16, .36], [1.05, .8, 1.15]), ...pair(s => [paint(ball(.125, 16, 12), pale, [s * .095, H - .125, .52], [1, .85, .8]), paint(ball(.09, 12, 9), '#ff9c7a', [s * .275, H - .1, .2], [.9, .75, .6])]),
+      paint(ball(.1, 16, 12), nose, [0, H - .025, .6], [1.3, .85, .8]), paint(ball(.026, 8, 6), '#fff', [-.045, H + .02, .665]), paint(ring(.29, .045), blue, [0, H + .25, -.05], [1.02, 1, 1], [Math.PI / 2 - .22, 0, 0])]);
+    const ear = s => toy([paint(leaf(.17), fur, [0, .32, 0], [1, 2.1, .5]), paint(leaf(.112), pink, [s * -.01, .29, .052], [1, 2.3, .38])]);
+    const tail = toy([paint(taper([[0, 0, 0], [.24, -.12, -.14], [.58, -.14, -.12], [.84, .1, -.05], [.9, .5, 0]], u => .24 - .14 * u), fur), paint(ball(.105, 14, 10), dark, [.9, .5, 0], [1, 1.5, 1])]);
+    const joey = toy(joeyHead(), { ink: .013 });
+    const eyes = (...l) => { const m = toy(l, { ink: 0 }); joey.add(m); return m; }; joey.calm = eyes(...joeyEyes());
+    joey.eek = eyes(...pair(s => [paint(box(.075, .02, .02), INK, [s * .068, .083, .14], 1, [0, 0, s * .5]), paint(box(.075, .02, .02), INK, [s * .068, .055, .14], 1, [0, 0, s * -.5])])); joey.eek.visible = false;
+    joey.mitts = [-1, 1].map(s => put(toy([paint(ball(.075, 12, 10), blue, [0, 0, 0], [1, .95, 1.1]), paint(tube(.05, .055, .05, 12), gold, [0, -.06, -.02], 1, [.4, 0, 0])], { ink: .012 }), [s * .175, -.04, .1], joey));
+    const foot = () => { const f = new THREE.Group(), o = toy([paint(ball(.2, 20, 14), fur, [0, .02, .16], [.86, .62, 1.75]), paint(ball(.185, 20, 12), pale, [0, -.05, .17], [.88, .42, 1.8]), ...[-1, 0, 1].map(i => paint(ball(.075, 14, 10), dark, [i * .105, -.005, .47 - Math.abs(i) * .06], [.9, .85, 1.25])), paint(ball(.09, 14, 8), pink, [0, -.115, .2], [.95, .22, 1.2]), paint(tube(.115, .14, .2), fur, [0, .13, -.03]), paint(ring(.13, .035), '#fff4dc', [0, .17, -.03], 1, [Math.PI / 2, 0, 0])], { mat: toon({ emissive: '#000' }) }); f.add(o); f.inner = o; f.skin = o.skin; f.hot = 0;
+      o.children[0].onBeforeRender = () => { const k = clamp(f.hot), m = f.skin; f.hot = k > .03 ? k * .7 : 0; m.color.setRGB(1, 1 - k * .93, 1 - k * .78); m.emissive.setRGB(k * .55, 0, k * .06); }; return f; }; // red hot while roo.js says so, then they cool down by themselves
+    return {
+      size: { torso: [0, 1.02], head: [0, 1.74], glove: .27, foot: [.34, .12], stance: 1.25, hop: true }, torso, head, foot, glove: glove(blue, gold, .27),
+      loose: { ears: [-1, 1].map(s => { const e = put(ear(s), [s * .2, H + .25, -.08], head); e.rotation.z = -s * .3; return e; }), tail: put(tail, [.08, -.34, -.3], torso), joey: put(joey, [0, .1, .45], torso) },
+      faces: faces({ brow: dark, x: .15, y: H + .09, z: .29, r: .092, low: .03, lip: [-.315, .24], buck: true }),
+    };
+  },
   chef() {
     const skin = '#ffc79e', white = '#fffaf0', red = '#e8453c', stache = '#4a2a1a';
     const curl = s => [paint(ball(.12, 14, 10), stache, [s * .12, -.13, .4], [1.25, .62, .6], [0, 0, s * -.25]), paint(ring(.055, .03, 4.6, 12), stache, [s * .27, -.09, .38], 1, [0, 0, s > 0 ? -2.2 : .75])];
