@@ -153,7 +153,7 @@ export class Fighter {
     } else if (f.state === 'gloat') { o = this.stand(this.t * 1.6, { y: .04, nod: -.2 }); for (const s of [-1, 1]) this.glove(s < 0 ? 'left' : 'right', [s * .62, 1.0 + Math.sin(this.t * 14 + s) * .08, .4]); mood = 'glee'; }
     else { o = this.stand(this.t, { x: Math.sin(this.t * 1.3) * .1 }); guard(); }
     if (f.combo) mood = calls.groove(this, sim) || mood; // his whole body keeps time
-    if (f.flinch > 0) mood = 'ouch'; if (mood === 'calm' && sim.angry) mood = 'angry'; this.mood(mood); this.aimX = o.x; this.finish(dt);
+    if (f.flinch > 0) mood = f.combo ? 'angry' : 'ouch'; if (mood === 'calm' && sim.angry) mood = 'angry'; this.mood(mood); this.aimX = o.x; this.finish(dt);
   }
   // being hit throws the parts about; the springs bring them back
   flinch(kind, hand, big = 1) {

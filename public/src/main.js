@@ -88,7 +88,7 @@ function react(e) {
   for (const part of PARTS) part.show(e, g);
   switch (e.type) {
     case 'flow': case 'juggle': audio.sfx(e.type, e.n); if (e.type === 'juggle') hud.bump(1); break;
-    case 'combo': audio.sfx('combo', e.id); hud.bump(1.2); joy = .8; buzz([20, 20, 40]); break;
+    case 'combo': if (e.armor && !e.stun && e.id !== 'launch') { audio.sfx('block'); buzz(10); break; } /* he shrugs it off */ audio.sfx('combo', e.id); hud.bump(1.2); joy = .8; buzz([20, 20, 40]); break;
     case 'drop': case 'call': case 'read': audio.sfx(e.type, e); break;
     case 'punch': audio.sfx('punch', e.kind); break;
     case 'hit': {
