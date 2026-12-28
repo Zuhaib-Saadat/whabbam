@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1b0b3a">
+<title>Slip Slam</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="fonts/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+// On the published copy (see tools/stamp.mjs): look for a newer version on opening, on coming back to the
+// tab and on returning to the menu, and load it unless a fight is going on.
+const VERSION = '';
+window.checkUpdate = async () => {
+  if (!VERSION) return;
+  try {
+    const r = await fetch('version.txt', { cache: 'no-store' }), v = r.ok && (await r.text()).trim(), tried = JSON.parse(sessionStorage.getItem('slipslam.update') || '[]');
+    if (!v || v === VERSION || window.gameBusy?.() || (tried[0] === v && Date.now() - tried[1] < 60000)) return;
+    sessionStorage.setItem('slipslam.update', JSON.stringify([v, Date.now()]));
+    await fetch(location.href, { cache: 'reload' }); location.reload();
+  } catch { /* offline: play what is here */ }
+};
+checkUpdate(); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+window.addEventListener('error', e => { const b = document.getElementById('err'); if (b) { b.hidden = false; b.textContent = 'Something broke: ' + e.message; } });
+</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud" hidden>
+  <div id="top"><div id="hearts"></div><button id="pause" aria-label="Pause"><i></i><i></i></button></div>
+  <div id="foe"><b id="foeName"></b><div id="foeBar"><i id="foeLag"></i><i id="foeHp"></i></div></div>
+  <div id="scoreBox"><div id="score">0</div><div id="streak"><i></i><i></i><i></i><i></i></div><div id="mult">X1</div></div>
+  <div id="heat"></div>
+  <div class="cue" id="cue-left"><svg viewBox="0 0 100 100"><path d="M8 50 L52 10 V32 H92 V68 H52 V90 Z"/></svg></div>
+  <div class="cue" id="cue-right"><svg viewBox="0 0 100 100"><path d="M92 50 L48 10 V32 H8 V68 H48 V90 Z"/></svg></div>
+  <div class="cue" id="cue-duck"><svg viewBox="0 0 100 100"><path d="M50 92 L10 48 H32 V8 H68 V48 H90 Z"/></svg></div>
+  <div id="cueWord"></div>
+  <div id="level"><i id="zone"></i><b id="bubble"></b></div>
+  <div id="strip"><span>SWIPE HERE TO DODGE</span></div>
+</div>
+<div id="pops"></div><div id="word"></div><div id="flash"></div>
+<div id="ui"></div>
+<div id="turn"><div><svg viewBox="0 0 100 100"><rect x="30" y="10" width="40" height="80" rx="8"/></svg><p>Turn your phone upright</p></div></div>
+<div id="err" hidden></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
