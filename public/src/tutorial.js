@@ -35,9 +35,11 @@ export class Tutorial {
 
 // ---------------------------------------------------------------- what the gym's lessons share
 // For the display: marks = what to do and when, [{ icon, at: seconds, state: '' | 'on' | 'ok' | 'bad' }]; now = the moment on that same line, or null;
-// count = 'x of y'; beeps goes up by one for every beep; rev goes up when there is something new to read, and mood says how it went: good | miss.
+// count = 'x of y'; beeps goes up by one for every beep; rev goes up when there is something new to read, and mood says what it is: good | miss | hint (nothing went wrong).
+const lagOf = (touch, tilt) => !touch ? .1 : tilt ? .18 : .14; // a tilt takes longer to register than a key
+const goBy = (dir, touch, tilt) => { const d = dir === 'duck' ? 'down' : dir; return !touch ? `press the ${d} arrow` : !tilt ? `swipe ${d} on the strip` : dir === 'duck' ? 'tip the top forward' : 'tilt ' + dir; };
 class Lesson {
-  constructor() { this.i = this.got = this.rev = this.beeps = 0; this.pause = .3; this.mood = ''; this.marks = []; this.now = null; this.quiet = true; }
+  constructor() { this.i = this.got = this.rev = this.beeps = this.still = 0; this.pause = .3; this.mood = ''; this.marks = []; this.now = null; this.quiet = true; }
   get step() { return this.steps[this.i]; }
   get done() { return this.i >= this.steps.length; }
   // nobody gets hurt here, he never tires, and nothing happens by itself
@@ -48,17 +50,24 @@ class Lesson {
   // how the last lean relates to the punch that just landed: '' none, 'way' the wrong way, 'early' the right way but over already
   slip(a, since = 0) { return !this.lean || this.sim.t - this.leanEnd > .7 || this.leanAt < since ? '' : a.beats.includes(this.lean) ? 'early' : 'way'; }
   tell(mood, sub) { this.mood = mood; if (sub) this.step.sub = sub; this.rev++; return mood === 'good' ? 'hit' : mood; }
-  next() { this.i++; this.got = 0; this.pause = .8; this.mood = 'good'; this.rev++; this.lay?.(); return 'next'; }
+  nudge(dt, sub) { if ((this.still += dt) > 5) { this.still = 0; this.tell('hint', sub); } } // whoever just stands there is told once more what to do
+  lit(n, state = 'ok') { this.marks.forEach((m, i) => { m.state = i < n ? state : ''; }); }
+  beep(i) { this.beeps++; if (i !== undefined && this.marks[i] && !this.marks[i].state) this.marks[i].state = 'on'; }
+  // two beeps to count in, the third is the moment to dodge the punch that is coming
+  countIn(f, help) { const left = f.state === 'wind' ? f.atk.T - f.t + STRIKE : STRIKE - f.t; this.now = Math.max(-.2, 1 + this.lag - left); if (help) while (this.told < 3 && this.now >= this.told * .5) this.beep(this.told++); }
+  next() { this.i++; this.got = this.still = 0; this.pause = .8; this.mood = 'good'; this.rev++; this.lay?.(); return 'next'; }
 }
 
 // ---------------------------------------------------------------- the timed moves
 const TICK = (BEAT[0] + BEAT[1]) / 2; // seconds between two beeps, so that a slip to either side still counts
+const ENOUGH = 2; // hits in a row in the air are enough to go on; the fourth is for those who want it
+const high = n => { const [from, to] = JUGGLE.zones[n]; return (from + to) / 2 * JUGGLE.flights[n]; }; // the best moment to throw the punch, in seconds of that flight
 const SOON = .25; // a punch this shortly before the dodge may still turn into the big one, so nobody is told off before that
 export const MOVES = {
-  gut: { name: 'Gut Buster', does: 'When he hides his face', use: 'Use it when he hides his face', icons: ['body', 'body', 'body'], guard: 'high', steps: (touch, tilt) => [
+  gut: { name: 'Gut Buster', does: 'When he hides his face', use: 'Use it when he hides his face', icons: ['body', 'body', 'jab', 'body'], guard: 'high', steps: (touch, tilt) => [
     { say: touch ? 'SWIPE DOWN TWICE' : 'PRESS S TWICE', sub: 'Once on each beep', beep: true, two: true, marks: ['body', 'body'] },
-    { say: touch ? 'SWIPE DOWN 3 TIMES' : 'PRESS S 3 TIMES', sub: 'One on each beep', beep: true, marks: ['body', 'body', 'body'] },
-    { say: 'NOW WITHOUT BEEPS', sub: 'Same beat: one, two, three', n: 2, marks: ['body', 'body', 'body'] },
+    { say: touch ? 'DOWN, DOWN, TAP, DOWN' : 'PRESS S, S, A, S', sub: (touch ? 'The tap' : 'A') + ' lifts his hands. Then hit low!', beep: true, marks: ['body', 'body', 'jab', 'body'] },
+    { say: 'NOW WITHOUT BEEPS', sub: 'Same beat: ' + (touch ? 'down, down, tap, down' : 'S, S, A, S'), n: 2, marks: ['body', 'body', 'jab', 'body'] },
   ] },
   onetwo: { name: 'One-Two-Boom', does: 'When he hides his belly', use: 'Use it when he hides his belly', icons: ['jabL', 'jabR', 'upper'], guard: 'low', steps: (touch, tilt) => [
     { say: touch ? 'TAP LEFT, TAP RIGHT' : 'PRESS A, THEN D', sub: 'One on each beep', beep: true, two: true, marks: ['jabL', 'jabR'] },
@@ -69,35 +78,33 @@ export const MOVES = {
     const way = (dir, key) => ({ say: !touch ? `${dir} ARROW, THEN ${key}` : `${tilt ? 'TILT' : 'DODGE'} ${dir}, SWIPE ${dir}`, sub: touch && !tilt ? 'Dodge on the strip, then swipe above it' : 'Dodge, and punch at once', attack: { kind: 'overhead', hand: dir.toLowerCase() } });
     return [{ ...way('LEFT', 'E'), marks: ['left', 'hookL'] }, { ...way('RIGHT', 'Q'), marks: ['right', 'hookR'] }, { say: 'NOW YOU CHOOSE', sub: touch ? 'Dodge either way, swipe the same way' : 'Left arrow and E, or right arrow and Q', n: 2, attack: { kind: 'upper' }, marks: ['side', 'hook'] }];
   } },
-  launch: { name: 'WHABBAM!', does: 'The only way to break a combo', use: 'Only this breaks his combos!', icons: ['duck', 'upper', 'fist'], guard: 'low', steps: (touch, tilt) => {
-    const duck = !touch ? 'press the down arrow' : tilt ? 'tip the top forward' : 'swipe down on the strip', attack = { kind: 'hook' };
+  launch: { name: 'WHABBAM!', does: 'Breaks his combos!', use: 'Only this breaks his combos!', icons: ['duck', 'upper', 'fist'], guard: 'low', steps: (touch, tilt) => {
+    const duck = goBy('duck', touch, tilt), attack = { kind: 'hook' };
     return [
       { say: 'BEEP, BEEP, DUCK!', sub: 'Third beep: ' + duck, want: 'duck', n: 2, beep: true, attack, marks: ['beep', 'beep', 'duck'] },
       { say: touch ? 'DUCK, THEN SWIPE UP' : 'DOWN ARROW, THEN W', sub: 'Duck on the third beep, then punch', want: 'launch', beep: true, attack, marks: ['beep', 'beep', 'duck', 'upper'] },
-      { say: 'HIT HIM AS HE FALLS', sub: 'Up he goes! Hit him on the beep', want: 'juggle', n: 2, beep: true, fly: true, marks: ['fist', 'fist'] },
-      { say: '3 HITS IN THE AIR', sub: 'One each time he falls', want: 'slam', beep: true, fly: true, marks: ['fist', 'fist', 'fist'] },
+      { say: 'HIT HIM AS HE FALLS', sub: 'Watch the bar. Punch when it says NOW!', want: 'juggle', n: 2, beep: true, fly: true, marks: ['fist', 'fist'] },
+      { say: 'KEEP HIM UP!', sub: 'NOW! gets shorter with every hit', want: 'slam', beep: true, fly: true, marks: ['fist', 'fist', 'fist', 'fist'] },
       { say: 'ALL TOGETHER', sub: 'Duck late, uppercut, hit him as he falls', want: 'all', n: 2, beep: true, attack, marks: ['beep', 'beep', 'duck', 'upper', 'fist'] },
     ];
   } },
 };
 export class Move extends Lesson {
-  constructor(id, touch, tilt) { super(); this.id = id; this.name = MOVES[id].name; this.use = MOVES[id].use; this.soon = null; this.seq = COMBOS[id].seq; this.row = 0; this.last = null; this.open = null; this.clock = -1; this.speak(touch, tilt); }
-  speak(touch, tilt) { this.touch = touch; this.tilt = tilt; this.steps = MOVES[this.id].steps(touch, tilt); this.lag = !touch ? .1 : tilt ? .18 : .14; /* a tilt takes longer to register than a key */ this.lay(); }
+  constructor(id, touch, tilt) { super(); this.id = id; this.name = MOVES[id].name; this.use = MOVES[id].use; this.soon = null; this.seq = COMBOS[id].seq; this.row = 0; this.last = null; this.open = null; this.clock = -1; this.halt = -9; this.bye = this.up = this.tries = 0; this.ahead = .18; /* how long before the best moment in the air it beeps: follows the pupil, some wait for the beep and some know it */ this.speak(touch, tilt); }
+  speak(touch, tilt) { this.touch = touch; this.tilt = tilt; this.steps = MOVES[this.id].steps(touch, tilt); this.lag = lagOf(touch, tilt); this.lay(); }
   get count() { const n = this.step?.n || 1; return n > 1 ? `${this.got} of ${n}` : ''; }
   lay() { // the marks of this step on their line
-    const s = this.step; this.now = null; this.row = 0; this.last = this.open = this.soon = null; if (!s) return;
-    const T = this.seq ? s.marks.map((_, i) => i * TICK) : s.fly || !s.beep ? s.marks.map((_, i) => i) : [0, .5, 1, 1.45, 2.3]; this.marks = s.marks.map((icon, i) => ({ icon, at: T[i], state: '' }));
+    const s = this.step; this.now = null; this.row = this.bye = this.tries = 0; this.last = this.open = this.soon = null; if (this.sim?.foe.state === 'air') this.sim.foe.dropped = true; /* he lands in peace while the new line is read */ if (!s) return;
+    const T = this.seq ? s.marks.map((_, i) => i * TICK) : s.fly || !s.beep ? s.marks.map((_, i) => i) : [0, .5, 1, 1.45, 1.45 + high(0)]; this.marks = s.marks.map((icon, i) => ({ icon, at: T[i], state: '' }));
   }
-  lit(n, state = 'ok') { this.marks.forEach((m, i) => { m.state = i < n ? state : ''; }); }
-  beep(i) { this.beeps++; if (i !== undefined && this.marks[i] && !this.marks[i].state) this.marks[i].state = 'on'; }
   miss(why) { return this.tell('miss', why); }
   well(more) { if (++this.got >= (this.step.n || 1)) return this.next(); return this.tell('good', more || 'Yes! Once more'); }
 
   hold(sim, dt) {
-    this.keep(sim); const f = sim.foe, s = this.step; if (!s || f.state === 'enter') return; this.pause = Math.max(0, this.pause - dt);
+    this.keep(sim); const f = sim.foe, s = this.step, w = sim.p.flow; if (!s || f.state === 'enter') return; this.pause = Math.max(0, this.pause - dt); if (this.bye && (this.bye = Math.max(0, this.bye - dt)) === 0) sim.emit('enough');
     if (f.state === 'idle') {
-      f.guard = MOVES[this.id].guard;
-      if (!this.pause && f.t > .55) { if (s.attack) { sim.wind({ hand: sim.rand() < .5 ? 'left' : 'right', wind: 1.5, ...s.attack }); this.told = 0; this.lit(0); this.open = null; } else if (s.fly) { sim.fly(0, 0); this.told = 0; if (s.want === 'slam' || !this.got) this.lit(0); } }
+      if (!w || sim.t - w.at > 1.1) f.guard = MOVES[this.id].guard; // in the middle of a row his hands go where the rules put them: that is the picture to learn
+      if (!this.pause && !this.bye && f.t > .55) { if (s.attack) { sim.wind({ hand: sim.rand() < .5 ? 'left' : 'right', wind: 1.5, ...s.attack }); this.told = 0; this.lit(0); this.open = null; } else if (s.fly) { sim.fly(0, 0); this.told = this.up = 0; this.slow = false; if (s.want === 'slam' || !this.got) this.lit(0); } }
     }
     if (f.state === 'stun' && !this.seq) f.len = Math.min(f.len, 1.5); // no long wait for the next try
     if (this.seq) this.metronome(sim, dt, s); else this.count3(sim, dt, s);
@@ -110,13 +117,12 @@ export class Move extends Lesson {
     if (!s.beep || this.pause) { this.now = null; this.clock = -TICK; return; } const was = this.clock, n = this.marks.length; this.clock += dt; if (this.clock >= (n + 2) * TICK) this.clock = 0;
     const i = Math.floor(this.clock / TICK + 1e-6); if (i >= 0 && i < n && (was < 0 || this.clock === 0 || Math.floor(was / TICK + 1e-6) !== i)) { if (!i && !this.row) this.lit(0); this.beep(this.row && this.row !== i ? undefined : i); } this.now = this.clock < (n - .5) * TICK ? this.clock : null;
   }
-  // against a punch: two beeps to count in, the third is the moment. In the air: one beep when he can be hit, early enough for those who wait for it and late enough for those who know it.
+  // against a punch: two beeps to count in, the third is the moment. In the air: one beep for each flight.
   count3(sim, dt, s) {
     const f = sim.foe, help = s.beep && !(s.want === 'all' && this.got); if (!s.beep) return;
-    if (f.state === 'air') { if (help && !this.told && !f.dropped && f.t >= JUGGLE.zone[0] * f.air.T - .05) { this.told = 1; this.beep(s.want === 'slam' ? f.air.n : s.want === 'all' ? 4 : this.got); } if (f.t < .1) this.told = 0; this.now = s.want === 'all' && !f.dropped ? 1.45 + f.t : null; return; }
+    if (f.state === 'air') { if (help && !this.told && !f.dropped && f.t >= high(f.air.n) - this.ahead + (f.air.n ? 0 : .04) /* the first moment is long */) { this.told = 1; this.beep(s.want === 'slam' ? f.air.n : s.want === 'all' ? 4 : this.got); } if (f.t < .1) this.told = 0; this.now = s.want === 'all' && !f.dropped ? 1.45 + f.t : null; return; }
     if (f.state !== 'wind' && f.state !== 'strike') { if (this.now !== null && (this.now += dt) > 1.7) this.now = null; return; }
-    const left = f.state === 'wind' ? f.atk.T - f.t + STRIKE : STRIKE - f.t; this.now = Math.max(-.2, 1 + this.lag - left);
-    if (help) while (this.told < 3 && this.now >= this.told * .5) this.beep(this.told++);
+    this.countIn(f, help);
   }
 
   on(e) {
@@ -124,13 +130,13 @@ export class Move extends Lesson {
     return this.seq ? this.inRow(e, s) : this.id === 'spin' ? this.inTurn(e, s) : this.inAir(e, s);
   }
   inRow(e, s) {
-    const { seq, touch } = this, gut = this.id === 'gut';
-    if (e.type === 'stopped') return this.miss(e.left > 1 ? 'Keep going! Two more' : gut ? 'Do not stop! One more' : s.two ? 'Now the other hand' : touch ? 'Do not stop! Swipe up' : 'Do not stop! Press W');
+    const { seq, touch } = this, gut = this.id === 'gut', tap = touch ? 'the tap' : 'A';
+    if (e.type === 'stopped') { this.halt = this.sim.t; return this.miss(gut ? !s.two && e.left === 2 ? `Do not stop! Now ${tap}` : 'Do not stop! Down once more' : e.left > 1 ? 'Keep going! Two more' : s.two ? 'Now the other hand' : touch ? 'Do not stop! Swipe up' : 'Do not stop! Press W'); }
     if (e.type === 'flow' && e.id === this.id && s.two) return this.well();
     if (e.type === 'combo' && e.id === this.id && !s.two) return this.well();
     if (e.type !== 'punch') return ''; const at = this.sim.p.punch?.at ?? this.sim.t, gap = this.last ? at - this.last.at : 9; let n = gap > 1.1 ? 0 : this.row, why = '';
-    if (e.kind !== seq[n]) why = gut ? touch ? 'Belly only: swipe down' : 'Belly only: press S' : !n ? touch ? 'Start with a tap on the left' : 'Start with A' : n === 1 ? 'First one more jab' : touch ? 'Now swipe up!' : 'Now press W!';
-    else if (n && gap < BEAT[0]) why = 'Too fast! Leave a little gap'; else if (n && gap > BEAT[1]) why = s.beep ? 'Too slow! One on every beep' : 'Too slow! A bit quicker';
+    if (e.kind !== seq[n]) why = !n && this.sim.t - this.halt < 1.5 ? 'Too slow! Start again and do not wait' : gut ? [touch ? 'Start low: swipe down' : 'Start low: press S', 'Not yet! Down once more', `Now ${touch ? 'a tap' : 'A'}! It lifts his hands`, touch ? 'His belly is free: swipe down' : 'His belly is free: press S'][n] : !n ? touch ? 'Start with a tap on the left' : 'Start with A' : n === 1 ? 'First one more jab' : touch ? 'Now swipe up!' : 'Now press W!';
+    else if (n && gap < BEAT[0]) why = 'Too fast! Leave a little gap'; else if (n && gap > BEAT[1]) why = gut && n === 2 ? `Too slow! Do not wait with ${tap}` : s.beep ? 'Too slow! One on every beep' : 'Too slow! A bit quicker';
     else if (n === 1 && COMBOS[this.id].swap && this.last.hand === e.hand) why = 'Use the other hand!';
     this.last = { at, hand: e.hand }; if (why) { this.row = e.kind === seq[0] ? 1 : 0; this.lit(this.row); return this.miss(why); }
     this.row = n + 1; this.lit(this.row); if (this.row === seq.length) this.row = 0; return '';
@@ -154,69 +160,166 @@ export class Move extends Lesson {
     if (e.type === 'hurt') { const how = this.slip(e.atk); return this.miss(how === 'way' ? 'Not sideways: duck!' : how === 'early' ? 'Much too early! Wait for the third beep' : 'Too late! Duck a bit sooner'); }
     if (e.type === 'early') return this.miss(`Duck first, then ${up}`); if (e.type === 'late') return this.miss(`Too slow! Duck and ${up} at once`);
     if (e.type === 'punch') { if (e.kind === 'launch') this.open = this.soon = null; else if (this.open && e.kind !== 'upper') return this.miss(this.touch ? 'Not that one: swipe up' : 'Not that one: press W'); else if (s.attack && w !== 'duck' && ['wind', 'strike'].includes(this.sim.foe.state)) { if (e.kind === 'upper') this.soon = this.sim.t; else return this.miss(`Duck first, then ${up}`); } return ''; }
-    if (e.type === 'combo' && e.id === 'launch') { this.real = true; this.lit(4); return w === 'launch' ? this.well() : ''; }
+    if (e.type === 'combo' && e.id === 'launch') { this.real = true; this.up = 0; this.slow = false; this.lit(4); return w === 'launch' ? this.well() : ''; }
+    if (e.type === 'enough') return this.next(); if (e.type === 'whiff' && this.told && !this.sim.foe.dropped) this.slow = true; // after the beep, but too late
     if (e.type === 'juggle') {
-      if (w === 'slam') { this.lit(e.n); return e.last ? this.well() : this.tell('good', e.n === 1 ? 'One! Wait for it...' : 'Two! One more...'); }
+      this.up = e.n; this.slow = false;
+      if (w === 'slam') { this.lit(e.n); if (e.last) this.bye = 1.3; return this.tell('good', e.last ? 'ALL FOUR! That is as good as it gets!' : ['One! The next one is shorter', 'Two! That is enough. More?', 'Three! The last one is tiny'][e.n - 1]); }
       if (w === 'juggle') { this.lit(this.got + 1); return this.well('Got him! Again'); } if (w === 'all' && this.real) { this.real = false; this.lit(5); return this.well('WHABBAM! Now without beeps'); } return '';
     }
-    if (e.type === 'drop' && air) { this.real = false; if (w === 'slam') this.lit(0); return this.miss(e.early ? 'Too early! Wait until he falls' : 'Too late! Hit him before he lands'); } return '';
+    if (e.type === 'drop' && air) {
+      const n = this.up; this.real = false; if (e.early) this.ahead = Math.max(0, this.ahead - .07); else if (this.slow) this.ahead = Math.min(.3, this.ahead + .07); if (w === 'juggle' && n) return ''; // he got one: fine for now
+      if (w === 'slam' && n >= (this.tries++ < 3 ? ENOUGH : 1)) { this.bye = 1.2; return this.tell('good', n > 1 ? `${n} hits in the air! Well done` : 'That will do! It takes practice'); }
+      if (w === 'slam') this.lit(0); return this.miss(e.early ? 'Too early! Wait until it says NOW!' : n ? 'Too late! The second one is shorter' : 'Too late! Hit him before he lands');
+    } return '';
   }
 }
 
-// ---------------------------------------------------------------- paying back his counters, and keeping enough breath
+// ---------------------------------------------------------------- staying on your feet: breath, his counters, the stars after one that hit, and the extra hearts
+// drill: what the result page offers to practise. asks (in the lessons below): what the rules leave out of a lesson unless it asks for it.
 export const SKILLS = {
-  payback: { name: 'Payback', does: 'He caught your punch? Dodge!', use: 'GOTCHA! Dodge, then hit back', icons: ['fist', 'duck', 'fist'], make: (touch, tilt) => new Payback(touch, tilt) },
-  breathe: { name: 'Breathe', does: 'Tired punches miss', use: 'Late dodges give breath too', icons: ['jabL', 'jabR', 'rest'], make: (touch, tilt) => new Breathe(touch, tilt) },
+  breathe: { name: 'Breathe', does: 'Tired punches miss', use: 'Rest a little, dodge late', drill: 'your breathing', icons: ['jabL', 'jabR', 'rest'], make: (touch, tilt) => new Breathe(touch, tilt) },
+  payback: { name: 'Payback', does: 'When he shouts GOTCHA!', use: 'GOTCHA! Dodge, then hit back', drill: 'beating GOTCHA!', icons: ['fist', 'duck', 'fist'], make: (touch, tilt) => new Payback(touch, tilt) },
+  stars: { name: 'Seeing Stars', does: 'When GOTCHA! hits you', use: 'Stars? Do not punch, just dodge', drill: 'seeing stars', icons: ['star', 'nofist', 'side'], make: (touch, tilt) => new Stars(touch, tilt) },
+  pumped: { name: 'Pumped Up', does: 'Beat 3 in a row', use: '3 wins in a row: 2 extra hearts', drill: 'getting pumped', icons: ['three', 'extra', 'extra'], make: (touch, tilt, crew) => new Pumped(touch, tilt, crew) },
 };
-export class Payback extends Lesson {
-  constructor(touch, tilt) { super(); Object.assign(this, { id: 'payback', name: SKILLS.payback.name, use: SKILLS.payback.use }); this.open = false; this.free = 0; this.at = 0; /* when he last caught one */ this.speak(touch, tilt); }
-  speak(touch, tilt) {
-    this.steps = [
-      { say: 'PUNCH HIM', sub: 'He catches it! Then dodge his answer', want: 'dodge', n: 2, wind: 1.35, kinds: ['hook'], marks: ['fist', 'duck'] },
-      { say: 'DODGE, THEN HIT BACK', sub: 'Any punch will do, but be quick', want: 'payback', n: 2, wind: 1.1, kinds: ['hook'], marks: ['fist', 'duck', 'fist'] },
-      { say: 'WATCH FOR GOTCHA!', sub: 'Keep punching. He picks the moment', want: 'payback', n: 2, wind: .8, free: 4, kinds: ['straight', 'overhead', 'hook'], marks: ['fist', 'any', 'fist'] },
-    ]; this.lay();
+class Skill extends Lesson {
+  constructor(id, touch, tilt) { super(); Object.assign(this, { id, name: SKILLS[id].name, use: SKILLS[id].use, at: 0 /* when he began his punch */, busy: 0 /* punches thrown at him since */, hitAt: -9 /* when the pupil was last hit without having moved */ }); this.speak(touch, tilt); }
+  speak(touch, tilt) { this.touch = touch; this.tilt = tilt; this.lag = lagOf(touch, tilt); this.steps = this.words(touch, tilt); this.lay(); }
+  get count() { const n = this.step?.n || 1; return n > 1 ? `${this.got} of ${n}` : ''; }
+  // Any punch will do in these two, so his guard is never where it lands. Nobody has to wait long for him to get up, either.
+  easy(sim) {
+    const f = sim.foe, q = sim.p.punch; if (f.state === 'idle') f.guard = q?.kind === 'body' ? 'high' : 'low'; if (f.state === 'stun') f.len = Math.min(f.len, 1.2); if (f.state === 'down' || f.state === 'recover') f.len = Math.min(f.len, .7);
+    if (f.state === 'air' && f.t > f.air.T - .02) f.dropped = true; // he may land in peace: juggling is not what this is about, so no word about being too late
   }
-  get count() { return this.step ? `${this.got} of ${this.step.n}` : ''; }
-  lay() { this.marks = (this.step?.marks || []).map((icon, i) => ({ icon, at: i, state: '' })); this.now = null; this.free = this.step?.free ? 2 : 0; }
-  lit(n) { this.marks.forEach((m, i) => { m.state = i < n ? 'ok' : ''; }); }
-  hold(sim, dt) {
-    this.keep(sim); const f = sim.foe, s = this.step; if (!s || f.state === 'enter') { sim.trap = null; return; } this.pause = Math.max(0, this.pause - dt); if (f.state === 'stun') f.len = Math.min(f.len, 1.2);
-    if (f.state === 'idle') { f.guard = 'low'; sim.trap = this.pause || this.free ? null : { kind: s.kinds[(this.got + this.i) % s.kinds.length], wind: s.wind }; }
-    if (this.open && !sim.p.opening) { this.open = false; if (sim.p.punch?.kind !== 'launch') sim.emit('late'); }
-  }
-  well(more) { if (++this.got >= this.step.n) return this.next(); this.free = this.step.free ? 1 + this.got : 0; return this.tell('good', more); }
-  on(e) {
-    const s = this.step; if (!s || !this.sim) return ''; const pay = s.want === 'payback';
-    if ((e.type === 'hit' || e.type === 'block') && this.free) this.free--;
-    if (e.type === 'parry') { this.lit(1); this.at = this.sim.t; }
-    if (e.type === 'dodge') { this.lit(2); if (!pay) return this.well('Yes! Punch him again'); this.open = true; }
-    if (e.type === 'combo' && e.payback) { this.open = false; this.lit(3); return pay ? this.well('WHABBAM! Once more') : ''; }
-    if (e.type === 'late') return this.tell('miss', 'Too slow! Hit him right after the dodge');
-    if (e.type === 'hurt') { this.free = 0; const how = !this.lean || this.leanAt < this.at ? '' : e.atk.beats.includes(this.lean) ? 'early' : 'way'; return this.tell('miss', how === 'early' ? 'Too early! Go when the arrow shrinks' : how === 'way' ? 'Wrong way! Follow the arrow' : 'GOTCHA! means: stop and dodge'); }
-    return '';
-  }
+  // has the pupil dodged at all since he began this punch, whichever way?
+  get moved() { return !!this.lean && this.leanEnd > this.at; }
+  hitWhy(a) { return this.moved ? a.beats.includes(this.lean) ? 'Too early! Wait for the arrow' : `Wrong way! The arrow said ${a.beats[0]}` : ''; }
+  poke(dt) { if (!this.pause) this.nudge(dt, this.touch ? 'Tap left or right to punch him' : 'Press A or D to punch him'); }
+  scold(gap) { const T = this.sim.t; if (T - (this.scoldAt ?? -9) < gap) return false; this.scoldAt = T; return true; } // not at every tap of somebody who hammers
+  // this one is meant to hit: no arrow comes up, and no dodge helps
+  sure(a) { a.beats = []; a.lead = 0; }
+  // a dodge that starts just after the blow: then being late was the mistake, whatever was said before
+  tardy(e) { return e.type === 'lean' && this.sim.t - this.hitAt < .6; }
 }
-export class Breathe extends Lesson {
-  constructor(touch, tilt) { super(); Object.assign(this, { id: 'breathe', name: SKILLS.breathe.name, use: SKILLS.breathe.use, breath: true }); this.speak(touch, tilt); }
-  speak() {
-    this.steps = [
-      { say: 'PUNCH LIKE CRAZY', sub: 'See the green bar? That is your breath', want: 'tired' },
-      { say: 'NOW STOP!', sub: 'Do nothing until the bar is full', want: 'rest' },
-      { say: 'STAY IN THE GREEN', sub: 'Hit, hit, short rest. 14 punches', want: 'last', n: 14 },
+export class Payback extends Skill {
+  constructor(touch, tilt) { super('payback', touch, tilt); this.open = false; }
+  words() {
+    return [
+      { say: 'PUNCH HIM', sub: 'He shouts GOTCHA! and hits back. Dodge!', want: 'dodge', wind: 1.35, kinds: ['hook'], marks: ['fist', 'duck'] },
+      { say: 'DODGE, THEN HIT BACK', sub: 'Any punch, right after the dodge', want: 'payback', n: 2, wind: 1.1, kinds: ['hook', 'straight'], marks: ['fist', 'any', 'fist'] },
+      { say: 'WATCH FOR GOTCHA!', sub: 'Keep punching. He picks the moment', want: 'payback', n: 2, wind: .8, free: 2, kinds: ['overhead', 'hook'], marks: ['fist', 'any', 'fist'] },
     ];
   }
-  get count() { return this.step?.n ? `${this.got} of ${this.step.n}` : ''; }
+  lay() { this.marks = (this.step?.marks || []).map((icon, i) => ({ icon, at: i, state: '' })); this.now = null; this.free = this.step?.free || 0; } // free: so many punches before he catches one
   hold(sim, dt) {
-    this.keep(sim); const s = this.step, f = sim.foe; if (!s || f.state === 'enter') { sim.p.breath = 1; return; } this.pause = Math.max(0, this.pause - dt); if (f.state === 'idle') f.guard = 'low'; if (f.state === 'stun') f.len = Math.min(f.len, .8); sim.p.flow = null; // one lesson at a time: no rows here
-    if (s.want === 'rest' && sim.p.breath > .97) sim.emit('rested');
+    this.keep(sim); this.easy(sim); const f = sim.foe, s = this.step; if (!s || f.state === 'enter') { sim.trap = null; return; } this.pause = Math.max(0, this.pause - dt);
+    if (f.state === 'idle') { sim.trap = this.pause || this.free ? null : { kind: s.kinds[this.got % s.kinds.length], wind: s.wind }; this.poke(dt); }
+    if (this.open && !sim.p.opening) { this.open = false; if (sim.p.punch?.kind !== 'launch') sim.emit('late'); }
+  }
+  well(more) { if (++this.got >= (this.step.n || 1)) return this.next(); this.free = this.step.free ? 1 + Math.floor(this.sim.rand() * 3) : 0; return this.tell('good', more); }
+  on(e) {
+    const s = this.step; if (!s || !this.sim) return ''; const pay = s.want === 'payback', a = e.atk;
+    if (e.type === 'punch') { this.still = 0; if (this.sim.foe.atk?.counter) this.busy++; }
+    if ((e.type === 'hit' || e.type === 'block') && this.free) this.free--;
+    if (e.type === 'parry') { this.lit(1); this.at = this.sim.t; this.busy = 0; }
+    if (e.type === 'dodge') { this.lit(2); if (!pay) return this.well(); this.open = true; }
+    if (e.type === 'combo' && e.payback) { this.open = false; this.lit(3); return pay ? this.well('WHABBAM! Once more') : ''; }
+    if (e.type === 'late') return this.tell('miss', 'Too slow! Hit him right after the dodge');
+    if (this.tardy(e)) { this.hitAt = -9; return this.tell('miss', 'Too late! Go as soon as the arrow comes'); }
+    if (e.type !== 'hurt') return ''; this.free = 0; if (!this.moved) this.hitAt = this.sim.t;
+    return this.tell('miss', this.hitWhy(a) || (this.busy > 1 ? 'Stop punching! After GOTCHA! you dodge' : a.beats[0] === 'duck' ? `GOTCHA! So dodge: ${goBy('duck', this.touch, this.tilt)}` : 'GOTCHA! means dodge: follow the arrow'));
+  }
+}
+export class Breathe extends Skill {
+  constructor(touch, tilt) { super('breathe', touch, tilt); this.asks = { breath: true }; this.gifts = this.tries = this.since = this.dry = 0; this.told = 3; } // gifts goes up when a late dodge gave breath, for the display
+  words(touch) {
+    return [
+      { say: 'PUNCH LIKE CRAZY', sub: 'The green bar is your breath', want: 'tired', marks: [] },
+      { say: 'STOP AND BREATHE', sub: 'Tired punches miss! Let the bar fill up', want: 'rest', marks: [] },
+      { say: 'DODGE ON THE THIRD BEEP', sub: 'A late dodge gives you breath', want: 'late', marks: ['beep', 'beep', 'any'] },
+      { say: 'STAY IN THE GREEN', sub: 'Punch, but rest when the bar gets low', want: 'last', n: 8, marks: ['jabL', 'jabR', 'rest'] },
+    ];
+  }
+  lay() { this.marks = (this.step?.marks || []).map((icon, i) => ({ icon, at: i / 2, state: '' })); this.now = null; }
+  hold(sim, dt) {
+    this.keep(sim); this.easy(sim); const s = this.step, f = sim.foe, p = sim.p; if (!s) return; if (f.state === 'enter') { p.breath = 1; return; } this.pause = Math.max(0, this.pause - dt); p.flow = p.opening = null; // one thing at a time: no rows and no turnaround here
+    if (s.want === 'tired') {
+      if (!this.since) return this.pause ? 0 : this.nudge(dt, this.touch ? 'Tap, tap, tap! As fast as you can' : 'A, D, A, D! As fast as you can');
+      if ((this.since += dt) > 6) { p.rested = 0; if (!this.pushed) { this.pushed = true; this.tell('hint', this.touch ? 'Faster! Use both thumbs' : 'Faster! Do not stop'); } } // too slow to run out: from now on he does not get any back
+      if (p.breath < .08 && p.punch && !p.punch.done) p.punch.wide = true; // in a fight that is a matter of luck, here everybody gets to see it
+    } else if (s.want === 'rest') { if (p.breath > .5) sim.emit('rested'); }
+    else if (s.want === 'late') {
+      if (f.state === 'idle' && !this.pause && f.t > .55) { sim.wind({ kind: 'straight', hand: sim.rand() < .5 ? 'left' : 'right', wind: 1.5 }); this.told = this.busy = 0; this.at = sim.t; this.lit(0); p.breath = Math.max(p.breath, .6); }
+      if (f.state === 'wind' || f.state === 'strike') this.countIn(f, true); else this.now = null;
+      if (['idle', 'wind', 'strike'].includes(f.state)) p.breath = Math.min(p.breath, .7); // room in the bar, so that the gift can be seen
+    } else {
+      const was = this.weary; if (p.breath < .48) this.weary = true; else if (p.breath > .75) this.weary = false; if (was !== undefined && was !== this.weary && !p.winded) this.tell('good', this.weary ? 'Good! Now a short rest' : 'Enough breath again! Go on'); this.marks.forEach((m, i) => { m.state = (i === 2) === !!this.weary ? 'on' : ''; }); // what to do right now
+      if (!this.weary && !this.pause) this.nudge(dt, 'Go on, punch! Then rest a little');
+    }
   }
   on(e) {
-    const s = this.step; if (!s || !this.sim) return '';
-    if (s.want === 'tired') return e.type === 'winded' ? this.next() : '';
-    if (s.want === 'rest') return e.type === 'rested' ? this.next() : e.type === 'punch' && !this.pause ? this.tell('miss', 'Not yet! Breathe until the bar is full') : '';
-    if (e.type === 'winded') { this.got = 0; return this.tell('miss', 'Tired! Let the bar fill, then start again'); }
-    if (e.type !== 'hit' || this.sim.p.winded) return ''; if (++this.got >= s.n) return this.next(); return this.got % 5 ? 'hit' : this.tell('good', 'Good! Leave a little gap now and then');
+    const s = this.step, p = this.sim?.p, T = this.sim?.t; if (!s || !p) return ''; if (e.type === 'punch') { this.still = 0; this.busy++; this.kind = e.kind; }
+    if (s.want === 'tired') { if (e.type === 'punch') this.since ||= .01; return e.type === 'miss' ? this.next() : ''; }
+    if (s.want === 'rest') { if (e.type === 'rested') return this.next(); if (e.type !== 'punch' || this.pause || !this.scold(1.2)) return ''; return this.tell('miss', this.touch ? 'No punching! Thumbs off the screen' : 'No punching! Hands off the keys'); }
+    if (s.want === 'late') {
+      if (e.type === 'dodge') { p.opening = null; if (e.perfect) { this.lit(3); this.gifts++; return this.next(); } if (++this.tries > 2) return this.next(); /* good enough, this is not the WHABBAM! lesson */ return this.tell('hint', T - this.leanAt > .5 ? 'Much too early! Wait for the third beep' : 'Good, but go a tiny bit later'); }
+      if (this.tardy(e)) { this.hitAt = -9; return this.tell('miss', 'Too late! Go right on the third beep'); }
+      if (e.type !== 'hurt') return ''; p.breath = .7; /* being hit gives breath too, but that is not the lesson */ if (!this.moved) this.hitAt = T;
+      return this.tell('miss', this.moved ? 'Much too early! Wait for the third beep' : this.busy > 2 ? 'No punching now! Only dodge' : `Third beep: ${goBy('left', this.touch, this.tilt)}`);
+    }
+    if (e.type === 'winded' || e.type === 'punch' && p.winded && this.scold(1.6)) { this.scold(0); if (e.type === 'winded') this.dry++; return this.tell('miss', ['upper', 'hook'].includes(this.kind) ? 'Tired! Big punches need longer rests' : this.dry > 1 ? 'Tired again! Rest a bit sooner' : 'Tired! Stop and let the bar fill up'); }
+    if (e.type !== 'hit' || p.winded) return ''; if (++this.got >= s.n) return this.next(); return this.weary || this.got % 4 ? 'hit' : this.tell('good', 'Good! Keep going');
+  }
+}
+
+export class Stars extends Skill {
+  constructor(touch, tilt) { super('stars', touch, tilt); this.asks = { stars: true, breath: true }; this.taps = 0; } // taps: punches thrown while seeing stars
+  words() {
+    return [
+      { say: 'PUNCH HIM', sub: 'GOTCHA! This time he will hit you', want: 'stars', marks: ['fist', 'star'] },
+      { say: 'DO NOT PUNCH! DODGE!', sub: 'You see stars! One more hit is a K.O.', want: 'safe', kinds: ['straight', 'overhead'], marks: ['side', 'side'] },
+      { say: 'NOW HIT HIM!', sub: 'The stars are gone', want: 'hit', n: 3, marks: ['fist', 'fist', 'fist'] },
+    ];
+  }
+  lay() { this.marks = (this.step?.marks || []).map((icon, i) => ({ icon, at: i, state: '' })); this.now = null; }
+  hold(sim, dt) {
+    this.keep(sim); this.easy(sim); const f = sim.foe, s = this.step; if (!s || f.state === 'enter') { sim.trap = null; return; } this.pause = Math.max(0, this.pause - dt); sim.p.flow = null; /* no big moves, they would only keep him from doing his part */ if (f.state !== 'idle') return;
+    sim.trap = s.want === 'stars' && !this.pause ? { kind: 'straight', wind: .62 } : null;
+    if (s.want === 'safe') { if (f.t > .35) { this.busy = 0; this.at = sim.t; sim.wind({ kind: s.kinds[this.got % 2], hand: sim.rand() < .5 ? 'left' : 'right', wind: 1 }); } } else this.poke(dt);
+  }
+  again() { this.got = this.taps = 0; this.lit(0); this.sim.stars(); }
+  on(e) {
+    const s = this.step, a = e.atk; if (!s || !this.sim) return ''; if (e.type === 'punch') { this.still = 0; this.busy++; }
+    if (s.want === 'stars') { if (e.type === 'parry') { this.lit(1); this.sure(this.sim.foe.atk); } return e.type === 'woozy' ? this.next() : ''; }
+    if (s.want === 'hit') { if (e.type !== 'hit') return ''; this.lit(++this.got); return this.got >= s.n ? this.next() : 'hit'; }
+    if (e.type === 'dodge') { this.sim.p.opening = null; this.lit(++this.got); return this.tell('good', 'Good! Stay calm, keep dodging'); }
+    if (e.type === 'steady') { if (this.taps < 3) return this.next(); this.again(); return this.tell('miss', 'Too many punches! Only dodge this time'); }
+    if (e.type === 'punch' && !this.pause) { this.taps++; return this.scold(1.2) ? this.tell('miss', 'No punching! It costs double breath now') : ''; }
+    if (this.tardy(e)) { this.hitAt = -9; return this.tell('miss', 'Too late! Go as soon as the arrow comes'); }
+    if (e.type !== 'hurt') return ''; if (!this.moved) this.hitAt = this.sim.t; const why = this.hitWhy(a) || (this.busy > 1 ? 'K.O.! Stop punching, only dodge' : 'That is a K.O.! Follow the arrow'); this.again(); return this.tell('miss', why);
+  }
+}
+const WEAK = 4, OWN = Array(5).fill('heart'); // a few jabs and he is gone; the pupil's own hearts, which nobody touches here
+export class Pumped extends Skill {
+  constructor(touch, tilt, crew) { super('pumped', touch, tilt); this.asks = { pump: true }; this.crew = crew?.length ? crew : ['chef']; this.k = 0; } // crew: whom the pupil has met already
+  words() {
+    return [
+      { say: 'BEAT 3 IN A ROW', sub: 'They are weak. Just punch!', want: 'ko', n: 3, marks: ['ko', 'ko', 'ko'] },
+      { say: 'PUMPED! 2 EXTRA HEARTS', sub: 'He will hit you now. Watch your hearts', want: 'spent', marks: [...OWN, 'extra', 'extra'] },
+      { say: 'EXTRA HEARTS GO FIRST!', sub: 'Now beat him, and the pump is over', want: 'calm', marks: [...OWN, 'extra', 'spent'] },
+    ];
+  }
+  lay() { this.marks = (this.step?.marks || []).map((icon, i) => ({ icon, at: i, state: '' })); this.now = null; }
+  hold(sim, dt) {
+    const f = sim.foe, s = this.step, hp = f.hp; this.keep(sim); if (s?.want === 'spent') sim.p.flow = null; /* he has to stay until he has hit, so no big moves either */ else f.hp = Math.min(hp, WEAK); this.easy(sim); if (!s) return;
+    if (f.state === 'ko' && f.t > .8) { sim.opts.foe = this.crew[++this.k % this.crew.length]; sim.newFoe(); return; } if (f.state !== 'idle') return; this.pause = Math.max(0, this.pause - dt); // the next one is quick to come
+    if (s.want !== 'spent') this.poke(dt); else if (f.t > 1.2) { sim.wind({ kind: 'straight', hand: sim.rand() < .5 ? 'left' : 'right', wind: .8 }); this.sure(f.atk); }
+  }
+  on(e) {
+    const s = this.step; if (!s || !this.sim) return ''; if (e.type === 'punch') this.still = 0;
+    if (s.want === 'ko') { if (e.type !== 'ko') return ''; this.lit(++this.got); return this.got >= s.n ? this.next() : this.tell('good', this.got > 1 ? 'Two down! One to go' : 'One down! Two to go'); }
+    return s.want === 'spent' ? e.type === 'spent' ? this.next() : '' : e.type === 'calmed' ? this.next() : '';
   }
 }
 
@@ -236,7 +339,6 @@ export class Spar extends Lesson {
   speak() {}
   get count() { return this.i ? `${Math.min(NEED, this.i - 1)} of ${NEED}` : ''; }
   get slow() { return this.i === 0; }
-  lit(n, state = 'ok') { this.marks.forEach((m, i) => { m.state = i < n ? state : ''; }); }
   hold(sim, dt) {
     this.keep(sim); const f = sim.foe, p = sim.p, c = f.combo, M = this.marks; p.opening = p.flow = null; if (this.done) return; // here he always gets to finish: reading him is the exercise
     if (this.heard !== null) { // first the rhythm alone, while he walks in

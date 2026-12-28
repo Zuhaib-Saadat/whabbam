@@ -9,5 +9,6 @@ for (const clumsy of [false, true]) {
     s.step(STEP, inp); for (const e of s.events) { t.on(e); if (e.type === 'cue') { if (clumsy && missed++ < 6) continue; plan = { at: s.t + .5, dir: e.atk.beats[0] }; } } s.events = [];
   }
   assert.ok(t.done, 'stuck at ' + t.step?.say); assert.equal(s.p.hp, 5); assert.equal(s.p.dead, false);
+  assert.ok(s.t < (clumsy ? 55 : 35), 'the first lesson stays short: ' + s.t); assert.equal(s.p.breath, 1); assert.ok(!t.steps.some(q => /breath|gotcha|stars|pump/i.test(q.say + q.sub)), 'that is what the gym is for');
 }
 console.log('tutorial ok');
