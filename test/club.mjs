@@ -58,6 +58,10 @@ const all = Object.entries(SLOTS).flatMap(([s, v]) => v.items.map(i => ({ s, ...
 { // the dice only play with looks: they never touch the corner kit or the gloves, apart from their colour
   const c = new Club(box({ club: { owned: ['kit:banana', 'gloves:stars', 'gloves:pans', 'hat:cap'] } }), () => ({})); c.wear({ kit: 'banana', gloves: 'pans' }); const seen = new Set(), hats = new Set(); for (let i = 0; i < 100; i++) { const o = c.random(); assert.ok(c.wear(o)); assert.equal(c.look.kit, 'banana'); assert.equal(c.look.gloves, 'pans'); seen.add(o.gloveCol); hats.add(o.hat); } assert.ok(seen.size > 5); assert.equal(hats.size, 3);
 }
+{ // ladder fights won in a row: three of them pump him up for one fight, then it starts again; losing, leaving and closing the page end it; old and broken saves start at nothing
+  const b = box({ club: { coins: 5 } }); let c = new Club(b, () => ({})); const fight = won => { const n = c.enter(); if (won) c.won(n); return n; }; assert.deepEqual([1, 1, 1, 1, 1, 1, 1, 1, 1].map(fight), [0, 1, 2, 3, 0, 1, 2, 3, 0]); assert.equal(c.row, 1); fight(1); c = new Club(b, () => ({})); assert.equal(c.row, 2); assert.equal(fight(0), 2); assert.equal(c.row, 0);
+  fight(1); fight(1); c.enter(); c = new Club(b, () => ({})); /* closed in the middle of the third */ assert.equal(c.row, 0); for (const row of [-1, 'x', null, 1.5, 99]) assert.ok([0, 1, 3].includes(new Club(box({ club: { row } }), () => ({})).row));
+}
 // ---- the mystery outfit
 const real = (c, p, n = 1) => { let l = null; for (let i = 0; i < n; i++) { l = p.fought(); c.finish(newTally()); } return l; }; // what the result page does after a real fight
 { // what is in it: at least two and at most three things that are not yours, one of them for the ring, never weaker gloves, and a boxer who is still himself
