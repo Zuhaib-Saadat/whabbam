@@ -25,6 +25,7 @@ import * as bubbles from './bubbles.js';
 import * as breath from './breath.js';
 import * as counters from './counters.js';
 import * as gym from './gym.js';
+import * as tips from './tips.js';
 import { NAME, logo } from './brand.js';
 
 const $ = id => document.getElementById(id), qs = new URLSearchParams(location.search);
@@ -224,7 +225,7 @@ function tick(real) {
   if (freeze > 0) { freeze -= real; dt = real * .04; } else if (slow > 0) { slow -= real; dt = real * (slow > .15 ? slowTo : slowTo + (1 - slowTo) * (1 - slow / .15)); }
   if (state === 'pause') dt = 0;
   if (state === 'play') { acc += dt; hands.tick(performance.now() / 1000); while (acc >= STEP) { acc -= STEP; lesson?.hold(sim, STEP); sim.step(STEP, { punch: queue.shift(), lean: leaning(), hold: hands.holding || spacing, release }); release = null; } const ev = sim.events; sim.events = []; ev.forEach(react); }
-    if (state === 'title' || state === 'wait') { if (view === 'locker') { locker.step(real); arena.dizzy(null); } else arena.dizzy(stage.step(real), T); dt = real; }
+    if (state === 'title' || state === 'wait') { if (view === 'locker') { locker.step(real); arena.dizzy(null); } else { arena.dizzy(stage.step(real), T); tips.step(g, real, stage, to => gym.openGym(g, to)); } dt = real; }
   else if (dt > 0) {
     him.foe(sim, dt); const f = sim.foe, p = sim.p, a = sim.mode.quick ? .55 : .8, b = sim.mode.quick ? 1.35 : 2.3; // a little dance while the next one is on his way
     if ((partying && state === 'over') || (state === 'play' && f.state === 'ko' && f.t > a && f.t < b && !p.dead && !p.punch && !p.special && !p.charge)) { danceT += dt; me.face = Math.PI; me.show(club.look.dance, danceT, dt, { out: Math.min(1, danceT / .25, state === 'over' ? 1 : (b - f.t) / .25) }); }
