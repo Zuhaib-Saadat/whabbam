@@ -12,7 +12,7 @@ import { Tutorial } from './tutorial.js';
 import { ITEMS } from './casts.js';
 import { heroCast } from './wardrobe.js';
 import { Club, TROPHIES, newTally, count } from './club.js';
-import { item } from './look.js';
+import { item, gear } from './look.js';
 import { Stage } from './stage.js';
 import { Locker, scrap } from './locker.js';
 import { ICON, coin } from './icons.js';
@@ -157,7 +157,7 @@ function goals() {
 let mode = MODES.gauntlet, rung = 0;
 // teach: true for the first lesson, or { lesson, sim } from the gym: a lesson object and the options for the rules
 async function fight(teach) {
-  audio.start(); hide(); state = 'wait'; await askTilt(); tilt.reset(); lesson = teach === true ? new Tutorial(touch, !byTouch()) : teach?.lesson || null; bubbles.clear(); sim = new Sim((Date.now() ^ performance.now() * 1000) >>> 0, teach?.sim ? teach.sim : lesson ? { safe: true, foe: 'chef' } : qs.has('foe') && FOES[qs.get('foe')] ? { foe: qs.get('foe') } : { mode, rung }); hud.reset(sim); hud.lesson(lesson); release = null; if (flying) { flying.mesh.visible = false; flying = null; } hud.show(true); audio.menu = false; audio.heat = 0; audio.play(true); tally = newTally(); partying = false; me.face = 0; me.root.position.set(0, 0, 1.05); cast.ball(false); queue.length = 0; pulse = null; acc = 0; freeze = slow = 0; me.settle(); state = 'play'; resize();
+  audio.start(); hide(); state = 'wait'; await askTilt(); tilt.reset(); lesson = teach === true ? new Tutorial(touch, !byTouch()) : teach?.lesson || null; bubbles.clear(); sim = new Sim((Date.now() ^ performance.now() * 1000) >>> 0, teach?.sim ? teach.sim : lesson ? { safe: true, foe: 'chef' } : qs.has('foe') && FOES[qs.get('foe')] ? { foe: qs.get('foe') } : { mode, rung, gear: gear(club.look) }); hud.reset(sim); hud.lesson(lesson); release = null; if (flying) { flying.mesh.visible = false; flying = null; } hud.show(true); audio.menu = false; audio.heat = 0; audio.play(true); tally = newTally(); partying = false; me.face = 0; me.root.position.set(0, 0, 1.05); cast.ball(false); queue.length = 0; pulse = null; acc = 0; freeze = slow = 0; me.settle(); state = 'play'; resize();
 }
 const cast = { me: () => me, him: () => him, sim: () => sim, look: () => club.look, fx, meet, hide: () => { if (him) him.root.visible = false; }, sfx: (n, v) => audio.sfx(n, v), joy: v => { joy = Math.max(joy, v); }, ball(on, u = 0, k = 0) { const m = toys.gold ||= scene.add(ITEMS.gold()) && scene.children.at(-1); if (flying) return; m.visible = on; if (on) { m.position.set([-.5, .5, 0][k] * (1 - u), 1.35 - u * .25, 4.2 - u * 3.6); m.rotation.set(u * 6, 0, 0); m.scale.setScalar(.9); } } };
 function pause() { if (state !== 'play') return; state = 'pause'; audio.suspend(); hands.clear(); const D = touch ? [['TAP', 'jab'], ['SWIPE UP', 'uppercut'], ['SWIPE SIDE', 'hook'], ['SWIPE DOWN', 'body blow'], byTouch() ? ['STRIP: SIDE', 'slip'] : ['TILT SIDE', 'slip'], byTouch() ? ['STRIP: DOWN', 'duck'] : ['TIP FORWARD', 'duck']] : [['A  D', 'jab'], ['W', 'uppercut'], ['Q  E', 'hook'], ['S', 'body blow'], ['LEFT RIGHT', 'slip'], ['DOWN', 'duck']];
