@@ -40,7 +40,7 @@ const SMALL = [{ opacity: 0, scale: .2 }, { opacity: 1, scale: 1.3, offset: .6 }
 // Draws a bubble at a point of the screen. style: 'burst' | 'cloud' | 'shout' (its tail points at the opponent's mouth; give the mouth itself and it hangs below it) | 'whabbam' (fills the width).
 // more: { color, pts, big } for a different paint, points under the word and a larger size.
 export function bubble(x, y, text, style = 'burst', more = {}) {
-  if (!box) build(); if (style === 'whabbam' || /whabbam/i.test(text)) return style === 'whabbam' ? whabbam(more.pts, more.tag) : undefined;
+  if (!box) build(); if (style === 'whabbam' || /whabbam/i.test(text)) return style === 'whabbam' ? whabbam(more) : undefined;
   const W = innerWidth, H = innerHeight, now = performance.now(), mine = all.filter(q => q.style === style), q = mine.find(m => m.at.hidden) || mine.reduce((a, b) => a.ends < b.ends ? a : b); hide(q); last = text;
   const k = Math.min(1.15, W / 390), shout = style === 'shout', size = Math.min((shout ? 38 : style === 'cloud' ? 25 : more.big ? 46 : 36) * k, (W - (shout ? 74 : 60)) / em(text)), tw = em(text) * size, pts = more.pts || '';
   let mx = x, my = y; if (shout && toys) { toys.him.world(toys.him.head, toys.V); [mx, my] = toys.at(toys.V); my += H * .022; } // the tail always finds his mouth, wherever the caller wants the bubble
@@ -52,14 +52,16 @@ export function bubble(x, y, text, style = 'burst', more = {}) {
   const ms = more.ms || (shout ? 1000 : style === 'cloud' ? 850 : more.big ? 800 : 620), r = shout ? -3 : (turn = -turn || 7); q.ends = now + ms; if (shout) q.e.style.transformOrigin = `${n1(tx)}px ${n1(ty)}px`; // a shout grows out of the mouth
   play(q, q.e, (hud.calm ? CALM : IN)(r), ms).onfinish = () => hide(q); if (style !== 'shout') drawn = true;
 }
-// The big one. It sits between the flying opponent's feet and the player's head, so both stay in view and the timing bar below stays clear.
-function whabbam(pts = '', tag = '') {
+// The big one: it slams across the middle at the moment of impact, then gets out of the way to just under the score, so that the flight and the timing bar can be seen.
+function whabbam({ pts = '', tag = '', ko }) {
   const q = all.find(a => a.style === 'whabbam'), W = Math.min(innerWidth, 620), H = innerHeight; all.forEach(hide); hud.hush();
-  const size = Math.min(110, (W - 30) / em(LAUNCH)), w = W * 1.06, h = size * 2.7, [shade, skin, tone, core] = q.paths, calm = hud.calm;
+  const size = Math.min(110, (W - 30) / em(LAUNCH)), w = W * 1.06, h = size * 2.7, [shade, skin, tone, core] = q.paths, calm = hud.calm, cy = H * (H < 640 ? .54 : .565), up = hud.roof + h * .37;
   shade.setAttribute('d', star(w * 1.16, h * 1.2, 21, .3, 4)); skin.setAttribute('d', star(w, h, 21, .24, 9)); tone.setAttribute('d', star(w, h, 21, .24, 9)); core.setAttribute('d', star(w * .84, h * .7, 21, .2, 2));
-  q.at.style.transform = `translate(${n1(innerWidth / 2)}px, ${n1(H * (H < 640 ? .54 : .565))}px)`; q.b.style.fontSize = n1(size) + 'px'; q.pts.textContent = pts; q.pts.style.fontSize = n1(size * .42) + 'px'; q.pts.style.top = n1(size * .78) + 'px'; q.tag.textContent = tag; q.tag.style.fontSize = n1(size * .46) + 'px'; q.tag.style.top = n1(-size * .8) + 'px'; q.at.hidden = false; drawn = true;
-  if (calm) return void (play(q, q.e, CALM(-4), 860).onfinish = () => hide(q));
-  play(q, q.e, [{ opacity: 1, transform: 'scale(1) rotate(-4deg)' }, { opacity: 1, transform: 'scale(1.03) rotate(-4deg)', offset: .8 }, { opacity: 0, transform: 'scale(1.3) rotate(-4deg)' }], 860).onfinish = () => hide(q);
+  q.at.style.transform = `translate(${n1(innerWidth / 2)}px, ${n1(calm ? up : cy)}px)`; q.b.style.fontSize = n1(size) + 'px'; q.pts.textContent = pts; q.pts.style.fontSize = n1(size * .42) + 'px'; q.pts.style.top = n1(size * .78) + 'px'; q.tag.textContent = tag; q.tag.style.fontSize = n1(size * .46) + 'px'; q.tag.style.top = n1(-size * .8) + 'px'; q.at.hidden = false; drawn = true;
+  if (ko) hud.hold = .55; // the K.O. takes its place
+  if (calm) return void (play(q, q.e, CALM(-4).map(k => ({ ...k, scale: .62 })), ko ? 620 : 960).onfinish = () => hide(q));
+  if (ko) play(q, q.e, [[1, 1], [1, 1.03], [0, 1.4]].map(([opacity, k], i) => ({ opacity, transform: `scale(${k}) rotate(-4deg)`, offset: [0, .8, 1][i] })), 680).onfinish = () => hide(q);
+  else play(q, q.e, [[1, 0, 1, 0], [1, 0, 1.03, .42], [1, up - cy - 10, .56, .57], [1, up - cy, .62, .63], [1, up - cy, .63, .87], [0, up - cy, .8, 1]].map(([opacity, y, k, offset]) => ({ opacity, transform: `translateY(${n1(y)}px) scale(${k}) rotate(-4deg)`, offset })), 960).onfinish = () => hide(q);
   play(q, shade, [{ transform: 'scale(.1) rotate(-30deg)' }, { transform: 'scale(1.12) rotate(4deg)', offset: .5 }, { transform: 'none' }], 230); for (const [i, p] of [skin, tone, core].entries()) play(q, p, [{ transform: 'scale(.05)' }, { transform: 'scale(1.15)', offset: .55 }, { transform: 'none' }], 240, { delay: 30 + i * 25 });
   [...q.b.children].forEach((u, i) => play(q, u, [{ opacity: 0, transform: `translateY(-70%) scale(2.1) rotate(${i % 2 ? 24 : -24}deg)` }, { opacity: 1, transform: `translateY(8%) scale(1.12, .84) rotate(${i % 2 ? 5 : -5}deg)`, offset: .5 }, { opacity: 1, transform: 'translateY(-10%) scale(.95, 1.1)', offset: .75 }, { opacity: 1, transform: 'none' }], 230, { delay: 50 + i * 34 }));
   play(q, q.pts, SMALL, 180, { delay: 300 }); play(q, q.tag, SMALL, 180, { delay: 380 }); hud.flash('#ff4bd8', .8);
@@ -73,7 +75,7 @@ export function show(e, g) { toys = g; drawn = false; tell(e, g); if (drawn) qui
 function tell(e, g) {
   switch (e.type) {
     case 'combo': {
-      const pts = '+' + e.pts; if (e.id === 'launch') return bubble(0, 0, LAUNCH, 'whabbam', { pts, tag: e.broke ? 'COMBO BREAKER!' : '' });
+      const pts = '+' + e.pts; if (e.id === 'launch') return bubble(0, 0, LAUNCH, 'whabbam', { pts, tag: e.broke ? 'COMBO BREAKER!' : '', ko: g.sim.foe.state === 'ko' });
       const [w, color] = MOVE[e.id], [x, y] = beside(g, g.him.torso, e.id === 'spin' ? e.hand === 'left' : e.hand !== 'left', 6); hud.hush(); /* the row's own points replace those of its last punch */
       bubble(x, y, w, 'burst', { color, pts, big: !!e.stun }); if (e.stun) hud.word(e.name, '', color, .95, 'high'); break; // a row that did not stun him is worth a small word and no title
     }
