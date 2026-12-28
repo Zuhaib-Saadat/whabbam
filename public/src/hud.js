@@ -2,8 +2,8 @@
 import { star } from './bubbles.js';
 import { STREAK_STEP, HEATS, DODGE, STRIKE, BUFFS, JUGGLE, COMBOS, COUNTER } from './sim.js';
 export const BUFF = { iron: ['IRON GLOVES', 'DOUBLE DAMAGE', '#aab8d0'], fire: ['FIRE FISTS', 'PUNCH THROUGH GUARDS', '#ff7a3d'], eyes: ['QUICK EYES', 'HE SLOWS DOWN', '#5bb8ff'], gold: ['GOLDEN GLOVES', 'DOUBLE POINTS', '#ffd23f'] };
-const $ = id => document.getElementById(id), el = {}; for (const id of ['hud', 'hearts', 'foeName', 'foeHp', 'foeLag', 'score', 'streak', 'mult', 'heat', 'cueWord', 'bubble', 'zone', 'pops', 'word', 'flash', 'cue-left', 'cue-right', 'cue-duck', 'meter', 'buff', 'teach', 'teachDots', 'skip', 'clock', 'scoreBox']) el[id] = $(id);
-const HEAT_COL = ['#9be8ff', '#ffe08a', '#ffb347', '#ff7a3d', '#ff4b4b', '#ff4bd8'], HEART = '<svg viewBox="0 0 100 92"><path d="M50 88 L10 46 C-10 18 26 -10 50 18 C74 -10 110 18 90 46 Z"/></svg>';
+const $ = id => document.getElementById(id), el = {}; for (const id of ['hud', 'foeName', 'foeHp', 'foeLag', 'score', 'streak', 'mult', 'heat', 'cueWord', 'bubble', 'zone', 'pops', 'word', 'flash', 'cue-left', 'cue-right', 'cue-duck', 'meter', 'buff', 'teach', 'teachDots', 'skip', 'clock', 'scoreBox']) el[id] = $(id);
+const HEAT_COL = ['#9be8ff', '#ffe08a', '#ffb347', '#ff7a3d', '#ff4b4b', '#ff4bd8'];
 // ---- parts added to the page here: the word under the multiplier, the rhythm of his combo, and which timed move is possible right now
 const TOUCH = matchMedia('(pointer:coarse)').matches || new URLSearchParams(location.search).has('touch');
 const ARROW = { left: 'M8 50 L52 10 V32 H92 V68 H52 V90 Z', right: 'M92 50 L48 10 V32 H8 V68 H48 V90 Z', duck: 'M50 92 L10 48 H32 V8 H68 V48 H90 Z', up: 'M50 8 L90 52 H68 V92 H32 V52 H10 Z', side: 'M2 50 L34 16 V37 H66 V16 L98 50 L66 84 V63 H34 V84 Z', any: 'M2 36 L30 8 V25 H70 V8 L98 36 L70 64 V47 H63 V64 H82 L50 97 L18 64 H37 V47 H30 V64 Z', turn: 'M96 88 C100 44 76 26 46 27 V5 L4 41 L46 77 V54 C62 52 72 62 70 88 Z', tap: 'M26 60 C4 56 2 34 20 30 C20 6 84 2 88 34 C90 52 80 62 74 66 V92 H30 V66 Z', star: 'M50 6 L63 37 L96 40 L71 62 L79 95 L50 77 L21 95 L29 62 L4 40 L37 37 Z' };
@@ -39,7 +39,7 @@ export const hud = {
     const f = sim.foe, c = f.combo;
     if (c && c !== tune) {
       tune = c; tuneOut = 0; wide = Math.min(innerWidth, 620) - 78; t0 = c.beats[0].at - 1.15; t1 = c.total; marks.forEach((m, i) => { const b = c.beats[i]; m.hidden = !b; if (!b) return; const need = b.kind === 'hook' ? 'duck' : b.kind === 'overhead' ? b.hand : b.kind === 'upper' || b.kind === 'kick' ? 'side' : 'any'; m.firstChild.firstChild.setAttribute('d', b.fake ? '' : ARROW[need]); m.style.setProperty('--x', ((b.at - t0) / (t1 - t0) * wide).toFixed(1) + 'px'); }); last.at = -1;
-      const free = Math.min(innerWidth, 620) - 240, k = Math.min(.62, free / (em(el.score.textContent) * 46)); el.scoreBox.style.setProperty('--k', k.toFixed(2)); el.hud.classList.add('tuned'); el.tune.className = 'on';
+      const free = Math.min(innerWidth, 620) - (el.hud.classList.contains('pumped') ? 326 : 240), k = Math.min(.62, free / (em(el.score.textContent) * 46)); el.scoreBox.style.setProperty('--k', k.toFixed(2)); el.hud.classList.add('tuned'); el.tune.className = 'on';
     }
     if (!tune) return;
     if (!c) { if (!tuneOut) { tuneOut = .75; const all = f.why === 'tired' && f.state === 'stun'; el.tune.className = all ? 'on all' : f.state === 'gloat' ? 'on bad' : 'cut'; /* a WHABBAM! knocks the whole strip off its nail */ if (all) marks.forEach(m => m.className = 'in'); else if (f.state === 'gloat') marks[Math.min(tune.i, 9)].className = 'bad'; } else if ((tuneOut -= dt) <= 0) this.untune(); return; }
@@ -55,10 +55,9 @@ export const hud = {
   untune() { tune = null; tuneOut = 0; el.tune.className = ''; el.hud.classList.remove('tuned'); },
   hush() { el.pops.textContent = ''; }, // the big word wants no numbers around it
   show(on) { el.hud.hidden = !on; }, touch(on) { el.hud.classList.toggle('bytouch', on); },
-  reset(sim) { rules = sim; popT = -9; this.top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--st')) || 0; const timed = !!sim.mode.clock; el.clock.hidden = !timed; el.hearts.hidden = timed; el.clock.className = ''; shown = 0; last = {}; lag = 1; el.hearts.innerHTML = HEART.repeat(sim.maxHp); anim?.cancel(); chipAnim?.cancel(); el.pops.textContent = ''; flash = 0; this.untune(); this.prompt(null); },
+  reset(sim) { rules = sim; popT = -9; this.top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--st')) || 0; const timed = !!sim.mode.clock; el.clock.hidden = !timed; el.clock.className = ''; shown = 0; last = {}; lag = 1; anim?.cancel(); chipAnim?.cancel(); el.pops.textContent = ''; flash = 0; this.untune(); this.prompt(null); },
   calm: false, hold: 0 /* seconds the next K.O. waits for the word before it */, top: 0 /* pixels under a notch */, get roof() { return el.hud.classList.contains('lesson') ? el.teach.offsetTop + el.teach.offsetHeight + 8 : 168 + this.top; }, /* nothing that pops up may stand above this */ bump(n = 1) { bump = Math.min(1.5, bump + n); }, multUp() { mb = 1; }, lost() { lost = 1; },
-  hurt(hp) { const h = el.hearts.children[hp]; if (h) h.setAttribute('class', 'off gone'); this.flash('#ff2a2a', 1); },
-  heal(hp) { const h = el.hearts.children[hp - 1]; if (h) h.setAttribute('class', 'gone'); this.flash('#3ddbb4', .6); },
+  hurt() { this.flash('#ff2a2a', 1); }, heal() { this.flash('#3ddbb4', .6); }, // the hearts themselves are drawn in hearts.js
   lesson(tut, good) { const on = !!tut && !tut.done; el.hud.classList.toggle('lesson', on); el.teach.hidden = el.skip.hidden = !on; if (!on) return; const s = tut.step; el.teach.children[0].textContent = s.say; el.teach.children[1].textContent = s.sub; el.teachDots.innerHTML = tut.steps.map((_, i) => `<i class="${i < tut.i ? 'on' : ''}"></i>`).join(''); el.teach.className = good ? 'good' : ''; },
   flash(c, v) { if (hud.calm) v *= .3; el.flash.style.setProperty('--c', c); flash = v; },
   // points: kept inside the screen however long they are, below the score (only the clock's own stand beside it) and above the timing display
