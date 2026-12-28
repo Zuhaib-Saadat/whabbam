@@ -5,6 +5,7 @@ export class Gestures {
   down(id, x, y, t) {
     const strip = this.o.strip && y > this.o.h * (1 - this.o.strip);
     this.f.set(id, { x, y, t, hand: x < this.o.w / 2 ? 'left' : 'right', done: false, strip, held: false });
+    if (!strip && this.o.eager?.()) { this.f.get(id).done = true; this.emit({ punch: 'jab', hand: x < this.o.w / 2 ? 'left' : 'right' }); } // he is in the air: the touch itself is the punch, because lifting the finger takes longer than the smallest range lasts
   }
   // Call every frame. A finger that stays put winds up a special, but only when o.ready() says there is one to use.
   tick(t) { for (const f of this.f.values()) if (!f.done && !f.held && !f.strip && t - f.t > this.o.hold && this.o.ready?.()) { f.held = true; } }
