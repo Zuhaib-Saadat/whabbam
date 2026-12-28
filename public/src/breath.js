@@ -67,10 +67,10 @@ export function step(g, dt) {
   const jump = v - last; last = v; if (abs(jump) > .034) { hold = jump > 0 ? .1 : .3; set('up', jump > 0, x => part.classList.toggle('up', x)); if (jump > 0 && !calm && !p.hurt) { swell(face, 1.5, 380); swell(bar.firstChild, '1 1.35', 300); } }
   if (hold > 0) hold -= dt; else { lo += min(max(0, v - lo), dt * 1.3); hi -= min(max(0, hi - v), dt * 1.1); } lo = min(lo, v); hi = max(hi, v); if (abs(jump) < .034 && was.up !== true) lo = v;
   set('lo', lo.toFixed(3), x => { fill.style.transform = `translateX(${(x - 1) * 100}%)`; }); set('hi', hi.toFixed(3), x => { part.style.transform = `translateX(${(x - 1) * 100}%)`; });
-  const stars = p.woozy > 0, air = !stars && v < 1 && p.rested > BREATH.REST; // air: it is coming back, which takes a while, so a gleam runs along the bar to show it
+  const stars = p.woozy > 0, air = !stars && v < 1 && p.rested * sim.gear.back > BREATH.REST; // air: it is coming back, which takes a while, so a gleam runs along the bar to show it
   set('c', (p.winded ? spent ? 'low empty' : 'low' : '') + (stars ? ' stars' : air ? ' air' : ''), x => { bar.className = x; }); set('b', stars ? 'NO AIR!' : spent ? 'BREATHE!' : 'TIRED!', x => { word.textContent = x; });
-  if (spent && was.gasp !== true && sim.t - nag > 15) { nag = sim.t; heard = min(heard, 2); g.buzz([12, 70, 12, 70, 12]); } was.gasp = spent;
-  if (!p.winded || p.dead) { heard = max(0, heard - dt * .3); breaths = lung.n; set('s', 1, x => { face.style.scale = x; }); } else if (dt) {
+  if (spent && was.gasp !== true && sim.t - nag > 15) { nag = sim.t; g.buzz([12, 70, 12, 70, 12]); } was.gasp = spent;
+  if (!p.winded || p.dead) { heard = max(0, heard - dt * .12); breaths = lung.n; set('s', 1, x => { face.style.scale = x; }); } else if (dt) {
     if (!calm) set('s', (1 + lung.v * (spent ? .12 : .07)).toFixed(2), x => { face.style.scale = x; });
     if (lung.n !== breaths) { // blowing like a whale, on the side you can see him from
       breaths = lung.n; heard++; const s = breaths % 2 ? 1 : -1; g.sfx('puff', { spent, vol: max(.4, 1 - heard * .08) }); for (const k of spent ? [s, -s] : [s]) blow(g, spent ? .95 : .8, k * .3, -.06, -.2, k * (spent ? 1 : .75), .35);
@@ -88,7 +88,7 @@ export function show(e, g) {
       for (const i of [0, 1, 2]) blow(g, .34, s * .1, .2, 0, s * (.8 + i * .5), 1.2 + i * .5, 1); g.sfx('miss'); g.buzz(6); break;
     }
     case 'parry': me.trip = null; smug = 0; break; // he has caught it, and that is another story
-    case 'winded': g.sfx('winded'); g.buzz([10, 60, 10]); breaths = lung.n; lung.at = 0; break;
+    case 'winded': g.sfx('winded'); if (sim.t - nag > 15) g.buzz([10, 60, 10]); breaths = lung.n; lung.at = 0; break;
     case 'fresh': me.sigh = .5; if (!me.trip) blow(g, 1.15, .24, .1, -.2, .35, .9); if (!g.set.calm) swell(face, 1.35, 420); g.sfx('fresh'); break;
   }
 }
