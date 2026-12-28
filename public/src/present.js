@@ -58,7 +58,7 @@ export class Present {
 
 // ---------------------------------------------------------------- the box: drawn on the page, and built of toy bricks in the ring
 const PINK = '#ff5fae', GOLD = '#ffd23f', CREAM = '#fff4dc';
-const picture = (cls = '') => `<svg class="gift ${cls}" viewBox="0 0 120 124" aria-hidden="true"><g class="all"><path class="gap" d="M21 40 H102 V84 H21 Z"/><g class="eyes"><circle cx="44" cy="46" r="10"/><circle cx="68" cy="50" r="10"/><g><circle cx="44" cy="46" r="5"/><circle cx="68" cy="50" r="5"/></g></g>
+const picture = (cls = '') => `<svg class="gift ${cls}" viewBox="0 0 120 124" aria-hidden="true"><g class="all"><path class="gap" d="M21 42 H94 V84 H21 Z"/><g class="eyes"><circle cx="37" cy="48" r="9.5"/><circle cx="59" cy="52" r="9.5"/><g><circle cx="37" cy="48" r="4.8"/><circle cx="59" cy="52" r="4.8"/></g></g>
   <rect class="wrap" x="18" y="58" width="84" height="58" rx="7"/><path class="dot" d="M28 74h.1M40 96h.1M82 96h.1M92 74h.1"/><path class="bind" d="M50 59 H70 V115 H50 Z"/><g class="lid"><rect class="wrap" x="11" y="37" width="98" height="25" rx="7"/><path class="bind" d="M50 38 H70 V61 H50 Z"/><path class="bow" d="M60 34 C40 4 14 12 24 27 C30 36 48 36 60 34 C80 4 106 12 96 27 C90 36 72 36 60 34 Z"/><circle class="bow" cx="60" cy="32" r="8"/></g></g></svg>`;
 let crate = null, building = false, act = null, queue = []; const HI = 1.35, LONG = 1.3, DEEP = 1.15, THUD = .28, POP = 1.1, JOLT = [.46, .66, .86], quiet = () => document.body.classList.contains('calm');
 async function build(g) { // once, while the present is still waiting on the page
