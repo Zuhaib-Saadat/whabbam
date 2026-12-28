@@ -1,9 +1,9 @@
 // Shared high scores. GitHub Pages can only host files, so scores live on the game's own server.
-import { trial, KEY } from './trial.js';
+import { trial, SAVES } from './trial.js';
 const HOME = 'https://zohaib-tailscale-server1.tailc58b8f.ts.net:10000/api/';
 const API = location.hostname.endsWith('github.io') ? HOME : new URL('api/', location.href).href;
-const get = (k, d) => { try { return JSON.parse(localStorage.getItem(KEY + k)) ?? d; } catch { return d; } };
-const put = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch {} };
+const get = (k, d) => { try { return JSON.parse(localStorage.getItem(SAVES + k)) ?? d; } catch { return d; } };
+const put = (k, v) => { try { localStorage.setItem(SAVES + k, JSON.stringify(v)); } catch {} };
 export const NAME_MAX = 10;
 export const cleanName = s => String(s ?? '').toUpperCase().replace(/[^A-Z0-9 !.-]/g, '').replace(/ +/g, ' ').slice(0, NAME_MAX);
 

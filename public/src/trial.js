@@ -2,12 +2,12 @@
 // it keeps its own progress, copied once from the real one, and never sends a score or a name (net.js). On the menu it says what it is.
 // Published test versions always get this file from main, so a branch cannot switch it off by mistake.
 export const trial = location.pathname.match(/\/try\/(\d+)\//)?.[1] || '';
-export const KEY = trial ? `slipslam.try${trial}.` : 'slipslam.'; // what the names in localStorage start with
+export const SAVES = trial ? `slipslam.try${trial}.` : 'slipslam.'; // what the names in localStorage start with
 if (trial) {
   try {
-    if (!localStorage.getItem(KEY + 'copied')) {
+    if (!localStorage.getItem(SAVES + 'copied')) {
       const own = Object.keys(localStorage).filter(k => k.startsWith('slipslam.') && !/^slipslam\.(try\d|player$|unsent$)/.test(k)); // who he is to the scoreboard and what it has not heard yet stay with the real game
-      for (const k of own) localStorage.setItem(KEY + k.slice(9), localStorage.getItem(k)); localStorage.setItem(KEY + 'copied', '1');
+      for (const k of own) localStorage.setItem(SAVES + k.slice(9), localStorage.getItem(k)); localStorage.setItem(SAVES + 'copied', '1');
     }
   } catch { /* no storage: plays like a newcomer */ }
   const v = new URL(import.meta.url).searchParams.get('v'), name = 'TEST VERSION ' + trial; document.title = `Test ${trial}: Whabbam!`;
