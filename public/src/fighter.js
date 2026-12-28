@@ -102,7 +102,7 @@ export class Fighter {
   }
   trim(dt) { // the loose bits: ribbons, wings, capes and propellers
     if (this.c.tail) { this.c.tail.rotation.x = -.5 - this.head.vel[2] * .1 + Math.sin(this.t * 5) * .1; this.c.tail.rotation.z = this.head.vel[0] * .12; }
-    for (const [m, s] of this.c.torso.flaps || []) if (s) m.rotation.y = s * (.35 + Math.sin(this.t * 9) * .3); else m.rotation.x = .16 + Math.sin(this.t * 3) * .06 + clamp(Math.abs(this.torso.vel[0]) * .12 + this.torso.vel[1] * -.12, 0, .7);
+    for (const [m, s, live] of this.c.torso.flaps || []) if (live) live(m, this, dt); else if (s) m.rotation.y = s * (.35 + Math.sin(this.t * 9) * .3); else m.rotation.x = .16 + Math.sin(this.t * 3) * .06 + clamp(Math.abs(this.torso.vel[0]) * .12 + this.torso.vel[1] * -.12, 0, .7);
     if (this.c.head.spin) this.c.head.spin.rotation.y += dt * (6 + Math.abs(this.head.vel[0] + this.head.vel[1]) * 12);
   }
 
@@ -119,7 +119,7 @@ export class Fighter {
   foe(sim, dt) {
     const f = sim.foe, a = f.atk; this.t += dt; let mood = 'calm', glow = 0; const [, hy] = this.S.head, w = this.S.stance;
     for (const h of ['left', 'right']) { this.gloves[h].obj.skin.emissive.set('#000'); this.gloves[h].obj.skin.color.set('#fff'); }
-    if (f.state === 'ko') return this.launch(f, dt);
+    if (this.S.hop) roo.loose(this, sim, dt); if (f.state === 'ko') return this.launch(f, dt);
     this.body.position.set(0, 0, 0); this.body.rotation.set(0, 0, 0); this.body.scale.setScalar(1); this.root.visible = true;
     if (f.state === 'enter') { // drops in from above and lands with a squash
       const u = clamp(f.t / .55); this.shadow.visible = true; this.body.position.y = (1 - u * u) * 6; this.stand(0); for (const s of [-1, 1]) this.glove(s < 0 ? 'left' : 'right', f.t < .6 ? [s * .95, 2.1, .2] : f.t < 1.1 ? [s * .8, 1.95 + Math.sin(f.t * 22) * .15, .3] : [s * .3, 1.45, .6]);
@@ -149,6 +149,7 @@ export class Fighter {
       const s = a.hand === 'left' ? -1 : 1; o = this.stand(this.t, { x: -s * .22, y: -.12, z: .35, roll: s * .35, nod: .4 }); this.glove(a.hand, [-s * .45, .7, .95]); this.glove(a.hand === 'left' ? 'right' : 'left', [-s * .85, 1.0, -.1]); mood = 'shock';
     } else if (f.state === 'gloat') { o = this.stand(this.t * 1.6, { y: .04, nod: -.2 }); for (const s of [-1, 1]) this.glove(s < 0 ? 'left' : 'right', [s * .62, 1.0 + Math.sin(this.t * 14 + s) * .08, .4]); mood = 'glee'; }
     else { o = this.stand(this.t, { x: Math.sin(this.t * 1.3) * .1 }); guard(); }
+    if (f.combo) mood = calls.groove(this, sim) || mood; // his whole body keeps time
     if (f.flinch > 0) mood = 'ouch'; if (mood === 'calm' && sim.angry) mood = 'angry'; this.mood(mood); this.aimX = o.x; this.finish(dt);
   }
   // being hit throws the parts about; the springs bring them back

@@ -22,7 +22,7 @@ import * as ground from './ground.js';
 import * as air from './air.js';
 import * as calls from './calls.js';
 import * as bubbles from './bubbles.js';
-import { openGym } from './gym.js';
+import * as gym from './gym.js';
 import { NAME, logo } from './brand.js';
 
 const $ = id => document.getElementById(id), qs = new URLSearchParams(location.search);
@@ -55,7 +55,7 @@ function onTilt(e) { if (e.beta == null) return; sensorAt = performance.now(); i
 async function askTilt() {
   if (!touch || set.dodge !== 'tilt') { applyDodge(); return; }
   let ok = typeof DeviceOrientationEvent !== 'undefined'; try { if (ok && DeviceOrientationEvent.requestPermission) ok = await DeviceOrientationEvent.requestPermission() === 'granted'; } catch { ok = false; }
-  askedAt = performance.now(); wantTilt = ok; if (ok) { removeEventListener('deviceorientation', onTilt); addEventListener('deviceorientation', onTilt); setTimeout(() => { if (sensorAt < askedAt) { wantTilt = false; applyDodge(); if (state === 'play') hud.word('NO TILT', 'SWIPE THE BOTTOM STRIP TO DODGE', '#fff4dc', 2.6); } }, 1500); }
+  askedAt = performance.now(); wantTilt = ok; if (ok) { removeEventListener('deviceorientation', onTilt); addEventListener('deviceorientation', onTilt); setTimeout(() => { if (sensorAt < askedAt) { wantTilt = false; applyDodge(); if (state === 'play') { hud.word('NO TILT', 'SWIPE THE BOTTOM STRIP TO DODGE', '#fff4dc', 2.6); if (lesson) { lesson.speak?.(touch, false); hud.lesson(lesson); } } } }, 1500); }
   applyDodge(); if (!ok) hud.word('NO TILT', 'SWIPE THE BOTTOM STRIP TO DODGE', '#fff4dc', 2.6);
 }
 let grip = null; // turning your boxer round with a finger, or poking him
@@ -78,7 +78,7 @@ const g = {
   get me() { return me; }, get him() { return him; }, get sim() { return sim; }, get lesson() { return lesson; }, get state() { return state; }, fx, hud, club, store, set, touch, V: new THREE.Vector3(), at, buzz, sfx: (n, v) => audio.sfx(n, v), bubble: bubbles.bubble,
   stop(secs) { freeze = Math.max(freeze, secs); }, slow(secs, to = .3) { slow = secs; slowTo = to; }, joy(v) { joy = Math.max(joy, v); },
   show: (...a) => show(...a), on: (...a) => on(...a), $, face: n => face(n), title: () => title(), modes: () => modes(), fight: o => fight(o), byTouch: () => byTouch(), leave() { state = 'title'; title(); },
-}, PARTS = [ground, air, calls, bubbles];
+}, PARTS = [ground, air, calls, bubbles, gym];
 function react(e) {
   if (state === 'play' && !lesson) count(tally, e, sim.foe.d);
   for (const part of PARTS) part.show(e, g);
@@ -173,7 +173,7 @@ const STAR = '<path d="M50 6 L63 37 L96 40 L71 62 L79 95 L50 77 L21 95 L29 62 L4
 const face = n => `faces/${n}.png`, wins = () => store.get('ladder', {}), bestOf = id => id === 'gauntlet' ? best() : id === 'rush' ? store.get('best.rush', 0) : Object.values(wins()).reduce((a, w) => a + w.score, 0), open = () => { const w = wins(); let n = 0; while (n < LADDER.length && w[LADDER[n]]) n++; return n; }, shut = i => i > open() && !LADDER.slice(i).some(k => wins()[k]); /* a newcomer in the middle does not lock what was already beaten */ // how many have been beaten in a row
 function modes() {
   const w = wins(), got = Object.values(w).reduce((a, x) => a + x.stars, 0), card = (id, c, img, t, s) => `<button class="mode" id="m-${id}" style="--c:${c}"><img src="${face(img)}" alt=""><span>${t}<small>${s}</small></span></button>`, b = id => bestOf(id) ? 'Best: ' + num(bestOf(id)) : '';
-  show(`<h2>PICK A FIGHT</h2>${card('gauntlet', '#ff4b4b', 'chef', 'Gauntlet', b('gauntlet') || 'How many can you knock out?')}${card('ladder', '#3d6bff', 'champ', 'Title Ladder', got ? `${open()} of ${LADDER.length} beaten, ${got} stars` : 'Eleven boxers between you and the belt')}${card('rush', '#1fa98f', 'disco', '60-Second Rush', b('rush') || 'Knockouts win you more time')}<div class="pair"><button class="btn" id="back">Back</button><button class="btn" id="learn">The gym</button></div>`, true); on('learn', () => openGym(g));
+  show(`<h2>PICK A FIGHT</h2>${card('gauntlet', '#ff4b4b', 'chef', 'Gauntlet', b('gauntlet') || 'How many can you knock out?')}${card('ladder', '#3d6bff', 'champ', 'Title Ladder', got ? `${open()} of ${LADDER.length} beaten, ${got} stars` : 'Eleven boxers between you and the belt')}${card('rush', '#1fa98f', 'disco', '60-Second Rush', b('rush') || 'Knockouts win you more time')}${gym.nudge(g)}<div class="pair"><button class="btn" id="back">Back</button><button class="btn" id="learn">The gym</button></div>`, true); on('learn', () => gym.openGym(g));
   on('m-gauntlet', () => { mode = MODES.gauntlet; fight(); }); on('m-rush', () => { mode = MODES.rush; fight(); }); on('m-ladder', ladder); on('back', title);
 }
 function ladder() {
@@ -194,16 +194,16 @@ function winnings(practice, extra) {
 }
 function countUp() { const e = $('earned'); if (!e) return; const n = +e.dataset.n, t0 = performance.now(); let was = -1; const go = () => { if (!e.isConnected) return; const u = Math.min(1, (performance.now() - t0) / 900), v = Math.round(n * u); e.textContent = '+' + num(v); const k = Math.floor(u * 9); if (k !== was && n) { was = k; audio.sfx('coin', k); } if (u < 1) requestAnimationFrame(go); }; go(); }
 function over() {
-  if (state !== 'play') return; state = 'over'; hud.show(false); const id = mode.id, practice = ['debug', 'foe'].some(q => qs.has(q)) && !qs.has('send'); let run = null, top = false, html = '', extra = 0; const spoils = () => winnings(practice, extra), closet = '<button class="btn" id="closet">Locker room</button>';
+  if (state !== 'play') return; state = 'over'; hud.show(false); const id = mode.id, practice = ['debug', 'foe'].some(q => qs.has(q)) && !qs.has('send'); let run = null, top = false, html = '', extra = 0; const spoils = () => winnings(practice, extra), closet = '<button class="btn" id="closet">Locker room</button>', tip = sim.won ? null : gym.tip(g), drill = tip ? `<button class="btn" id="drill">Practise ${tip.name}</button>` : '';
   if (id === 'ladder') {
     const k = LADDER[rung], w = wins(), old = w[k], n = starsFor(sim.taken), last = rung === LADDER.length - 1;
     if (sim.won) { extra = 25 * Math.max(0, n - (old?.stars || 0)); w[k] = { stars: Math.max(n, old?.stars || 0), score: Math.max(sim.score, old?.score || 0), secs: Math.max(1, Math.ceil(sim.score > (old?.score || 0) ? sim.t : old.secs)), streak: Math.max(sim.bestChain, old?.streak || 0) }; store.set('ladder', w); const all = Object.values(w); run = { mode: id, score: bestOf('ladder'), kos: all.length, streak: Math.max(...all.map(x => x.streak)), secs: all.reduce((a, x) => a + x.secs, 0) }; if (last) audio.sfx('cheer', 1.6); [...Array(n)].forEach((_, i) => setTimeout(() => audio.sfx('hit', { kind: 'upper', chain: i * 2 }), 250 + i * 250)); }
-    html = `<h2>${sim.won ? last ? 'NEW CHAMPION!' : 'YOU WIN!' : 'KNOCKED OUT'}</h2>${sim.won ? stars(n, true) : `<img class="face" src="${face(k)}" alt="">`}<div class="big">${num(sim.score)}</div><p class="note" id="rank">${sim.won ? n === 3 ? 'Not a scratch!' : n === 2 ? 'No hits taken earns 3 stars' : 'Two hits or fewer earn 2 stars' : FOES[k].title + ' wins this one'}</p>${spoils()}${run && !net.name ? nameForm : ''}${sim.won && !last ? `<button class="btn main" id="next">NEXT FIGHT</button><button class="btn" id="go">Fight again</button>` : `<button class="btn main" id="go">${sim.won ? 'DEFEND THE BELT' : 'TRY AGAIN'}</button>`}<div class="pair">${closet}<button class="btn" id="quit">The ladder</button></div>`;
+    html = `<h2>${sim.won ? last ? 'NEW CHAMPION!' : 'YOU WIN!' : 'KNOCKED OUT'}</h2>${sim.won ? stars(n, true) : `<img class="face" src="${face(k)}" alt="">`}<div class="big">${num(sim.score)}</div><p class="note" id="rank">${sim.won ? n === 3 ? 'Not a scratch!' : n === 2 ? 'No hits taken earns 3 stars' : 'Two hits or fewer earn 2 stars' : FOES[k].title + ' wins this one'}</p>${spoils()}${run && !net.name ? nameForm : ''}${sim.won && !last ? `<button class="btn main" id="next">NEXT FIGHT</button><button class="btn" id="go">Fight again</button>` : `<button class="btn main" id="go">${sim.won ? 'DEFEND THE BELT' : 'TRY AGAIN'}</button>`}${drill}<div class="pair">${closet}<button class="btn" id="quit">The ladder</button></div>`;
   } else {
     const was = bestOf(id); top = sim.score > was; if (top) store.set(id === 'rush' ? 'best.rush' : 'best', sim.score); if (sim.score) run = { mode: id, score: sim.score, kos: sim.kos, streak: sim.bestChain, secs: Math.ceil(sim.t) };
-    html = `<h2>${top ? 'NEW BEST!' : id === 'rush' ? 'TIME IS UP' : 'KNOCKED OUT'}</h2><div class="big">${num(sim.score)}</div><p class="note" id="rank">${top ? '' : 'Your best: ' + num(bestOf(id))}</p>${spoils()}${run && !net.name ? nameForm : ''}${statBox()}<button class="btn main" id="go">AGAIN!</button><div class="pair">${closet}<button class="btn" id="quit">Main menu</button></div>`;
+    html = `<h2>${top ? 'NEW BEST!' : id === 'rush' ? 'TIME IS UP' : 'KNOCKED OUT'}</h2><div class="big">${num(sim.score)}</div><p class="note" id="rank">${top ? '' : 'Your best: ' + num(bestOf(id))}</p>${spoils()}${run && !net.name ? nameForm : ''}${statBox()}<button class="btn main" id="go">AGAIN!</button>${drill}<div class="pair">${closet}<button class="btn" id="quit">Main menu</button></div>`;
   }
-  partying = sim.won || top; show(html, true); countUp(); on('closet', () => { title(); openLocker(id === 'ladder' ? () => { title(); ladder(); } : title); }); on('go', () => fight()); on('next', () => { rung++; fight(); }); on('quit', id === 'ladder' ? () => { title(); ladder(); } : title);
+  partying = sim.won || top; show(html, true); countUp(); on('closet', () => { title(); openLocker(id === 'ladder' ? () => { title(); ladder(); } : title); }); on('drill', () => { title(); gym.openGym(g, tip); }); on('go', () => fight()); on('next', () => { rung++; fight(); }); on('quit', id === 'ladder' ? () => { title(); ladder(); } : title);
   if (!run || practice) return; const tell = () => { const r = $('rank'); if (r && net.state === 'sent' && net.rank) r.textContent = `World rank ${net.rank}` + (id === 'ladder' ? ' on the ladder' : top ? '' : `. Your best: ${num(bestOf(id))}`); };
   const sent = net.submit(run); if (net.name) sent.then(tell); else askName(() => net.flush().then(tell));
 }

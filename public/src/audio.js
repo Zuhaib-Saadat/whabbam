@@ -1,5 +1,6 @@
 // Everything is synthesised: no sound files to download.
-let ac, master, music, fx, vol = { music: .7, sfx: .8 }, noiseBuf, timer = 0, next = 0, beat = 0;
+import { FOES } from './foes.js';
+let ac, master, music, fx, vol = { music: .7, sfx: .8 }, noiseBuf, timer = 0, next = 0, beat = 0, song = null; // song: a boxer's combo is being sung, so everything else keeps its voice down
 export const audio = {
   boss: false, menu: false, heat: 0, // the music speeds up with the streak
   start() {
@@ -10,9 +11,9 @@ export const audio = {
     }
     if (ac.state !== 'running') ac.resume();
   },
-  volume(v) { vol = v; if (fx) { music.gain.value = .6 * v.music; fx.gain.value = 1.3 * v.sfx; } },
+  volume(v) { vol = v; if (fx) { music.gain.cancelScheduledValues(0); music.gain.value = .6 * v.music; fx.gain.value = 1.3 * v.sfx; } },
   suspend() { ac?.suspend(); }, resume() { ac?.resume(); },
-  play(on) { clearInterval(timer); timer = 0; if (on && ac) { next = ac.currentTime + .05; beat = 0; timer = setInterval(sched, 60); } },
+  play(on) { clearInterval(timer); timer = 0; if (ac) hush(0); if (on && ac) { next = ac.currentTime + .05; beat = 0; timer = setInterval(sched, 60); } },
   get playing() { return !!timer; },
   sfx(n, v) { if (ac && SFX[n]) SFX[n](ac.currentTime, v); },
 };
@@ -25,16 +26,48 @@ function noise(t, len, v, f0, f1, q = 1, type = 'bandpass', out = fx) {
   f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
   s.connect(f).connect(g).connect(out); s.start(t, Math.random()); s.stop(t + len + .02);
 }
+// the band steps back for this many seconds, or comes back in at once
+function hush(secs) { const t = ac.currentTime, full = .6 * vol.music; if (!secs) song = null; music.gain.cancelScheduledValues(t); music.gain.setTargetAtTime(secs ? full * .42 : full, t, .07); if (secs) music.gain.setTargetAtTime(full, t + secs, .3); }
 const thump = (t, f, v, n) => { tone(t, f, f * .32, .16, v, 'sine'); noise(t, .07, n, 2200, 300, .7); };
 const bell = (t, v) => { for (const [f, l] of [[880, 1.1], [1320, .8], [2217, .5], [2960, .35]]) tone(t, f, f * .995, l, v, 'sine'); noise(t, .03, v, 5000, 3000); };
+// Every boxer sings his combos on an instrument of his own: one note for each punch, .13 s before it lands. Dodge on the note and it is perfect.
+const VOICE = {
+  chef: (t, f, v) => { tone(t, f * 2, f * 1.99, .4, v * .85, 'sine'); tone(t, f * 5.4, f * 5.3, .16, v * .45, 'sine'); tone(t, f, f, .12, v * .5); noise(t, .03, v, 4200, 3000, 2); }, // pots and pans
+  snooze: (t, f, v) => { tone(t, f * 2, f * 2, .55, v * .65, 'sine'); tone(t, f, f, .4, v * .5, 'triangle'); tone(t, f * 8, f * 8, .07, v * .4, 'sine'); }, // a musical box
+  disco: (t, f, v) => { tone(t, f, f, .22, v); tone(t, f * 2, f * 2, .16, v * .9, 'sawtooth'); noise(t, .06, v, 7000, 6000, 1, 'highpass'); }, // clavinet and hi-hat
+  lumber: (t, f, v) => { tone(t, f * 2.2, f * 2, .17, v * 1.9, 'triangle'); tone(t, f * 5.2, f * 5, .06, v * 1.1, 'sine'); noise(t, .06, v * 2.6, 1500, 700, 3); }, // a wood block
+  nana: (t, f, v) => { tone(t, f * 2.03, f * 1.98, .26, v * 1.1, 'sine'); tone(t, f * 4, f * 3.95, .12, v * .25, 'sine'); noise(t, .2, v * .35, f * 2, f * 2, 9); }, // the cuckoo clock
+  orbit: (t, f, v) => { tone(t, f * 1.6, f * 2, .45, v * .65, 'sine'); tone(t + .02, f * 2.01, f * 2, .45, v * .4, 'sine'); tone(t, f, f, .3, v * .4, 'triangle'); }, // a singing saw from space
+  magic: (t, f, v) => { for (const [d, k] of [[0, 1], [.06, .5], [.12, .28]]) { tone(t + d, f * 2, f * 2, .22, v * k, 'triangle'); tone(t + d, f * 3, f * 3, .12, v * k * .5, 'sine'); } }, // a harp in a dark hall
+  roo: (t, f, v) => { tone(t, f * .55, f * 1.5, .11, v * 1.1, 'triangle'); tone(t + .1, f * 1.5, f, .18, v * 1.05, 'triangle'); tone(t + .1, f * 3, f * 2, .14, v * .4, 'sine'); tone(t, f * 1.1, f * 3, .1, v * .3); }, // boing
+  fizz: (t, f, v) => { tone(t, f, f * 2.4, .09, v * 1.2, 'sine'); tone(t + .07, f * 1.5, f * 3.4, .08, v * .8, 'sine'); tone(t, f, f, .16, v * .5, 'triangle'); noise(t + .02, .2, v * .4, 5000, 8000, 1, 'highpass'); }, // bubbles
+  maestro: (t, f, v) => { for (const k of [1, 1.006, 2]) tone(t, f * k, f * k, .32, v * .62, 'sawtooth'); tone(t, f / 2, f / 2, .3, v * .8, 'triangle'); }, // all the strings together
+  champ: (t, f, v) => { tone(t, f * .97, f, .32, v * .9, 'sawtooth'); tone(t, f * 1.5, f * 1.5, .3, v * .6, 'sawtooth'); tone(t, f * 2, f * 2, .26, v * .45); }, // two trumpets
+};
+const sing = (t, foe, note, v) => { const f = 392 * 2 ** ((note + (audio.boss ? -3 : 0)) / 12); VOICE[foe]?.(t, f, v); return f; };
 const SFX = {
-  punch: (t, v) => noise(t, v === 'jab' ? .07 : .13, .16, 900, v === 'upper' ? 4200 : 2400, 1.3),
+  // his combo in miniature, a third of its length or less, so that you have heard the rhythm before the first punch
+  call: (t, { foe, k }) => { const b = FOES[foe].combos[k].beats, len = b.reduce((a, x) => a + x.gap, 0), pace = Math.min(.36, .95 / len); song = { foe, f: 784 }; let at = t + .04; for (const x of b) { at += x.gap * pace; sing(at, foe, x.note, x.fake ? .06 : .16); } },
+  beat: (t, { foe, note, fake, wait = 0 }) => { song = { foe, f: sing(t + wait, foe, note, fake ? .1 : .3) }; if (!fake) tone(t + wait, 190, 70, .12, .4, 'sine'); }, hush: (t, secs) => hush(secs),
+  scratch: t => { noise(t, .07, .5, 700, 3400, 5); noise(t + .08, .1, .5, 3600, 600, 5); tone(t + .02, 620, 90, .22, .16, 'sawtooth'); }, // the needle is torn off his record
+  read: t => { [0, .1, .2].forEach(d => { tone(t + d, 523, 523, .08, .1); tone(t + d, 659, 659, .08, .1, 'triangle'); }); for (const f of [523, 659, 784, 1046]) { tone(t + .32, f, f, .5, .055, f === 1046 ? 'triangle' : 'square'); } noise(t + .32, .5, .16, 7000, 2500, .8); tone(t + .75, 420, 150, .5, .12, 'triangle'); noise(t + .75, .45, .12, 1100, 350, 1.5); },
+  flow: (t, n) => { const f = 587 * 2 ** ((n - 1) / 3); tone(t, f * 1.5, f, .06, .26, 'triangle'); tone(t + .05, f * 1.5, f * 1.5, .16, .16); noise(t, .03, .3, 2600, 1800, 3); },
+  combo: (t, id) => ({
+    gut: () => { thump(t, 150, 1, .8); tone(t, 330, 70, .34, .3, 'sawtooth'); noise(t + .03, .3, .5, 900, 220, 2); [196, 294, 392].forEach(f => tone(t + .04, f, f, .4, .12)); }, // the air goes out of him
+    onetwo: () => { thump(t, 230, 1, .9); [523, 659, 784].forEach((f, i) => tone(t + i * .05, f, f, .12, .14)); for (const f of [784, 1046, 1568]) tone(t + .15, f, f, .4, .1, 'triangle'); noise(t, .12, .5, 4000, 900, .7); }, // one, two, boom
+    spin: () => { noise(t, .06, .9, 3800, 1500, .6); thump(t, 180, 1, .6); for (let i = 0; i < 5; i++) tone(t + .06 + i * .07, 1175 - i * 120, 880 - i * 110, .09, .13, 'triangle'); tone(t, 700, 180, .25, .16); }, // slap, and round he goes
+    launch: () => { thump(t, 95, 1, 1); thump(t + .05, 210, .8, .8); noise(t, .55, .7, 3400, 160, .5); for (const f of [196, 294, 392, 588]) tone(t, f, f * 1.01, .5, .13, 'sawtooth'); noise(t + .1, .85, .35, 350, 6500, 1.4); tone(t + .1, 260, 2100, .8, .2, 'sine'); tone(t + .1, 262, 2130, .8, .08, 'triangle'); }, // WHAM, and off he flies
+  })[id]?.(),
+  juggle: (t, n) => { const f = [523, 698, 1046][n - 1] || 1046; thump(t, 170 + n * 30, .9, .6); tone(t, f * .75, f, .06, .2); tone(t + .05, f, f * (n < 3 ? 1.12 : 1), .25, .16); if (n < 3) noise(t + .04, .35, .22, 500, 3600, 1.4); else { noise(t, .5, .5, 3200, 140, .6); for (const k of [1.25, 1.5]) tone(t + .05, f * k, f * k, .35, .09, 'triangle'); tone(t + .08, 1900, 160, .22, .14, 'sine'); } },
+  drop: (t, v) => { if (v?.early) { tone(t, 466, 440, .16, .13, 'triangle'); tone(t + .17, 415, 392, .16, .13, 'triangle'); tone(t + .34, 370, 130, .5, .16, 'triangle'); tone(t + .34, 372, 131, .5, .04, 'sawtooth'); } else { tone(t, 600, 170, .3, .24, 'triangle'); noise(t + .22, .14, .5, 700, 200, 1); } },
+  punch: (t, v) => v === 'spin' ? [0, .13].forEach((d, i) => noise(t + d, .16, .22 + i * .1, 700, 3000 + i * 1500, 1.6)) : v === 'launch' ? (noise(t, .2, .4, 400, 5200, 1.2), tone(t, 180, 900, .16, .16, 'triangle')) : noise(t, v === 'jab' ? .07 : .13, .16, 900, v === 'upper' ? 4200 : 2400, 1.3),
   // the hit note climbs a scale as the streak grows
-  hit: (t, v) => { const k = { jab: 0, body: 1, hook: 2, upper: 3 }[v.kind]; thump(t, [210, 130, 175, 150][k], [.5, .7, .75, .95][k], [.45, .3, .6, .7][k]); if (k === 1) tone(t, 95, 45, .2, .4, 'sine'); const f = 392 * 2 ** ([0, 2, 4, 7, 9][v.chain % 5] / 12 + Math.min(2, Math.floor(v.chain / 5) * .5)); tone(t + .02, f, f, .1, .07, 'triangle'); },
+  hit: (t, v) => { if (v.armor) { tone(t, 270, 150, .1, .45, 'triangle'); return noise(t, .06, .4, 700, 300, 1.2); } /* he hardly feels it while he is busy with a combo */ const k = { jab: 0, body: 1, hook: 2, upper: 3 }[v.kind]; thump(t, [210, 130, 175, 150][k], [.5, .7, .75, .95][k], [.45, .3, .6, .7][k]); if (k === 1) tone(t, 95, 45, .2, .4, 'sine'); const f = 392 * 2 ** ([0, 2, 4, 7, 9][v.chain % 5] / 12 + Math.min(2, Math.floor(v.chain / 5) * .5)); tone(t + .02, f, f, .1, .07, 'triangle'); },
   block: t => { noise(t, .05, .35, 700, 350, 1.5); tone(t, 170, 130, .07, .22, 'triangle'); }, lean: t => noise(t, .16, .22, 500, 1700, .9),
-  wind: (t, v) => { const f = { straight: 300, hook: 240, upper: 180, overhead: 380 }[v]; tone(t, f, f * 1.7, .3, .07, 'sawtooth'); }, cue: (t, v) => { const f = v === 'hook' ? [780, 520] : v === 'upper' ? [620, 620] : [660, 880]; tone(t, f[0], f[0], .07, .2); tone(t + .08, f[1], f[1], .1, .2); },
-  strike: t => noise(t, .15, .4, 500, 2600, .8),
-  dodge: t => { tone(t, 520, 1040, .13, .15, 'triangle'); }, perfect: t => { [784, 1046, 1318, 1568].forEach((f, i) => tone(t + i * .04, f, f, .22, .14, 'triangle')); noise(t, .4, .14, 6000, 900, .8); },
+  wind: (t, v) => { if (v === 'kick') { tone(t, 150, 460, .16, .16, 'triangle'); tone(t + .15, 460, 240, .16, .12, 'triangle'); return; } const f = { straight: 300, hook: 240, upper: 180, overhead: 380 }[v] || 300; tone(t, f, f * 1.7, .3, song ? .03 : .07, 'sawtooth'); },
+  cue: (t, v) => { const f = v === 'hook' ? [780, 520] : v === 'upper' ? [620, 620] : v === 'kick' ? [494, 740] : [660, 880], k = song ? .08 : .2; tone(t, f[0], f[0], .07, k); tone(t + .08, f[1], f[1], .1, k); },
+  strike: t => noise(t, .15, song ? .2 : .4, 500, 2600, .8),
+  dodge: t => { tone(t, 520, 1040, .13, song ? .08 : .15, 'triangle'); }, perfect: t => { if (song) { tone(t, song.f * 2, song.f * 2, .2, .13, 'triangle'); tone(t + .05, song.f * 4, song.f * 4, .22, .08, 'triangle'); return noise(t, .2, .08, 7000, 3000, .8); } /* the tune answers an octave higher */ [784, 1046, 1318, 1568].forEach((f, i) => tone(t + i * .04, f, f, .22, .14, 'triangle')); noise(t, .4, .14, 6000, 900, .8); },
   hurt: t => { thump(t, 120, 1, .8); tone(t + .02, 330, 80, .3, .22, 'sawtooth'); }, dizzy: t => { for (let i = 0; i < 6; i++) tone(t + i * .09, 900 + (i % 2) * 260, 1100 + (i % 2) * 260, .09, .1, 'sine'); },
   ko: t => { thump(t, 90, 1, 1); noise(t, .7, .5, 2600, 120, .6); tone(t + .1, 300, 1900, .75, .13, 'sine'); }, twinkle: t => [1568, 2093, 2637, 3136].forEach((f, i) => tone(t + i * .05, f, f, .35, .09, 'sine')),
   bell: t => { bell(t, .16); }, over: t => { [0, .32, .64].forEach(d => bell(t + d, .16)); }, land: t => { thump(t, 80, .9, .4); }, cheer: (t, v = 1) => { noise(t, 1.3 * v, .17 * v, 900, 1500, .5); noise(t + .1, 1.1 * v, .1 * v, 1900, 1200, .6); },
