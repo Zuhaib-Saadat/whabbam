@@ -62,7 +62,7 @@ wrong('launch', [
 
 // ---- his counters, and breathing. Each of them is taken by every kind of pupil there is.
 const WAYS = [[true, true], [true, false], [false, false]], skill = (id, brain, [touch, tilt] = WAYS[0], secs = 90, stuck = false) => {
-  const l = SKILLS[id].make(touch, tilt); for (const s of l.steps) { assert.ok(s.say.length <= 26, s.say); assert.ok(s.sub.length <= 44, s.sub); } const r = play(l, { foe: 'chef', breath: !!l.breath }, brain, secs, stuck); for (const t of r.said) assert.ok(t.length <= 44, t); return r;
+  const l = SKILLS[id].make(touch, tilt); for (const s of l.steps) { assert.ok(s.say.length <= 26, s.say); assert.ok(s.sub.length <= 44, s.sub); } const r = play(l, { foe: 'chef', ...l.asks }, brain, secs, stuck); for (const t of r.said) assert.ok(t.length <= 44, t); return r;
 };
 // read: seconds before a pupil has read a new line and does something, react: from seeing an arrow or an opening to moving, gap: between two punches
 const pupil = (h, { read = 1.3, react = .35, gap = .45, kinds = ['jab'], dodge = true, answer = true, rest = true, late = .1 } = {}) => {
