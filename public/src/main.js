@@ -23,6 +23,7 @@ import * as air from './air.js';
 import * as calls from './calls.js';
 import * as bubbles from './bubbles.js';
 import * as breath from './breath.js';
+import * as counters from './counters.js';
 import * as gym from './gym.js';
 import { NAME, logo } from './brand.js';
 
@@ -79,7 +80,7 @@ const g = {
   get me() { return me; }, get him() { return him; }, get sim() { return sim; }, get lesson() { return lesson; }, get state() { return state; }, fx, hud, club, store, set, touch, V: new THREE.Vector3(), at, buzz, sfx: (n, v) => audio.sfx(n, v), bubble: bubbles.bubble,
   stop(secs) { freeze = Math.max(freeze, secs); }, slow(secs, to = .3) { slow = secs; slowTo = to; }, joy(v) { joy = Math.max(joy, v); },
   show: (...a) => show(...a), on: (...a) => on(...a), $, face: n => face(n), title: () => title(), modes: () => modes(), fight: o => fight(o), byTouch: () => byTouch(), leave() { state = 'title'; title(); },
-}, PARTS = [ground, air, calls, breath, bubbles, gym];
+}, PARTS = [ground, air, calls, counters, breath, bubbles, gym];
 function react(e) {
   if (state === 'play' && !lesson) count(tally, e, sim.foe.d);
   for (const part of PARTS) part.show(e, g);

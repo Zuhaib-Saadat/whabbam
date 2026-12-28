@@ -100,7 +100,8 @@ The files in `public/src/`:
 | `ground.js` | Gut Buster, One-Two-Boom and Turnaround: how they look |
 | `air.js` | WHABBAM! and juggling: flying, falling, and the camera that follows |
 | `calls.js` | the opponents' combos: how each boxer announces one, and being worn out |
-| `breath.js` | getting tired and being countered: the bar, the sweat, a miss, a caught punch |
+| `breath.js` | getting tired: the bar, the sweat, the panting, a punch that goes wide |
+| `counters.js` | the opponents' counters: how a punch is caught and comes back |
 | `roo.js` | the kangaroo's hop and his kick |
 | `bubbles.js` | the comic words. WHABBAM! is kept for the launcher and nothing else |
 | `gym.js` | the gym: the lessons and the sparring |

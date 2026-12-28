@@ -1,0 +1,6 @@
+/* ---- how much breath is left: a slim bar that sits on the special bar (breath.js) */
+#breath { position: absolute; left: 50%; bottom: calc(69px + var(--sb)); width: 196px; height: 15px; margin-left: -98px; border: 3px solid var(--ink); border-radius: 8px; background: #57407a; transition: opacity .1s; } .bytouch #breath { bottom: calc(17% + 31px); }
+#breath i { position: absolute; inset: 0; border-radius: 5px; background: linear-gradient(#8dfbc0, #2fc78f); transform-origin: left; } #breath u { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(28, 15, 46, .55); }
+#breath b { position: absolute; left: calc(100% + 5px); top: 50%; transform: translateY(-50%); font-weight: 400; font-size: 17px; line-height: 1; color: #ffb347; opacity: 0; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; } #breath.low b { opacity: 1; } #breath.low i { background: linear-gradient(#ffd98a, #ff9f1c); }
+#breath.empty i { background: linear-gradient(#ff9a9a, #ff4b4b); } #breath.empty b { color: #ff6b6b; } #breath.empty { animation: gasp .28s infinite alternate ease-in-out; } @keyframes gasp { to { transform: translateY(-2px); } } .calm #breath { animation: none; }
+@media (max-width: 350px) { #breath b { font-size: 13px; left: calc(100% + 2px); } }

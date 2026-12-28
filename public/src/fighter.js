@@ -6,7 +6,8 @@ import { ease, clamp, mix, curve } from './motion.js';
 import * as ground from './ground.js';
 import * as air from './air.js';
 import * as calls from './calls.js';
-import { droop } from './breath.js';
+import { droop, stray } from './breath.js';
+import * as counters from './counters.js';
 import * as roo from './roo.js';
 // Moves with a file of their own. HERO: by the kind of punch. FOE: by his state, 'stun:' and the reason, or the kind of attack.
 const HERO = { ...ground.HERO, ...air.HERO }, FOE = { ...ground.FOE, ...air.FOE, ...calls.FOE, ...roo.FOE }, LIKE = { spin: 'hook', launch: 'upper' };
@@ -65,7 +66,7 @@ export class Fighter {
         const u = clamp(ch.t / METER.WIND), g = this.gloves.right, j = () => (Math.random() - .5) * .05 * u, k = ch.full ? .75 + Math.sin(this.t * 24) * .25 : u * .5; this.glove('right', [o.x + .55 + j(), .95 + o.y + j(), .3 + j()]); g.to[6] = g.to[7] = g.to[8] = 1 + u * 1.1; g.obj.skin.emissive.setRGB(k * .4, k * .6, k * .1); continue;
       }
       if (busy) {
-        const d = PUNCH[q.kind], kind = LIKE[q.kind] || q.kind, g = this.gloves[hand], hx = (this.aimX || 0) + (q.wide ? s * .5 : 0), hy = (this.aimY || 1.8) + (q.wide ? .16 : 0), reach = -1.35;
+        const d = PUNCH[q.kind], kind = LIKE[q.kind] || q.kind, g = this.gloves[hand], [ox, oy] = stray(q, s), hx = (this.aimX || 0) + ox, hy = (this.aimY || 1.8) + oy, reach = -1.35;
         if (q.t < d.hit) {
           const u = ease(clamp(q.t / d.hit)), a = q.from ||= g.now.slice(0, 3);
           const hitAt = kind === 'body' ? [hx + s * .1, this.aimLow || .95, reach] : [hx + s * .06, hy, reach + .08], K = this.S.scale, via = kind === 'hook' ? [s * 1.15, hy - .1, -.75] : kind === 'upper' ? [s * .3, .25, -1.1] : kind === 'body' ? [s * .5, .5, -.6] : null;
@@ -128,6 +129,7 @@ export class Fighter {
     }
     if (this.S.float) this.body.position.y = this.S.float + Math.sin(this.t * 1.7) * .07; // weightless
     if (this.S.hop) roo.hop(this, sim, dt);
+    if (a?.counter && (f.state === 'wind' || f.state === 'strike')) { const m = counters.FOE.counter(this, sim, dt); if (m) { this.mood(m); this.aimX = this.head.to[0]; return this.finish(dt); } }
     { const act = FOE[f.state === 'stun' ? 'stun:' + f.why : f.state === 'wind' || f.state === 'strike' ? a.kind : f.state]; if (act) { this.mood(act(this, sim, dt) || 'shock'); this.aimX = this.head.to[0]; return this.finish(dt); } }
     let o; const guard = () => { for (const s of [-1, 1]) this.glove(s < 0 ? 'left' : 'right', f.guard === 'high' ? [s * .25 + o.x, hy - .22 + o.y, .62] : [s * .33 + o.x, .92, .72], [f.guard === 'high' ? -.5 : .1, 0, s * .15]); };
     if (f.state === 'dizzy') {
