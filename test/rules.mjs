@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { MODES, LADDER, starsFor } from '../public/src/modes.js';
 import { FOES } from '../public/src/foes.js';
-import { Sim, STEP, WOOZY, PUMP, GEAR, gearOf, PTS, PUNCH, HP, SPECIAL, BUFFS, METER, COMBOS, BEAT, JUGGLE, READ, MIN_GAP, ARMOR, BREATH, COUNTER, DODGE, CALL, beats } from '../public/src/sim.js';
+import { Sim, STEP, WOOZY, PUMP, GEAR, gearOf, PTS, PUNCH, HP, SPECIAL, BUFFS, METER, COMBOS, BEAT, REST, JUGGLE, READ, MIN_GAP, ARMOR, BREATH, COUNTER, DODGE, CALL, beats } from '../public/src/sim.js';
 const run = (s, secs, inp = {}) => { for (let i = 0; i < Math.round(secs / STEP); i++) s.step(STEP, typeof inp === 'function' ? inp(s) : inp); };
 const ready = () => { const s = new Sim(3); run(s, 1.35); assert.equal(s.foe.state, 'idle'); s.foe.wait = 99; s.calm = 1e9; /* no counters by chance */ s.events = []; return s; };
 const hit = (s, kind, hand = 'left') => { s.step(STEP, { punch: { kind, hand } }); run(s, .45); };
@@ -95,11 +95,16 @@ const row = (s, list, gap) => { list.forEach(([kind, hand], i) => { s.step(STEP,
 const GUT = [['body', 'left'], ['body', 'left'], ['jab', 'right'], ['body', 'right']], ONE = [['jab', 'left'], ['jab', 'right'], ['upper', 'left']];
 { // the two rows work on the beat, and only there: mashing and dawdling both fail
   for (const [id, list, guard] of [['gut', GUT, 'high'], ['onetwo', ONE, 'low']]) {
-    for (const gap of [.4, .5, .64]) { const s = big(guard); row(s, list, gap); assert.equal(got(s, 'combo')[0]?.id, id, id + gap); assert.equal(s.foe.state, 'stun'); assert.ok(s.foe.len >= 2 && s.foe.len <= 3); assert.equal(got(s, 'block').length, 0); run(s, s.foe.len - .5); assert.equal(s.foe.state, 'stun'); }
+    for (const gap of [.41, .52, .63]) { const s = big(guard); row(s, list, gap); assert.equal(got(s, 'combo')[0]?.id, id, id + gap); assert.equal(s.foe.state, 'stun'); assert.ok(s.foe.len >= 2 && s.foe.len <= 3); assert.equal(got(s, 'block').length, 0); run(s, s.foe.len - .5); assert.equal(s.foe.state, 'stun'); }
     for (const gap of [.1, .27, .34, .72]) { const s = big(guard); row(s, list, gap); assert.equal(got(s, 'combo').length, 0, id + gap); }
   }
   const same = big('low'); row(same, [['jab', 'left'], ['jab', 'left'], ['upper', 'left']], .5); assert.equal(got(same, 'combo').length, 0, 'one-two needs both hands');
-  const again = big('high'); row(again, GUT, .5); row(again, GUT, .5); assert.deepEqual(got(again, 'combo').map(e => e.stun > 0), [true, false], 'no stunning him for ever'); assert.ok(got(again, 'combo')[1].pts < COMBOS.gut.pts * again.mult, 'and it pays less'); const left = again.foe.len - again.foe.t; assert.ok(left < 1.5);
+  const again = big('high'); row(again, GUT, .5); run(again, .3); row(again, GUT, .5); assert.deepEqual(got(again, 'combo').map(e => e.stun > 0), [true, false], 'no stunning him for ever'); assert.ok(got(again, 'combo')[1].pts < COMBOS.gut.pts * again.mult, 'and it pays less'); const left = again.foe.len - again.foe.t; assert.ok(left < 1.5);
+}
+{ // nothing begins by accident: a row starts after a short pause, never inside a stream of punches; one natural pause in the middle of an exchange is enough
+  for (const [id, list, guard] of [['gut', GUT, 'high'], ['onetwo', ONE, 'low']]) for (const before of ['jab', 'body', 'hook', 'upper']) for (const [pause, want] of [[.2, 0], [.35, 0], [.5, 0], [REST + .02, 1], [.7, 1], [1, 1]]) { const s = big(guard); s.step(STEP, { punch: { kind: before, hand: 'right' } }); run(s, pause - STEP); s.foe.guard = guard; s.foe.guardHits = 0; row(s, list, .5); assert.equal(got(s, 'combo').length, want, id + ' after a ' + before + ' and ' + pause); if (!want) assert.equal(s.p.flow, null); }
+  const taps = big('low'); for (let i = 0; i < 12; i++) { taps.go('idle', { wait: 99, guard: 'low', guardHits: 0, daze: 0 }); taps.step(STEP, { punch: { kind: 'jab', hand: i % 2 ? 'left' : 'right' } }); run(taps, .5 - STEP); } assert.equal(got(taps, 'flow').length, 1, 'only the first two'); taps.step(STEP, { punch: { kind: 'upper', hand: 'left' } }); run(taps, .3); assert.equal(got(taps, 'combo').length, 0, 'tapping and then an uppercut is no One-Two-Boom');
+  assert.ok(REST > BEAT[0] && REST < BEAT[1]); for (const st of [104, 111, 118, 125, 132, 139, 147]) assert.ok(60 / st > BEAT[0] && 60 / st < BEAT[1], 'the music fits at any speed'); // somebody who is too slow has already begun the next one
 }
 { // the Gut Buster needs the jab in third place; his hands follow the blows, so that his guard shows when it is due
   const s = big('high'); s.step(STEP, { punch: { kind: 'body', hand: 'left' } }); run(s, .5 - STEP); assert.equal(s.foe.guard, 'high'); s.step(STEP, { punch: { kind: 'body', hand: 'left' } }); run(s, .5 - STEP); assert.equal(s.foe.guard, 'low'); s.step(STEP, { punch: { kind: 'jab', hand: 'left' } }); run(s, .5 - STEP); assert.equal(s.foe.guard, 'high'); hit(s, 'body'); assert.equal(got(s, 'combo')[0].id, 'gut'); assert.equal(got(s, 'combo')[0].armor, false);
@@ -170,7 +175,7 @@ const seek = want => { for (const foe of Object.keys(FOES)) for (const [k, c] of
 }
 { // a punch that is already on its way when the dodge is confirmed still counts, but not one from long ago
   const early = (attackKind, lean, before, punch) => { const s = big('low'); attack(s, { kind: attackKind, hand: 'left', wind: 1.2 }); const T = s.t + s.foe.atk.T + .13; while (!got(s, 'dodge').length && s.t < 9) s.step(STEP, { lean: s.t > T - .1 ? lean : null, punch: Math.abs(s.t - T + before) < STEP * .51 ? punch : null }); run(s, .3); return got(s, 'combo')[0]?.id; };
-  assert.equal(early('hook', 'duck', .12, { kind: 'upper', hand: 'left' }), 'launch'); assert.equal(early('upper', 'left', .15, { kind: 'hook', hand: 'right' }), 'spin'); assert.equal(early('upper', 'left', .15, { kind: 'hook', hand: 'left' }), undefined); assert.equal(early('upper', 'left', .29, { kind: 'hook', hand: 'right' }), undefined);
+  assert.equal(early('hook', 'duck', .12, { kind: 'upper', hand: 'left' }), 'launch'); assert.equal(early('upper', 'left', .13, { kind: 'hook', hand: 'right' }), 'spin'); assert.equal(early('upper', 'left', .13, { kind: 'hook', hand: 'left' }), undefined); assert.equal(early('upper', 'left', .18, { kind: 'hook', hand: 'right' }), undefined);
 }
 { // the display counts down to the best moment, and a punch thrown the whole time it says 'now' works, whichever punch it is
   for (const kind of ['jab', 'body', 'hook', 'upper']) for (const at of ['first', 'last']) { const s = launch(), T = s.foe.air.T; if (at === 'first') while (!s.prompt.open) s.step(STEP); else while (s.foe.t < s.foe.air.zone[1] * T - STEP * 2) s.step(STEP); assert.ok(s.prompt.open); assert.equal(s.prompt.wait > 0, at === 'first'); s.step(STEP, { punch: { kind, hand: 'left' } }); run(s, .16); assert.equal(got(s, 'juggle').length, 1, kind + at); }
