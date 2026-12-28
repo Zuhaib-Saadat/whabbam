@@ -15,7 +15,7 @@ export function mix(club, seen = [], rand = Math.random) {
   const own = club.look, look = { ...own }, news = [], pick = (a, w = () => 1) => { let r = rand() * a.reduce((n, x) => n + w(x), 0); return a.find(x => (r -= w(x)) < 0) || a.at(-1); };
   const good = i => i.slot !== 'gloves' || power({ gloves: i.id }) >= power(own); // never weaker gloves than the ones you came in
   const lacks = slots => slots.filter(s => !news.some(k => split(k)[0] === s)).flatMap(s => SLOTS[s].items.filter(i => !club.has(s, i.id)).map(i => ({ slot: s, ...i }))).filter(good);
-  const last = i => seen.indexOf(keyOf(i.slot, i.id)), lend = slots => { const all = lacks(slots), fresh = all.filter(i => last(i) < 0), from = fresh.length ? fresh : all.sort((x, y) => last(x) - last(y)).slice(0, Math.ceil(all.length / 2)), i = all.length && pick(from, i => (WEIGHT[i.slot] || 1) * (i.cost < 200 ? .4 : 1) / from.filter(x => x.slot === i.slot).length); if (i) { news.push(keyOf(i.slot, i.id)); look[i.slot] = i.id; } };
+  const last = i => seen.indexOf(keyOf(i.slot, i.id)), lend = slots => { let all = lacks(slots); if (news.length > 1 && !news.some(k => item(...split(k)).cost) && all.some(i => i.cost)) all = all.filter(i => i.cost); /* always something to save for */ const fresh = all.filter(i => last(i) < 0), from = fresh.length ? fresh : all.sort((x, y) => last(x) - last(y)).slice(0, Math.ceil(all.length / 2)), i = all.length && pick(from, i => (WEIGHT[i.slot] || 1) * (i.cost < 200 ? .4 : 1) / from.filter(x => x.slot === i.slot).length); if (i) { news.push(keyOf(i.slot, i.id)); look[i.slot] = i.id; } };
   lend(GEAR); lend(BIG); lend(REST); while (news.length < 3 && lacks([...REST, ...GEAR]).length) lend([...REST, ...GEAR]);
   const isNew = s => news.some(k => split(k)[0] === s), mine = (s, ok = () => true) => { const l = SLOTS[s].items.filter(i => club.has(s, i.id) && ok(i.id)); return pick(l, i => i.id === 'none' ? .5 : i.cost || i.foe || i.trophy ? 3 : 1).id; }; // the rest comes out of your own wardrobe
   if (!isNew('hat')) look.hat = mine('hat', isNew('hair') ? i => FREE.includes(i) : undefined); else if (isNew('hair') && !FREE.includes(look.hat)) { look.hair = own.hair; news.splice(news.findIndex(k => split(k)[0] === 'hair'), 1); lend(REST.filter(s => s !== 'hair')); } // hair under a hat is wasted
@@ -101,7 +101,7 @@ export function step(g, dt) {
 }
 
 // ---------------------------------------------------------------- after the fight: what was not his, and what it takes to keep it
-const price = (g, k) => { const [s, id] = split(k), i = item(s, id); return i.cost ? { can: g.club.coins >= i.cost, tag: coin + i.cost, far: i.cost - g.club.coins } : { far: 1e5, tag: ICON.lock + (i.foe ? 'Beat ' + FOES[i.foe].title : TROPHIES.find(t => t.id === i.trophy).name) }; };
+const price = (g, k) => { const [s, id] = split(k), i = item(s, id); return i.cost ? { can: g.club.coins >= i.cost, tag: coin + i.cost, far: i.cost - g.club.coins } : { far: 1e5, tag: ICON.lock + (i.foe ? 'Beat ' + FOES[i.foe].title : TROPHIES.find(t => t.id === i.trophy).text) }; };
 // the one the locker room opens with: the best he can pay for, or else the nearest
 export const wish = (g, l) => { const a = l.filter(k => !g.club.has(...split(k))).map(k => ({ k, ...price(g, k) })), c = a.filter(x => x.can); return (c.length ? c.sort((x, y) => x.far - y.far) : a.sort((x, y) => x.far - y.far))[0]?.k; };
 export function loans(g, l) {

@@ -36,7 +36,7 @@ export const GOALS = [
   ['ko', 6, 'Knock out 6 boxers', 80], ['upper', 25, 'Land 25 uppercuts', 60], ['hook', 25, 'Land 25 hooks', 60], ['body', 25, 'Land 25 body blows', 60], ['dodge', 25, 'Dodge 25 punches', 70], ['perfect', 8, 'Make 8 perfect dodges', 80],
   ['special', 5, 'Use 5 special attacks', 70], ['catches', 5, 'Catch 5 gifts from the corner', 70], ['streak', 40, 'Reach a streak of 40', 80], ['fights', 4, 'Finish 4 fights', 60], ['rush', 30000, 'Score 30,000 in a Rush', 80], ['boss', 1, 'Knock out a boss', 90],
   ['launch', 3, 'Launch 3 opponents', 90], ['read', 1, 'Dodge every punch of a combo', 90], ['combo', 8, 'Land 8 combos', 80], ['juggle', 5, 'Land 5 hits in the air', 80],
-  ['payback', 3, 'Pay back 3 counters', 90], ['fit', 6, 'Win 6 rounds without running out of breath', 80],
+  ['payback', 3, 'Pay back 3 counters', 90], ['fit', 4, 'Win 4 rounds with breath to spare', 80],
 ], BEFORE = 12; // so many there were when a day did not yet say which goals it had
 const dayOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const goalsFor = (day, n) => { let h = 7; for (const c of day) h = (h * 31 + c.charCodeAt(0)) >>> 0; const left = [...Array(n)].map((_, i) => i), out = []; while (out.length < 3) { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; out.push(left.splice((h >>> 8) % left.length, 1)[0]); } return out; };
