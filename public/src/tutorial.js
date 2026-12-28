@@ -270,7 +270,7 @@ export class Stars extends Skill {
   words() {
     return [
       { say: 'PUNCH HIM', sub: 'GOTCHA! This time he will hit you', want: 'stars', marks: ['fist', 'star'] },
-      { say: 'DO NOT PUNCH! DODGE!', sub: 'One more hit now is a K.O.', want: 'safe', kinds: ['straight', 'overhead'], marks: ['side', 'side'] },
+      { say: 'DO NOT PUNCH! DODGE!', sub: 'You see stars! One more hit is a K.O.', want: 'safe', kinds: ['straight', 'overhead'], marks: ['side', 'side'] },
       { say: 'NOW HIT HIM!', sub: 'The stars are gone', want: 'hit', n: 3, marks: ['fist', 'fist', 'fist'] },
     ];
   }
@@ -299,7 +299,7 @@ export class Pumped extends Skill {
     return [
       { say: 'BEAT 3 IN A ROW', sub: 'They are weak. Just punch!', want: 'ko', n: 3, marks: ['ko', 'ko', 'ko'] },
       { say: 'PUMPED! 2 EXTRA HEARTS', sub: 'He will hit you now. Watch your hearts', want: 'spent', marks: [...OWN, 'extra', 'extra'] },
-      { say: 'THE EXTRA ONE WENT FIRST!', sub: 'Now beat him, and the pump is over', want: 'calm', marks: [...OWN, 'extra', 'spent'] },
+      { say: 'EXTRA HEARTS GO FIRST!', sub: 'Now beat him, and the pump is over', want: 'calm', marks: [...OWN, 'extra', 'spent'] },
     ];
   }
   lay() { this.marks = (this.step?.marks || []).map((icon, i) => ({ icon, at: i, state: '' })); this.now = null; }
