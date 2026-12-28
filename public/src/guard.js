@@ -8,7 +8,7 @@ export const TAPS = { full: 2, worth: .2 };
 // before he can read anybody again. Hitting where he is open moves his hands sooner, and whatever knocks him silly (a timed move, a special, seeing stars) makes him forget it all.
 // A boxer's own style: guard: { any of these } in foes.js. face: how often he covers his face when nobody has given him a reason; moves: clean hits before his hands go where it hurts, on the belly (while the
 // face is covered) and on the face; eye: { hook: 2 } he sees that punch coming twice as well. shy: up to so many times slower against the first boxers, which wears off up the ladder; there he also holds it shorter.
-export const GUARD = { wits: 5, hold: 3.5, rest: 3, same: .7, beat: .4, fade: 4, face: .5, moves: { high: 2, low: 3 }, eye: {}, shy: 1.2,
+export const GUARD = { wits: 4, hold: 5, rest: 2, same: .7, beat: .4, fade: 4, face: .5, moves: { high: 2, low: 3 }, eye: {}, shy: 1.2,
   late: .1 }; // for everybody: gloves take this long to get somewhere, and a punch thrown before that still finds the old gap, so what the player saw when he punched is what counts
 const of = f => f.style ||= { ...GUARD, ...f.d.guard, moves: { ...GUARD.moves, ...f.d.guard?.moves } }, mind = f => f.mind ||= { high: 0, low: 0, kind: '', at: -9, gap: 0 }, other = z => z === 'high' ? 'low' : 'high';
 const forget = f => { const m = mind(f); m.high = m.low = 0; f.tight = 0; }, dull = s => !!(s.opts.safe || s.opts.drill); // lessons and sparring set his guard themselves
@@ -18,10 +18,10 @@ function hold(s) { const f = s.foe, m = mind(f); f.tight = of(f).hold * (1 - .4 
 export const slipsBy = (s, q) => q.at < (s.foe.moved ?? -9) + GUARD.late;
 // a clean punch at his guard: do his hands go where it hurts?
 export function hurtThere(s) { const f = s.foe; if (++f.guardHits >= of(f).moves[f.guard]) { f.tight = 0; cover(s, other(f.guard)); } }
-export function notice(s, q, zone) {
+export function notice(s, q, zone, row) { // a row on the beat keeps his hands where they are, but he remembers one that came to nothing
   const f = s.foe, g = of(f), m = mind(f), gap = q.at - m.at;
   m[zone] += (1 + (q.kind === m.kind ? g.same : 0) + (gap < .9 && Math.abs(gap - m.gap) < .05 ? g.beat : 0)) * (g.eye[q.kind] ?? 1); m[other(zone)] *= .4; m.kind = q.kind; m.gap = gap; m.at = q.at;
-  if (f.state === 'idle' && read(s, zone)) cover(s, zone, hold(s));
+  if (f.state === 'idle' && !row && read(s, zone)) cover(s, zone, hold(s));
 }
 export function watch(s, dt) {
   const f = s.foe, m = mind(f), k = .5 ** (dt / of(f).fade); m.high *= k; m.low *= k; f.lazy = Math.max(0, (f.lazy || 0) - dt);
