@@ -12,7 +12,7 @@ const SHORT = { sparks: 'Sparks', dance: 'Dances' }, TABS = [...GEAR, 'body', ..
 const HONEST = { gloves: 'With breath left, all gloves are equal. Better ones only help when you are <b>TIRED</b>.', kit: 'Take one along to every fight. It helps when you get <b>TIRED</b>, never with how hard you hit.' };
 const pips = (n, name, was = n) => `<i class="pips" role="img" aria-label="${name} ${n} of 4">${[1, 2, 3, 4].map(k => `<u class="${k <= n ? k > was ? 'more' : 'full' : k <= was ? 'less' : ''}"></u>`).join('')}</i>`;
 const PAINTS = { body: [['skin', 'Skin'], ['shorts', 'Shorts'], ['shoes', 'Boots']], hair: [['hairCol']], hat: [['hatCol']], top: [['topCol']], gloves: [['gloveCol']], back: [['backCol']] };
-const VIEW = { body: [3.9, .62, 0], hair: [2.7, 1, .3], hat: [2.9, 1.08, .3], face: [2.5, .95, 0], top: [3.2, .62, .2], gloves: [3.4, .56, 0], back: [3.3, .7, Math.PI - .45], kit: [3.3, .5, .5 - Math.PI], sparks: [3.9, .7, 0], dance: [4.3, .72, 0] }; // how near, how high, turned how far
+const VIEW = { body: [3.9, .62, 0], hair: [2.7, 1, .3], hat: [2.9, 1.08, .3], face: [2.5, .95, 0], top: [3.2, .62, .2], gloves: [3.4, .56, 0], back: [3.3, .7, Math.PI - .45], kit: [3.5, .6, .5 - Math.PI], sparks: [3.9, .7, 0], dance: [4.3, .72, 0] }; // how near, how high, turned how far
 
 export class Locker {
   constructor(g) { this.g = g; this.tab = 'gloves'; this.try = {}; this.was = null; this.told = new Set(); this.queue = []; this.pics = new Map(); this.yaw = 0; this.t = 0; }
