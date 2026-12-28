@@ -163,7 +163,7 @@ export const parts = {
   },
   tail(l) { // swings at the back of his head: the ends of the headband, a ponytail, long hair or a scarf
     const t = [], hair = HOOD.has(l.hat) ? [] : HAIR[l.hair](l.hairCol, l)[2] || [], long = l.hat === 'hijab' ? salon.SCARF(l.hatCol, l) : hair, tilt = m => m.rotateX(.5) /* the hinge leans in by that much */;
-    if (['band', 'bandana'].includes(l.hat) && l.hair !== 'ribbon') t.push(...[P(ball(.05, 10, 8), l.hatCol), P(box(.075, .28, .025), l.hatCol, [-.05, -.14, 0], 1, [0, 0, -.3]), P(box(.075, .23, .025), l.hatCol, [.05, -.12, 0], 1, [0, 0, .35])].map(g => long.length ? g.translate(0, .03, -.115) : g));
+    if (['band', 'bandana'].includes(l.hat) && l.hair !== 'ribbon') t.push(...[P(ball(.05, 10, 8), l.hatCol), P(box(.075, .28, .025), l.hatCol, [-.05, -.14, 0], 1, [0, 0, -.3]), P(box(.075, .23, .025), l.hatCol, [.05, -.12, 0], 1, [0, 0, .35])].map(g => long.length ? g.translate(0, .03, -.115) : l.hat === 'bandana' ? tilt(g.translate(0, .01, -.06)) : g));
     if (l.hair === 'pony' && !HOOD.has(l.hat)) t.push(P(ball(.07, 12, 9), l.tieCol, [0, .04, 0]), P(ball(.13, 14, 10), l.hairCol, [0, -.08, -.06], [.85, 1.3, .85]), P(cone(.1, .3), l.hairCol, [0, -.28, -.06], 1, [Math.PI, 0, 0]));
     if (l.back === 'joey' && !long.length) t.forEach((g, i) => g.applyMatrix4(new THREE.Matrix4().makeRotationZ(l.hair === 'pony' ? 1.15 : [0, -.75, .75][i]))); /* out of the joey's face */ if (long.length) { t.push(...long); t.forEach(tilt); } return t.length ? toy(t, { ink: .014 }) : null;
   },
