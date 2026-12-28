@@ -23,7 +23,7 @@ export const hud = {
     const id = !p ? '' : p.id === 'juggle' ? 't-air' : p.any ? 't-any' : p.id === 'launch' ? 't-up' : p.id === 'spin' ? 't-spin' : 't-beat'; if (id !== tip) { if (tip) tips[tip].classList.remove('on'); if (id) tips[id].classList.add('on'); if ((id === 't-air') !== (tip === 't-air')) el.hud.classList.toggle('juggling', id === 't-air'); tip = id; } if (!p) return;
     const box = tips[id], o = id === 't-beat' && p.n < 2 && !sim.opts.safe ? fade * .55 : fade; if (last.tipO !== o) { last.tipO = o; el.tip.style.opacity = o; } const open = p.open; if (last.open !== open + id) { last.open = open + id; box.classList.toggle('now', open); }
     if (id === 't-air') { // the bar is one flight, the green part is when to throw the punch (it lands a little later)
-      const f = sim.foe, T = f.air.T; if (last.flight !== T) { last.flight = T; const from = JUGGLE.zone[0] - PUNCH.jab.hit / T, z = box.lastChild.firstChild.style; z.left = from * 100 + '%'; z.width = (JUGGLE.zone[1] - PUNCH.upper.hit / T - from) * 100 + '%'; }
+      const f = sim.foe, T = f.air.T; if (last.flight !== T) { last.flight = T; const [from, to] = JUGGLE.zones[f.air.n], z = box.lastChild.firstChild.style; z.left = from * 100 + '%'; z.width = (to - from) * 100 + '%'; }
       box.lastChild.lastChild.style.transform = `translateX(${Math.min(1, f.t / T) * 100}%)`; const s = open ? 'NOW!' : p.wait > p.total * .4 ? 'WAIT' : p.wait ? 'READY' : ''; if (last.air !== s) box.firstChild.textContent = last.air = s;
     }
     else if (id === 't-spin') { if (last.dir !== p.dir) { last.dir = p.dir; box.classList.toggle('flip', p.dir === 'right'); box.lastChild.textContent = TOUCH ? 'SWIPE!' : p.dir === 'left' ? 'PRESS E!' : 'PRESS Q!'; } }
