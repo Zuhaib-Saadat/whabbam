@@ -5,6 +5,7 @@ const $ = id => document.getElementById(id), el = {}; for (const id of ['hud', '
 const HEAT_COL = ['#9be8ff', '#ffe08a', '#ffb347', '#ff7a3d', '#ff4b4b', '#ff4bd8'], HEART = '<svg viewBox="0 0 100 92"><path d="M50 88 L10 46 C-10 18 26 -10 50 18 C74 -10 110 18 90 46 Z"/></svg>';
 let shown = 0, bump = 0, mb = 0, lost = 0, lag = 1, last = {}, flash = 0; const setText = (k, v) => { if (last[k] !== v) { last[k] = v; el[k].textContent = v; } };
 export const hud = {
+  prompt(p) {}, // sim.prompt: which timed move is possible right now, and how long until its moment
   show(on) { el.hud.hidden = !on; }, touch(on) { el.hud.classList.toggle('bytouch', on); },
   reset(sim) { const timed = !!sim.mode.clock; el.clock.hidden = !timed; el.hearts.hidden = timed; el.clock.className = ''; shown = 0; last = {}; lag = 1; el.hearts.innerHTML = HEART.repeat(sim.maxHp); el.word.className = ''; el.pops.textContent = ''; flash = 0; },
   calm: false, bump(n = 1) { bump = Math.min(1.5, bump + n); }, multUp() { mb = 1; }, lost() { lost = 1; },
@@ -28,6 +29,7 @@ export const hud = {
     const lvl = sim.mode.level(sim), fade = sim.opts.safe ? 1 : Math.max(.45, 1 - Math.max(0, lvl - 3) * .05); // the help fades as you get further, but never goes away
     for (const d of ['left', 'right', 'duck']) { const e = el['cue-' + d], show = live && a.beats.includes(d); e.style.display = show ? 'block' : 'none'; if (show) { e.style.opacity = fade; const k = Math.max(0, left / a.lead); e.style.transform = `translate(${d === 'left' ? -k * 14 : d === 'right' ? k * 14 : 0}px, ${d === 'duck' ? k * 10 : 0}px) scale(${1 + k * .55})`; e.className = 'cue' + (sim.p.lean === d ? ' ok' : left < DODGE.PERFECT ? ' now' : ''); } }
     el.cueWord.style.display = live && lvl <= 4 ? 'block' : 'none'; if (live) setText('cueWord', a.beats.length === 1 && a.beats[0] === 'duck' ? 'DUCK!' : a.beats.length === 1 ? (a.beats[0] === 'left' ? 'GO LEFT!' : 'GO RIGHT!') : 'DODGE!');
+    this.prompt(sim.prompt, sim);
     if (tilt) { const k = Math.max(-1.6, Math.min(1.6, tilt.side / tilt.need)), d = Math.max(0, Math.min(1, -tilt.pitch / tilt.need)); el.bubble.style.transform = `translate(${k * 32}px, ${d * 12}px)`; el.bubble.className = tilt.dir ? 'on' : ''; }
   },
 };

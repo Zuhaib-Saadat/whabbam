@@ -101,6 +101,7 @@ export const CASTS = {
       glove: glove('#ffc21f', '#c21f4a', .32), foot: shoe('#fff4dc', .21), faces: faces({ brow: '#c98a1a', y: .08, z: .36, r: .085 }),
     };
   },
+  roo() { return { ...CASTS.lumber(), hop: true }; }, // stand-in
   chef() {
     const skin = '#ffc79e', white = '#fffaf0', red = '#e8453c', stache = '#4a2a1a';
     const curl = s => [paint(ball(.12, 14, 10), stache, [s * .12, -.13, .4], [1.25, .62, .6], [0, 0, s * -.25]), paint(ring(.055, .03, 4.6, 12), stache, [s * .27, -.09, .38], 1, [0, 0, s > 0 ? -2.2 : .75])];

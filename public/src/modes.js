@@ -6,7 +6,7 @@ const shuffled = sim => { // the chef first, a boss every fifth round, nobody tw
   if (!sim.bag?.length) { sim.bag = REGULARS.filter(n => n !== sim.foe?.name); for (let i = sim.bag.length - 1; i > 0; i--) { const j = Math.floor(sim.rand() * (i + 1)); [sim.bag[i], sim.bag[j]] = [sim.bag[j], sim.bag[i]]; } }
   return sim.bag.pop();
 };
-export const LADDER = ['chef', 'snooze', 'disco', 'lumber', 'nana', 'orbit', 'magic', 'fizz', 'maestro', 'champ'];
+export const LADDER = ['chef', 'snooze', 'disco', 'lumber', 'nana', 'orbit', 'magic', 'roo', 'fizz', 'maestro', 'champ'];
 export const MODES = {
   gauntlet: { id: 'gauntlet', title: 'GAUNTLET', hearts: 5, hp: sim => Math.min(2.5, 1 + .08 * (sim.round - 1)), level: sim => sim.round, next: shuffled },
   // one opponent, full hearts, stars for not getting hit. opts.rung: which step of the ladder, from 0
