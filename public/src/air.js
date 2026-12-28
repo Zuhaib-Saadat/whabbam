@@ -114,7 +114,7 @@ export const HERO = {
 };
 
 // ---------------------------------------------------------------- the sign in the ring that says: wait... now!
-// A golden ring closes in on him, always at the same speed. When it turns green and a star bursts open behind him a punch will land; it is
+// A golden ring closes in on him, from further out and so faster with every hit. When it turns green and a star bursts open behind him a punch will land; it is
 // shut at the very best moment, and the star shrinks until the chance is over. The rules (sim.prompt) say when, so every other display agrees with it.
 const CLOSE = .5; let kit = null, rise = 0, push = 0, idle = 0, lively = false;
 function build(scene) {
@@ -129,14 +129,14 @@ function boom(at, size, color, secs, floor) { const m = kit?.boom; if (!m) retur
 // puts a flat sign on the line from the eye through him: d nearer to the eye or, below 0, behind him; it looks the same size either way
 function sign(m, cam, d, size, turn) { P.copy(cam.position).sub(mark); const far = P.length(); m.position.copy(mark).addScaledVector(P, d / far); m.quaternion.copy(cam.quaternion); m.rotateZ(turn); m.scale.setScalar(size * (1 - d / far)); m.visible = true; }
 function signs(g, dt) {
-  const { ring, star, boom, trail } = kit, cam = g.fx.camera, sim = g.sim, f = sim.foe, a = f.air, live = f.state === 'air' && !sim.timeUp, R = 1.12, calm = g.set.calm; idle = 0; kit.t += dt; if (kit.warm) { kit.warm--; for (const m of [ring, star, boom, trail]) { m.visible = true; m.scale.setScalar(1e-4); } return; } // drawn once out of sight, so that the first launch does not stutter
+  const { ring, star, boom, trail } = kit, cam = g.fx.camera, sim = g.sim, f = sim.foe, a = f.air, live = f.state === 'air' && !sim.timeUp, R = 1.12, wide = .9 + (a?.n || 0) * .22, calm = g.set.calm; idle = 0; kit.t += dt; if (kit.warm) { kit.warm--; for (const m of [ring, star, boom, trail]) { m.visible = true; m.scale.setScalar(1e-4); } return; } // drawn once out of sight, so that the first launch does not stutter
   ring.visible = star.visible = false; ring.material.opacity = star.material.opacity = 1;
   if (live && !f.dropped) {
     const p = sim.prompt, k = p ? p.wait / CLOSE : 9, pop = calm ? 0 : 1; if (kit.air !== a) { kit.air = a; kit.open = 0; } kit.dead = false; if (p?.open && !kit.open) kit.open = f.t; const now = f.t - kit.open;
-    if (p?.open) { // the green part: from the moment a punch lands until it would come too late
-      const past = clamp((f.t - p.total) / (p.total - kit.open)), snap = past ? Math.exp(-(f.t - p.total) * 14) : 0; ring.material.color.set(MINT); sign(ring, cam, 1, R * (1 + k * .9 + pop * .14 * snap), 0);
+    if (p?.open) { // the green part: the moments in which the punch has to be thrown
+      const past = clamp((f.t - p.total) / (p.total - kit.open)), snap = past ? Math.exp(-(f.t - p.total) * 14) : 0; ring.material.color.set(MINT); sign(ring, cam, 1, R * (1 + k * wide + pop * .14 * snap), 0);
       star.material.color.set(!calm && now < .04 ? '#fff' : MINT); sign(star, cam, -1.25, R * (mix(1.5, 1.02, past) + pop * .75 * Math.exp(-now * 16)), now * 1.6);
-    } else if (k > 0 && k < 1) { ring.material.color.set(a.n === LAST ? RED : a.n === LAST - 1 ? '#ff9f1c' : GOLD); ring.material.opacity = clamp((1 - k) * 6); sign(ring, cam, 1, R * (1 + k * (.9 + a.n * .2)), 0); }
+    } else if (k > 0 && k < 1) { ring.material.color.set(a.n === LAST ? RED : a.n === LAST - 1 ? '#ff9f1c' : GOLD); ring.material.opacity = clamp((1 - k) * 6); sign(ring, cam, 1, R * (1 + k * wide), 0); }
   } else if (live && f.dropped) { if (!kit.dead) { kit.dead = true; kit.t = 0; } const u = kit.t / .4; if (u < 1) { ring.material.color.set(kit.t < .1 ? RED : '#8a7aa8'); ring.material.opacity = 1 - u; sign(ring, cam, 1, R * (1.1 + .25 * u), u * .6); ring.position.y -= u * u * 1.2; } } // too early: the ring breaks off
   boom.visible = boom.t < boom.len; if (boom.visible) { boom.t += dt; const u = clamp(boom.t / boom.len), k = calm ? .7 : 1; boom.scale.setScalar(boom.size * k * (.55 + .5 * out(u / .35, 3))); if (boom.floor) { boom.rotation.set(-Math.PI / 2, 0, boom.turn); boom.position.y = .03; } else { boom.quaternion.copy(cam.quaternion); boom.rotateZ(boom.turn); } boom.material.opacity = clamp((1 - u) * 2.5) * (calm ? .7 : 1); }
   const q = sim.p.punch, me = g.me; trail.visible = q?.kind === 'launch' && q.t > .05; if (trail.visible) { me.world(me.gloves[q.hand], P); const s = sgn(q.hand), w = clamp((q.t - PUNCH.launch.hit) / .16); if (!w) kit.top = P.y; trail.position.set(P.x + s * .02, .1 + w * .5, P.z + .06); trail.scale.set(s * (1 - w * .6), Math.max(.1, kit.top - .1 - w * .3), 1); trail.material.opacity = (1 - w) * (calm ? .6 : .95); trail.visible = w < 1; }

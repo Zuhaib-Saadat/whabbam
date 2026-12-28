@@ -77,7 +77,7 @@ function tell(e, g) {
   switch (e.type) {
     case 'combo': {
       const pts = '+' + e.pts; if (e.id === 'launch') return bubble(0, 0, LAUNCH, 'whabbam', { pts, tag: e.broke ? 'COMBO BREAKER!' : e.payback ? 'PAYBACK!' : '', ko: g.sim.foe.state === 'ko', back: e.payback });
-      if (e.armor) { const [x, y] = beside(g, g.him.torso, e.hand !== 'left', -10); bubble(x, y, 'NOT NOW!', 'cloud', { ms: 560 }); hud.pop(x, y + 34, '+' + e.pts, '#d9ccf0', 21); break; } // he is busy with his combo and goes on with it, so nobody may think this stopped him
+      if (e.armor && !e.stun) { const [x, y] = beside(g, g.him.torso, e.hand !== 'left', -10); bubble(x, y, 'NOT NOW!', 'cloud', { ms: 560 }); hud.pop(x, y + 34, '+' + e.pts, '#d9ccf0', 21); break; } // he is busy with his combo and goes on with it, so nobody may think this stopped him
       const [w, color] = MOVE[e.id], [x, y] = beside(g, g.him.torso, e.id === 'spin' ? e.hand === 'left' : e.hand !== 'left', 6); hud.hush(); /* the row's own points replace those of its last punch */
       bubble(x, y, w, 'burst', { color, pts, big: !!e.stun }); if (e.stun) hud.word(e.name, '', color, .95, 'high'); break; // a row that did not stun him is worth a small word and no title
     }

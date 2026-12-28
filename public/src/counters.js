@@ -3,7 +3,7 @@
 // 2. The answer: one hand is winding up before the other lets go, bigger and wilder than for an ordinary punch (windup).
 // 3. Dodged: a door of light flies open behind him, for exactly as long as any punch is a WHABBAM! (the sign in front of him is in hud.js).
 import * as THREE from 'three';
-import { STRIKE, COUNTER } from './sim.js';
+import { STRIKE, COUNTER, JUGGLE } from './sim.js';
 import { ease, clamp, mix } from './motion.js';
 import { toy, paint, merge, ball, tube, ring, box, cone, starShape } from './toy.js';
 import * as roo from './roo.js';
@@ -102,7 +102,8 @@ function tick(sim, dt) {
   const { rays, star } = kit, calm = G.set.calm, o = sim.p.opening, him = G.him; kit.idle = 0; if (kit.warm) { kit.warm--; for (const m of [rays, star]) { m.visible = true; m.scale.setScalar(1e-4); } return; } // drawn once out of sight, so that the first catch does not stutter
   kit.clap += dt; star.visible = kit.clap < .26; if (star.visible) { const u = kit.clap / .26; star.scale.setScalar(kit.size * (.5 + .55 * Math.sqrt(u))); star.material.opacity = (1 - u * u) * (calm ? .7 : 1); }
   const live = !!o?.any; kit.pay += dt; const paid = kit.pay < .55; if (live) kit.open += dt; else { if (kit.open && !paid && sim.foe.state === 'recover') G.sfx('parry', 'shut'); if (!paid) kit.open = 0; }
-  rays.visible = live || paid; if (rays.visible) {
+  const f = sim.foe, last = !live && !paid && f.state === 'air' && !f.dropped && !sim.timeUp && f.air.n === JUGGLE.flights.length - 1; // the last flight of a juggle has them too, in red
+  rays.visible = live || paid || last; if (last) { const u = f.t / f.air.T; rays.position.set(him.root.position.x, 2.1, him.root.position.z - 1.4); rays.quaternion.copy(G.fx.camera.quaternion); rays.rotateZ(calm ? .1 : u * 2.6); rays.scale.setScalar(.9 + u * .5); rays.material.color.set('#ff5a4b'); rays.material.opacity = clamp(u * 3) * (calm ? .3 : .6); } else if (rays.visible) {
     const u = paid ? 1 + .5 * ease(clamp(kit.pay / .12)) : ease(clamp(kit.open / .1)) * (1 + .12 * (1 - o.t / COUNTER.within)); G.him.world(him.torso, G.V); rays.position.set(him.root.position.x + him.torso.now[0] * .5, 1.45, him.root.position.z - 1.1); rays.quaternion.copy(G.fx.camera.quaternion); rays.rotateZ(calm ? .1 : (kit.open + kit.pay % 9 * (paid ? 1.6 : 0)) * 1.1);
     rays.scale.setScalar(max(.01, u) * (calm ? .85 : 1)); rays.material.color.set(paid ? '#ff9bea' : '#fff'); rays.material.opacity = (calm ? .4 : .85) * (paid ? 1 - ease(clamp((kit.pay - .25) / .3)) : 1);
   }

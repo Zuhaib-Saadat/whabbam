@@ -126,7 +126,7 @@ export function show(e, g) {
     if (e.id === 'gut') { him.torso.kick([0, 0, -1.2 * n], [0, 0, 0], [3.2 * n, -3.4 * n, 1.5 * n]); him.head.kick([0, .9 * n, 0]); fx.wave(belly(), .55 + .3 * n, COL.gut); fx.spray(V, 4 * n, [COL.gut, '#fff'], 2.2 + n * .4); }
     else { him.head.kick([0, 0, 0], [0, 5 * n, 0]); him.world(him.head, V); V.z += .45; fx.wave(V, .4 + .25 * n, COL.onetwo); fx.spray(V, 4 * n, [COL.onetwo, '#ffd23f'], 2.2 + n * .4, 2); } fx.shake = Math.max(fx.shake, .15 + n * .1);
   }
-  if (e.type === 'combo' && e.armor) { // in the middle of his combo: it bounces off, his gloves shrug, and he does not miss a beat
+  if (e.type === 'combo' && e.armor && !e.stun && e.id !== 'launch') { // in the middle of his combo: it bounces off, his gloves shrug, and he does not miss a beat
     if (e.id === 'gut') belly(); else { him.world(him.head, V); V.z += .45; } fx.pop(V, .24, '#c9b8e8'); fx.spray(V, 6, ['#c9b8e8', '#fff'], 2, 1); him.torso.kick([0, 0, .8]); for (const [h] of SIDES) him.gloves[h].kick([0, 1.4, 0]); me.gloves[e.hand].kick([0, .6, 3.2]); me.torso.kick([0, 0, 1]); return;
   }
   if (e.type !== 'combo' || e.id === 'launch') return; const full = !!e.stun, k = (full ? 1 : .58) * (him.S.scale || 1), s = e.hand === 'left' ? -1 : 1, bits = full && !calm ? 25 : 11, col = COL[e.id]; him.gasp = -1;
