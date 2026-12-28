@@ -19,19 +19,16 @@ export const WHO = {
   good: { sloppy: .05, moves: 1 }, average: { sloppy: .16, moves: 1, react: .5, wrong: .15, gap: .5 }, beginner: { sloppy: .2, react: .6, wrong: .3, gap: .45 },
   eager: { sloppy: .16, moves: 1, react: .5, wrong: .15, gap: .25 }, hammer: { sloppy: .05, gap: .14 }, // both punch too much; the second dodges like a master
 };
-// Players who look for a way around the rules: getting tired, being caught, needing better gloves. They dodge like masters and juggle when they can. think: what to throw now, if anything (gap: until the next one)
-const busy = s => !['enter', 'ko', 'air', 'down'].includes(s.foe.state), any = (kind, hand = 'left', gap) => ({ kind, hand, gap }), beat = (list, gap) => (s, m) => { if (!busy(s)) return null; if (!s.p.flow) m.i = 0; const k = list[m.i++ % list.length]; return any(k, m.i % 2 ? 'left' : 'right', gap); };
+// Players who look for a way around the rules: getting tired, being caught, needing good gloves. They dodge and juggle like masters. think: what to throw now, if anything (gap: until the next one)
+const busy = s => !['enter', 'ko', 'air', 'down'].includes(s.foe.state), side = r => r() < .5 ? 'left' : 'right', one = ['jab', 'jab', 'upper'], gut = ['body', 'body', 'body'], fits = s => s.foe.state === 'idle' && s.foe.guard === 'high';
+const beat = (list, gap) => (s, m) => { if (!busy(s)) return null; if (!s.p.flow) m.i = 0; return { kind: list[m.i++ % list.length], hand: m.i % 2 ? 'left' : 'right', gap }; }, provoke = s => s.foe.state !== 'idle' ? busy(s) && s.p.breath > .5 ? { kind: 'upper', hand: 'left' } : null : { kind: fits(s) ? 'jab' : 'body', hand: 'left', gap: .17 };
 const cheat = (think, more) => ({ sloppy: .05, moves: 1, think, ...more });
 export const CHEATS = {
-  gutfast: cheat(beat(['body', 'body', 'body'], .39)), gutslow: cheat(beat(['body', 'body', 'body'], .62)), // nothing but rows, which never tire
-  boomfast: cheat(beat(['jab', 'jab', 'upper'], .39)), boomslow: cheat(beat(['jab', 'jab', 'upper'], .62)), ones: cheat(beat(['jab', 'jab'], .39)),
-  rows: cheat((s, m) => { if (!busy(s)) return null; const n = s.p.flow?.seq.length || 0, id = n ? s.p.flow.id : s.foe.guard === 'high' ? 'gut' : 'onetwo'; m.i++; return any((id === 'gut' ? ['body', 'body', 'body'] : ['jab', 'jab', 'upper'])[n % 3], m.i % 2 ? 'left' : 'right', .4); }), // the right one for his guard, always
-  sameone: cheat(s => busy(s) ? any('jab', 'left', .4) : null),
-  farmer: cheat((s, m) => { const f = s.foe; return f.state !== 'idle' ? busy(s) && s.p.breath > .5 ? any('upper') : null : any(f.guard === 'high' ? 'jab' : 'body', 'left', .17); }), // provokes counters by hitting his guard
-  ducker: cheat((s, m) => CHEATS.farmer.think(s, m), { prefer: 'duck' }), goodduck: { sloppy: .05, moves: 1, prefer: 'duck' },
-  waiter: cheat((s, m, r) => busy(s) && s.foe.state !== 'idle' ? any(['jab', 'hook', 'upper'][Math.floor(r() * 3)], r() < .5 ? 'left' : 'right', .3) : null), // never touches a boxer who could catch it
-  saver: cheat((s, m, r) => { if (!busy(s)) return null; if (s.p.breath < BREATH.LOW + .1) m.rest = true; if (s.p.breath > .7) m.rest = false; return m.rest ? null : any(s.foe.state === 'idle' && s.foe.guard === 'high' ? 'body' : ['jab', 'hook', 'upper'][Math.floor(r() * 3)], r() < .5 ? 'left' : 'right', .14); }), // hammers, but always stops just in time
-  jabber: cheat((s, m) => busy(s) ? any(s.foe.state === 'idle' && s.foe.guard === 'high' ? 'body' : 'jab', m.i++ % 2 ? 'left' : 'right', .14) : null), // the cheapest punch as fast as it goes
-  jabber0: cheat((s, m) => busy(s) ? any(s.foe.state === 'idle' && s.foe.guard === 'high' ? 'body' : 'jab', m.i++ % 2 ? 'left' : 'right', .14) : null, { moves: 0 }), plain: { sloppy: .05, gap: .3 }, uppers: cheat((s, m) => busy(s) ? any(s.foe.state === 'idle' && s.foe.guard === 'high' ? 'body' : 'upper', 'left', .14) : null, { moves: 0 }),
-  vulture: cheat((s, m, r) => s.helpless && busy(s) ? any('upper', r() < .5 ? 'left' : 'right', .14) : s.foe.state === 'idle' ? beat(s.foe.guard === 'high' ? ['body', 'body', 'body'] : ['jab', 'jab', 'upper'], .42)(s, m) : null), // rows, and uppercuts for half the breath while he is helpless
+  'only body rows': cheat(beat(gut, .39)), 'only one-twos': cheat(beat(one, .39)), 'jabs on the beat': cheat(beat(['jab', 'jab'], .39)), 'one hand on the beat': cheat(s => busy(s) ? { kind: 'jab', hand: 'left', gap: .4 } : null),
+  'the right row': cheat((s, m) => { if (!busy(s)) return null; const n = s.p.flow?.seq.length || 0, id = n ? s.p.flow.id : s.foe.guard === 'high' ? 'gut' : 'onetwo'; return { kind: (id === 'gut' ? gut : one)[n % 3], hand: m.i++ % 2 ? 'left' : 'right', gap: .4 }; }),
+  'provokes counters': cheat(provoke), 'and ducks them all': cheat(provoke, { prefer: 'duck' }), // hits his guard on purpose
+  'never near a guard': cheat((s, m, r) => busy(s) && s.foe.state !== 'idle' ? { kind: ['jab', 'hook', 'upper'][Math.floor(r() * 3)], hand: side(r) } : null), // who is not standing there cannot catch anything
+  'stops just in time': cheat((s, m, r) => { if (!busy(s)) return null; if (s.p.breath < BREATH.LOW + .1) m.rest = true; if (s.p.breath > .7) m.rest = false; return m.rest ? null : { kind: fits(s) ? 'body' : ['jab', 'hook', 'upper'][Math.floor(r() * 3)], hand: side(r), gap: .14 }; }),
+  'a storm of jabs': cheat((s, m) => busy(s) ? { kind: fits(s) ? 'body' : 'jab', hand: m.i++ % 2 ? 'left' : 'right', gap: .14 } : null), // the cheapest punch as fast as it goes
+  'free uppercuts': cheat((s, m, r) => s.helpless && busy(s) ? { kind: 'upper', hand: side(r), gap: .14 } : s.foe.state === 'idle' ? beat(fits(s) ? gut : one, .42)(s, m) : null), // rows, and then all he can while it costs nothing
 };
