@@ -4,12 +4,13 @@ import { Sim, COMBOS, JUGGLE, WOOZY, PUMP, STREAK_STEP, REWARD } from './sim.js'
 import { MODES, starsFor } from './modes.js';
 import { FOES } from './foes.js';
 import { coinsFor, newTally } from './club.js';
+import { DEFAULT } from './look.js';
 import { MOVES, SKILLS } from './tutorial.js';
 
 // ---------------------------------------------------------------- what they say. *word* is printed in red
 const word = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? String(n), times = n => ({ 2: 'double', 3: 'triple' })[n] || word(n) + ' times the', pay = t => coinsFor({ ...newTally(), ...t }), top = s => s[0].toUpperCase() + s.slice(1);
 const MOST = Object.getOwnPropertyDescriptor(Sim.prototype, 'mult').get.call({ chain: 1e6 }), BOSS = [2, 3, 4, 5, 6, 7, 8, 9, 10].find(round => FOES[MODES.gauntlet.next({ round, rand: () => .5 })].boss), nth = n => word(n).replace(/ve$/, 'f').replace(/t$/, '') + 'th', { gauntlet, rush } = MODES;
-const TOUCH = { tap2: 'tap left, tap right', up: 'swipe up', down: 'swipe down', left: 'swipe left', side: 'sideways', hold: 'Hold' }, KEYS = { tap2: 'press A, press D', up: 'press W', down: 'press S', left: 'press E', side: 'Q', hold: 'Hold space' };
+const TOUCH = { go: 'swipe ', body: 'down', jab: 'tap', tap2: 'tap left, tap right', up: 'swipe up', down: 'swipe down', left: 'swipe left', side: 'sideways', hold: 'Hold' }, KEYS = { go: 'press ', body: 'S', jab: 'A', tap2: 'press A, press D', up: 'press W', down: 'press S', left: 'press E', side: 'Q', hold: 'Hold space' };
 const on = learn => ({ learn }), did = (id, key, n) => f => f.learned.has(id) || f.s[key] >= n, beaten = id => f => !!f.wins[id];
 // lv: 0 for everybody, 1 and 2 for whoever has fought a little and a lot. to: where SHOW ME goes, in the words of openGym(g, to). known: has it been learned or used already? Then it comes less often. Everybody gets those of level 0 first, in this order.
 export const TIPS = [
@@ -25,20 +26,22 @@ export const TIPS = [
   { id: 'stars', lv: 1, say: `*Seeing stars?* For ${word(WOOZY.secs)} seconds, the next hit can be your last!`, to: on('stars'), known: f => f.learned.has('stars') },
   { id: 'dazed', lv: 1, say: `While you see stars, punches cost *${times(WOOZY.cost)} breath*. Just dodge!`, to: on('stars'), known: f => f.learned.has('stars') },
   { id: 'pumped', lv: 1, say: `Beat *${word(PUMP.after)} in a row* to get PUMPED: ${word(PUMP.hearts)} extra hearts for the next one!`, to: on('pumped'), known: f => f.learned.has('pumped') },
-  { id: 'gut', lv: 1, say: `*GUT BUSTER:* ${word(COMBOS.gut.seq.length)} body blows on the beat. Poor belly!`, to: on('gut'), known: f => f.learned.has('gut') },
+  { id: 'gut', lv: 1, say: w => `*GUT BUSTER:* ${w.go}${COMBOS.gut.seq.map(k => w[k]).join(', ')}. On the beat!`, to: on('gut'), known: f => f.learned.has('gut') },
   { id: 'onetwo', lv: 1, say: w => `*ONE-TWO-BOOM:* ${w.tap2}, ${w.up}. On the beat!`, to: on('onetwo'), known: f => f.learned.has('onetwo') },
   { id: 'spin', lv: 1, say: w => `*TURNAROUND:* slip left, then ${w.left}. Surprise!`, to: on('spin'), known: f => f.learned.has('spin') },
   { id: 'launch', lv: 1, say: w => `*WHABBAM!* Duck at the last moment, then ${w.up}. Bye bye!`, to: on('launch'), known: did('launch', 'launch', 8) },
   { id: 'gift', lv: 1, say: `*${top(word(REWARD))} in a row?* Your corner may throw you powers, even a heart!`, known: f => f.s.catches >= 8 },
   { id: 'tune', lv: 1, say: `Every boxer has *${word(FOES.chef.combos.length)} combos*. Learn them like songs!`, to: { foe: 'chef', k: 0 }, known: f => f.got >= 3 },
   { id: 'coins', lv: 1, say: `A knockout pays *${pay({ ko: 1 })} coins*, and the *goals* of the day pay even more!`, known: f => f.goals > 0 },
-  { id: 'juggle', lv: 2, say: `Flying? Hit again on the way *down*, up to ${word(JUGGLE.flights.length)} times!`, to: on('launch'), known: f => f.s.juggle >= 10 },
+  { id: 'juggle', lv: 2, say: `Flying? Hit on the way *down*, up to ${word(JUGGLE.flights.length)} times. Each one is *harder*!`, to: on('launch'), known: f => f.s.juggle >= 10 },
   { id: 'read', lv: 2, say: 'Dodge a *whole combo* and the other one is worn out. Your turn!', to: { foe: 'chef', k: 0 }, known: f => f.s.read >= 5 },
   { id: 'break', lv: 2, say: 'Only a *WHABBAM!* breaks a combo. Tickling does nothing.', to: on('launch'), known: f => f.s.launch >= 20 },
   { id: 'mix', lv: 2, say: 'Always the same punch? That gets *caught* more often. Mix it up!', to: on('payback'), known: f => f.s.payback >= 10 },
   { id: 'rocket', lv: 2, say: w => `Glove glowing? ${top(w.up)} for a *ROCKET*, ${w.side} for a *HURRICANE*.`, known: f => f.s.special >= 25 },
   { id: 'gloves', lv: 2, say: 'Better *gloves* miss less and stay faster when you are tired.', known: f => f.gloves },
   { id: 'kit', lv: 2, say: 'A banana in your *corner kit*? Every dodge gives more breath!', known: f => f.kit },
+  { id: 'look', lv: 1, say: 'Big hair? New eyes? Look in the *locker room*, much of it is *free*!', known: f => f.dressed },
+  { id: 'designs', lv: 2, say: '*MY DESIGNS* keeps your favourite looks. *RESET* brings the old you back.', known: f => f.designs > 1 },
   { id: 'outfit', lv: 2, say: 'Now and then a *mystery outfit* waits for you. Wear it for one fight!', known: f => f.outfits > 0 },
   { id: 'gauntlet', lv: 1, say: `*Gauntlet:* ${word(gauntlet.hearts)} hearts for the whole run, a boss every ${nth(BOSS)} round.`, known: f => f.best > 0 && f.s.ko >= 15 },
   { id: 'ladder', lv: 1, say: `*Title Ladder:* win without a scratch and get *${word(starsFor(0))} stars*.`, known: f => Object.keys(f.wins).length >= 3 },
@@ -55,7 +58,7 @@ const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, count
 // What the player has done so far. Anything missing or broken counts as nothing.
 export function facts(store, club) {
   const get = (k, d) => { try { return store.get(k, d) ?? d; } catch { return d; } }, gym = obj(get('gym', {})), l = v => Array.isArray(v) ? v : [], s = {}; for (const k in newTally()) s[k] = count(club?.stats?.[k]);
-  return { s, learned: new Set(l(gym.learned)), got: l(gym.got).length, wins: obj(get('ladder', {})), best: count(get('best', 0)), rush: count(get('best.rush', 0)), goals: l(club?.day?.paid).length, gloves: !!club && (club.look?.gloves || 'classic') !== 'classic', kit: !!club && (club.look?.kit || 'none') !== 'none', outfits: count(obj(get('present', {})).had) };
+  return { s, learned: new Set(l(gym.learned)), got: l(gym.got).length, wins: obj(get('ladder', {})), best: count(get('best', 0)), rush: count(get('best.rush', 0)), goals: l(club?.day?.paid).length, gloves: !!club && (club.look?.gloves || 'classic') !== 'classic', kit: !!club && (club.look?.kit || 'none') !== 'none', outfits: count(obj(get('present', {})).had), dressed: Object.keys(DEFAULT).some(k => club?.look && k in club.look && club.look[k] !== DEFAULT[k]), designs: l(get('designs', [])).length };
 }
 const RECENT = 10; // so many others come before one is said again
 export class Tips {

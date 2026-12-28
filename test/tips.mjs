@@ -1,6 +1,6 @@
 // The tips on the menu: short, no doubles, every lesson there is, every number true (measured in a fight, not read from the same constant), and in a sensible order.
 import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { Sim, STEP, PUNCH, COUNTER, BREATH, GEAR, SPECIAL, rng } from '../public/src/sim.js';
+import { Sim, STEP, JUGGLE, COUNTER, BREATH, GEAR, SPECIAL, rng } from '../public/src/sim.js';
 import { MODES, LADDER, starsFor } from '../public/src/modes.js'; import { FOES } from '../public/src/foes.js'; import { Club, GOALS, coinsFor, newTally } from '../public/src/club.js'; import { MOVES, SKILLS } from '../public/src/tutorial.js';
 import { TIPS, Tips, facts, text, plain, taught, secsFor } from '../public/src/tips.js';
 
@@ -24,9 +24,9 @@ const quiet = (o = {}) => { const s = new Sim(3, { ...o }); s.foe.state = 'idle'
 { const s = new Sim(3, { mode: MODES.gauntlet }); has('gauntlet', WORD[s.p.hp]); let n = 1; while (!s.foe.d.boss) { s.newFoe(); n++; } has('gauntlet', { 3: 'third', 4: 'fourth', 5: 'fifth', 6: 'sixth', 7: 'seventh', 8: 'eighth' }[n]); while (n % 5 !== 4 || n < 8) { s.newFoe(); n++; } assert.ok(!s.foe.d.boss); s.newFoe(); assert.ok(s.foe.d.boss); }
 { const s = new Sim(3, { mode: MODES.rush }), t = s.clock; s.struck({ kind: 'hook', hand: 'left' }); has('rush', WORD[Math.round(t - s.clock)]); const u = s.clock; while (s.foe.d.boss) s.newFoe(); s.knockout('jab', 'left'); has('rush', WORD[Math.round(s.clock - u)]); }
 has('ladder', WORD[starsFor(0)]); assert.ok(starsFor(1) < starsFor(0)); has('coins', String(coinsFor({ ...newTally(), ko: 1 }))); assert.ok(GOALS.every(g => g[3] > coinsFor({ ...newTally(), ko: 1 })), 'goals pay more'); for (const f of LADDER) has('tune', WORD[FOES[f].combos.length]);
-{ const s = quiet(); s.fly(0, 0); let n = 0; while (s.foe.state === 'air') { s.foe.t = s.foe.air.T * .8; s.juggle({ kind: 'jab', hand: 'left' }); n++; } has('juggle', WORD[n]); }
-{ const s = quiet(); let n = 0; for (; !all(s).includes('combo') && n < 9; n++) { s.foe.guard = 'high'; go(s, .5, { punch: { kind: 'body', hand: 'left' } }); } has('gut', WORD[n]); } // on the beat
-{ const s = quiet(); const seq = [['jab', 'left'], ['jab', 'right'], ['upper', 'right']]; for (const [kind, hand] of seq) { s.foe.guard = 'low'; go(s, .5, { punch: { kind, hand } }); } assert.ok(s.events.some(e => e.id === 'onetwo')); }
+{ const s = quiet(); s.fly(0, 0); let n = 0; while (s.foe.state === 'air') { s.foe.t = s.foe.air.T * (JUGGLE.zones[n][0] + JUGGLE.zones[n][1]) / 2; s.juggle({ kind: 'jab', hand: 'left' }); n++; } has('juggle', WORD[n]); const wide = JUGGLE.zones.map(([a, b], i) => (b - a) * JUGGLE.flights[i]); assert.ok(wide.every((w, i) => !i || w < wide[i - 1]), 'each one is harder'); }
+for (const [touch, WAY] of [[true, { down: 'body', tap: 'jab', up: 'upper' }], [false, { S: 'body', A: 'jab', D: 'jab', W: 'upper' }]]) for (const id of ['gut', 'onetwo']) { // done just as the tip says, on the beat
+  const s = quiet(), told = say(id, touch).split(': ')[1].split('. ')[0].split(', '); s.foe.guard = id === 'gut' ? 'high' : 'low'; told.forEach((w, i) => { const way = w.split(' ').findLast(x => WAY[x]); go(s, .5, { punch: { kind: WAY[way], hand: i % 2 ? 'right' : 'left' } }); }); assert.ok(s.events.some(e => e.type === 'combo' && e.id === id), say(id, touch)); }
 { const s = quiet(); s.open('spin', 'left'); go(s, .4, { punch: { kind: 'hook', hand: 'right' } }); assert.ok(s.events.some(e => e.id === 'spin'), 'slip left, swipe left (that is his right hand)'); }
 { const s = quiet(); s.open('launch', 'left', true); go(s, .4, { punch: { kind: 'body', hand: 'right' } }); assert.ok(s.events.some(e => e.id === 'launch' && e.payback), 'any punch'); }
 { const kick = FOES.roo.moves.flat().find(m => m.kind === 'kick'); assert.ok(kick); const s = quiet(); s.wind({ ...kick, hand: 'left' }); assert.ok(!s.foe.atk.beats.includes('duck')); assert.ok(FOES.snooze.moves.flat().some(m => m.kind === 'nap')); assert.ok(FOES.magic.moves.filter(r => r[0].fake).length >= 3); }
