@@ -25,7 +25,7 @@ let state = 'title', sim = new Sim(1), punch = null, pulse = null, wantTilt = fa
 const hands = new Gestures(e => { if (state !== 'play') return; if (e.dodge) pulse = { dir: e.dodge, t: .5 }; else queue.push({ kind: e.punch, hand: e.hand }); }, { swipe: set.swipe });
 const byTouch = () => touch && (set.dodge === 'touch' || (wantTilt === false && set.dodge === 'tilt' && askedAt > 0));
 function applyDodge() { const t = byTouch(); hands.o.strip = t ? .17 : 0; hands.o.swipe = set.swipe; tilt.need = set.need; hud.touch(t || !touch); $('strip').hidden = !touch; }
-function onTilt(e) { if (e.beta == null) return; sensorAt = performance.now(); if (state === 'play') tilt.feed(e.alpha, e.beta, e.gamma, sensorAt / 1000); }
+function onTilt(e) { if (e.beta == null) return; sensorAt = performance.now(); if (!wantTilt && set.dodge === 'tilt') { wantTilt = true; tilt.reset(); applyDodge(); } /* a sensor that woke up late */ if (state === 'play') tilt.feed(e.alpha, e.beta, e.gamma, sensorAt / 1000); }
 // iPhones ask the player first, and only right after a tap
 async function askTilt() {
   if (!touch || set.dodge !== 'tilt') { applyDodge(); return; }
