@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { MODES, LADDER, starsFor } from '../public/src/modes.js';
+import { FOES } from '../public/src/foes.js';
 import { Sim, STEP, PTS, PUNCH, HP, SPECIAL, BUFFS, METER, beats } from '../public/src/sim.js';
 const run = (s, secs, inp = {}) => { for (let i = 0; i < Math.round(secs / STEP); i++) s.step(STEP, typeof inp === 'function' ? inp(s) : inp); };
 const ready = () => { const s = new Sim(3); run(s, 1.35); assert.equal(s.foe.state, 'idle'); s.foe.wait = 99; s.events = []; return s; };
@@ -71,7 +73,17 @@ for (const setup of [() => {}, s => { s.p.buff = { kind: 'eyes', t: 99 }; }, s =
 }
 { // the gauntlet: the boss every fifth round, never the same boxer twice in a row, everybody turns up, the boss gets angry
   const s = new Sim(11), seen = []; for (let i = 0; i < 40; i++) { seen.push(s.foe.name); if (s.foe.d.boss) { const c = s.pace; s.foe.hp = 1; assert.ok(s.pace > c); } s.go('ko'); run(s, 2.85); }
-  seen.forEach((n, i) => { assert.equal(n === 'champ', i % 5 === 4, i + n); if (i) assert.notEqual(n, seen[i - 1]); }); assert.equal(new Set(seen).size, 6); assert.equal(seen[0], 'chef');
+  seen.forEach((n, i) => { assert.equal(n === 'champ', i % 5 === 4, i + n); if (i) assert.notEqual(n, seen[i - 1]); }); assert.equal(new Set(seen).size, 10); assert.equal(seen[0], 'chef');
   const b = new Sim(1, { foe: 'champ' }); run(b, 1.4); b.foe.hp = .1; b.foe.guard = 'low'; b.foe.wait = 99; hit(b, 'jab'); assert.equal(b.bosses, 1); assert.ok(b.score >= PTS.boss);
+}
+{ // the ladder: every boxer once, the boss last, one fight each, stars for not being hit
+  assert.deepEqual([...LADDER].sort(), Object.keys(FOES).sort()); assert.ok(FOES[LADDER.at(-1)].boss); assert.deepEqual([0, 1, 2, 3, 4].map(starsFor), [3, 2, 2, 1, 1]);
+  const s = new Sim(2, { mode: MODES.ladder, rung: 6 }); assert.equal(s.foe.name, LADDER[6]); run(s, 1.4); s.foe.wait = 99; attack(s, { kind: 'hook' }); run(s, 1.3); assert.equal(s.taken, 1); s.foe.hp = .1; s.go('idle', { wait: 99, guard: 'low' }); hit(s, 'jab'); run(s, 3); assert.ok(s.won); assert.equal(got(s, 'won').length, 1); assert.equal(s.round, 1); const t = s.score; run(s, 1, { punch: { kind: 'jab', hand: 'left' } }); assert.equal(s.score, t);
+  assert.ok(new Sim(1, { mode: MODES.ladder, rung: 9 }).pace > new Sim(1, { mode: MODES.ladder, rung: 0 }).pace);
+}
+{ // the rush: the clock only runs while fighting, a hit costs 3 seconds, a knockout adds 5, hearts do not matter
+  const s = new Sim(2, { mode: MODES.rush }); run(s, 1.2); assert.equal(s.clock, 60); run(s, .2); const c = s.clock; assert.ok(c < 60 && c > 59.7); s.foe.wait = 99; attack(s, { kind: 'hook', wind: .8 }); const T = s.t; while (!s.taken) s.step(STEP); assert.ok(Math.abs(c - (s.t - T) - 3 - s.clock) < .02); assert.equal(s.p.hp, 5);
+  s.go('idle', { wait: 99, guard: 'low' }); s.foe.hp = .1; const k = s.clock; run(s, .5); hit(s, 'jab'); assert.ok(s.clock > k + 4); run(s, 2); assert.equal(s.round, 2);
+  const lazy = new Sim(3, { mode: MODES.rush }); run(lazy, 90); assert.ok(lazy.timeUp); assert.equal(lazy.clock, 0); assert.equal(got(lazy, 'timeUp').length, 1); assert.ok(lazy.t > 30); assert.equal(lazy.p.dead, false); assert.ok(got(lazy, 'tick').length > 0);
 }
 console.log('rules ok');

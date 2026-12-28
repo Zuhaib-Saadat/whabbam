@@ -4,7 +4,11 @@ A 3D arcade boxing game for phones, played with taps, swipes and tilting the pho
 
 **Play it: https://zuhaib-saadat.github.io/slip-slam/**
 
-The Gauntlet: five wacky boxers in a random order, a boss every fifth round, five hearts for the whole run.
+Three modes, ten wacky boxers, and a scoreboard for each mode:
+
+- **Gauntlet**: boxers in a random order, a boss every fifth round, five hearts for the whole run.
+- **Title Ladder**: ten fights in order, full hearts each time. No hits taken earns three stars, one or two hits earn two. Your ladder score is the sum of your best fights.
+- **60-Second Rush**: no hearts, only time. Being hit costs 3 seconds, a knockout wins 5 (10 for the boss).
 
 | Action | Phone | Keyboard |
 |---|---|---|
@@ -27,4 +31,6 @@ The special meter fills by itself and faster with good moves. Haymaker hits hard
 - Add `?debug` to the address for the frame rate and tilt numbers, or `?foe=magic` to practise against one boxer (names are in `foes.js`). Neither sends a score.
 - `scores.mjs` keeps each player's best per mode in `data/scores.json` (not in git). The published page reaches it through the address in `public/src/net.js`.
 - `public/src/sim.js` holds the rules, `foes.js` the opponents, `modes.js` the game modes, `tutorial.js` the lesson, `gestures.js` and `tilt.js` the controls, `casts.js` the looks, `fighter.js` the movement.
+- `public/faces/` holds the portraits, which are pictures of the game's own 3D models.
+- The picture gets slightly softer by itself on phones that cannot keep up. Settings has an option for less shaking and flashing.
 - Every push to `main` publishes `public/` to GitHub Pages. Tilt needs HTTPS, so it works on the published page but not over plain HTTP.

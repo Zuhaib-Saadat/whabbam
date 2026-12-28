@@ -11,10 +11,11 @@ import { net, cleanName, NAME_MAX } from './net.js';
 import { Tutorial } from './tutorial.js';
 import { ITEMS } from './casts.js';
 import { FOES } from './foes.js';
+import { MODES, LADDER, starsFor } from './modes.js';
 
 const $ = id => document.getElementById(id), qs = new URLSearchParams(location.search);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('slipslam.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('slipslam.' + k, JSON.stringify(v)); } catch {} } };
-const set = { dodge: 'tilt', need: 12, swipe: 26, music: .7, sfx: .8, vibrate: true, ...store.get('set', {}) }, touch = matchMedia('(pointer:coarse)').matches || qs.has('touch');
+const set = { dodge: 'tilt', need: 12, swipe: 26, music: .7, sfx: .8, vibrate: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, ...store.get('set', {}) }, touch = matchMedia('(pointer:coarse)').matches || qs.has('touch');
 const buzz = p => { if (touch && set.vibrate) try { navigator.vibrate?.(p); } catch {} };
 
 // ---------------------------------------------------------------- scene
@@ -24,8 +25,8 @@ const crew = {}; let him; // every opponent is built once and then waits off sta
 function meet(name) { const f = crew[name] ||= recruit(name); if (him === f) return; if (him) him.root.visible = false; him = f; him.root.visible = true; him.settle(); }
 function recruit(name) { const f = new Fighter(name, -.75, 1); f.root.visible = false; f.onLand = landed; f.onTwinkle = twinkled; scene.add(f.root); return f; }
 const toys = {}; let flying = null;
-const eye = new THREE.Vector3(0, 2.95, 4.85), look = new THREE.Vector3(0, 1.5, -.3), V = new THREE.Vector3(), W = new THREE.Vector3(); let camX = 0, menuA = 0;
-function resize() { const w = innerWidth, h = innerHeight; gl.setPixelRatio(Math.min(2, devicePixelRatio || 1)); gl.setSize(w, h, false); cam.aspect = w / h; cam.fov = Math.max(46, Math.atan(Math.tan(13.2 * Math.PI / 180) / cam.aspect) * 360 / Math.PI); cam.updateProjectionMatrix(); Object.assign(hands.o, { w, h }); const side = touch && w > h && h < 500; document.body.classList.toggle('sideways', side); if (side && state === 'play') pause(); }
+let sharp = 2; const eye = new THREE.Vector3(0, 2.95, 4.85), look = new THREE.Vector3(0, 1.5, -.3), V = new THREE.Vector3(), W = new THREE.Vector3(); let camX = 0, menuA = 0;
+function resize() { const w = innerWidth, h = innerHeight; gl.setPixelRatio(Math.min(sharp, devicePixelRatio || 1)); gl.setSize(w, h, false); cam.aspect = w / h; cam.fov = Math.max(46, Math.atan(Math.tan(13.2 * Math.PI / 180) / cam.aspect) * 360 / Math.PI); cam.updateProjectionMatrix(); Object.assign(hands.o, { w, h }); const side = touch && w > h && h < 500; document.body.classList.toggle('sideways', side); if (side && state === 'play') pause(); }
 const at = v => { W.copy(v).project(cam); return [(W.x + 1) / 2 * innerWidth, (1 - W.y) / 2 * innerHeight]; };
 
 // ---------------------------------------------------------------- input
@@ -69,11 +70,11 @@ function react(e) {
     case 'strike': audio.sfx('strike'); break;
     case 'lean': audio.sfx('lean'); break;
     case 'dodge': me.world(me.head, V); V.y += .5; { const [x, y] = at(V); hud.pop(x, y, (e.perfect ? 'PERFECT' : 'DODGE') + (lesson ? '!' : ' +' + e.pts), e.perfect ? '#3ddbb4' : '#fff4dc', e.perfect ? 36 : 26); } if (e.perfect) { slow = .55; slowTo = .28; fx.wave(V, 1.3, '#3ddbb4'); hud.flash('#3ddbb4', .55); audio.sfx('perfect'); buzz([10, 20, 10]); joy = .5; } else audio.sfx('dodge'); hud.bump(.6); break;
-    case 'hurt': me.head.kick([0, .4, 3.4], [12, 0, e.atk.hand === 'left' ? -8 : 8], [2, -2, 2]); me.torso.kick([0, 0, 2.6]); me.world(me.head, V); fx.pop(V, .75, '#ff4b4b'); fx.spray(V, 14, ['#ff4b4b', '#ffd23f', '#fff'], 3.2); freeze = .1; fx.shake = 1; hud.hurt(e.hp); audio.sfx('hurt'); buzz([40, 30, 60]); if (e.chain > 3) { hud.lost(); audio.sfx('streakLost'); hud.pop(innerWidth / 2, innerHeight * .3, e.chain + ' STREAK LOST', '#ff8a9a', 28); } break;
+    case 'hurt': me.head.kick([0, .4, 3.4], [12, 0, e.atk.hand === 'left' ? -8 : 8], [2, -2, 2]); me.torso.kick([0, 0, 2.6]); me.world(me.head, V); fx.pop(V, .75, '#ff4b4b'); fx.spray(V, 14, ['#ff4b4b', '#ffd23f', '#fff'], 3.2); freeze = .1; fx.shake = 1; if (!sim.mode.clock) hud.hurt(e.hp); else hud.flash('#ff2a2a', 1); audio.sfx('hurt'); buzz([40, 30, 60]); if (e.chain > 3) { hud.lost(); audio.sfx('streakLost'); hud.pop(innerWidth / 2, innerHeight * .3, e.chain + ' STREAK LOST', '#ff8a9a', 28); } break;
     case 'multUp': hud.multUp(); audio.sfx('multUp', e.mult); hud.word('X' + e.mult, words[e.mult], ['#ffd23f', '#3ddbb4', '#ff9f1c', '#ff4b4b', '#ff4bd8'][e.mult % 5], .85); audio.heat = sim.heat; audio.sfx('cheer', .5); joy = .6; break;
     case 'dizzy': hud.word('DIZZY!', 'LET HIM HAVE IT', '#ff4bd8', .9); audio.sfx('dizzy'); joy = .7; break;
     case 'ko': freeze = .16; slow = 1; slowTo = .22; fx.shake = 1.3; fx.zoom = 1.2; hud.word('K.O.!', '+' + e.pts, '#ff4b4b', 1.9); audio.sfx('ko'); audio.sfx('cheer', 1.4); buzz([60, 40, 120]); joy = 1; him.world(him.head, V); fx.pop(V, 1.25, '#ffd23f'); fx.wave(V, 3, '#fff'); fx.spray(V, 40, ['#ffd23f', '#ff4b4b', '#fff', '#3ddbb4'], 5.5, 2.5); break;
-    case 'enter': meet(e.name); audio.boss = e.boss; if (state === 'play' && !lesson) { if (e.boss) { hud.word('BOSS!', sim.foe.d.title, '#ff4b4b', 1.7); hud.flash('#ff2a2a', .9); audio.sfx('boss'); joy = 1; } else hud.word(sim.round > 1 ? 'ROUND ' + sim.round : 'FIGHT!', sim.foe.d.line, '#ffd23f', 1.2); } break;
+    case 'enter': meet(e.name); audio.boss = e.boss; if (state === 'play' && !lesson) { if (e.boss) { hud.word('BOSS!', sim.foe.d.title, '#ff4b4b', 1.7); hud.flash('#ff2a2a', .9); audio.sfx('boss'); joy = 1; } else hud.word(sim.mode.single ? 'FIGHT ' + (rung + 1) : sim.round > 1 ? 'ROUND ' + sim.round : 'FIGHT!', sim.foe.d.line, '#ffd23f', 1.2); } break;
     case 'ready': audio.sfx('ready'); buzz(20); hud.pop(innerWidth / 2, innerHeight * .8, 'SPECIAL READY!', '#ffd23f', 30); break;
     case 'charge': audio.sfx('charge'); break;
     case 'charged': audio.sfx('charged'); buzz([15, 25, 15]); me.world(me.gloves.right, V); fx.wave(V, .8, '#ffd23f'); break;
@@ -85,10 +86,14 @@ function react(e) {
     case 'wake': audio.sfx('wake'); him.world(him.head, V); { const [x, y] = at(V); hud.pop(x, y - 60, 'WAKES UP!', '#fff4dc', 28); } him.head.kick([0, 3, 0]); break;
     case 'fake': him.world(him.gloves[e.atk.hand], V); fx.pop(V, .5, '#b388ff'); fx.spray(V, 14, ['#b388ff', '#fff', '#8a2be2'], 2.4); audio.sfx('poof'); break;
     case 'bell': audio.sfx('bell'); break;
+    case 'tick': audio.sfx('tick'); break;
+    case 'time': hud.pop(158, 44, (e.secs > 0 ? '+' : '') + e.secs + ' SEC', e.secs > 0 ? '#3ddbb4' : '#ff6b6b', 30); if (e.secs > 0) audio.sfx('heart'); break;
+    case 'timeUp': hud.word('TIME!', '', '#ffd23f', 1.4); audio.sfx('over'); audio.play(false); joy = 1; setTimeout(over, 1500); break;
+    case 'won': audio.play(false); audio.sfx('bell'); over(); break;
     case 'dead': audio.sfx('over'); audio.play(false); slow = 1.2; slowTo = .3; setTimeout(over, 1500); break;
   }
   if (e.type === 'hurt') audio.heat = 0;
-  if (lesson) { const r = lesson.on(e); if (r === 'next') { audio.sfx('multUp', lesson.i); if (lesson.done) { hud.word('READY!', 'NOW FOR REAL', '#3ddbb4', 1.4); store.set('taught', true); setTimeout(() => { if (lesson?.done) fight(); }, 1500); } else hud.lesson(lesson, true), setTimeout(() => lesson && hud.lesson(lesson), 700); } }
+  if (lesson) { const r = lesson.on(e); if (r === 'next') { audio.sfx('multUp', lesson.i); if (lesson.done) { hud.word('READY!', 'NOW FOR REAL', '#3ddbb4', 1.4); store.set('taught', true); setTimeout(() => { if (lesson?.done) { state = 'title'; title(); modes(); } }, 1500); } else hud.lesson(lesson, true), setTimeout(() => lesson && hud.lesson(lesson), 700); } }
 }
 function landed() { V.set(0, .05, -.75); fx.wave(V, 2.4, '#fff4dc', true); fx.shake = Math.max(fx.shake, .7); if (state === 'play') { audio.sfx('land'); buzz(30); } me.torso.kick([0, 1.2, 0]); }
 function twinkled(v) { fx.pop(v, 1.1, '#fff'); audio.sfx('twinkle'); }
@@ -96,41 +101,66 @@ function twinkled(v) { fx.pop(v, 1.1, '#fff'); audio.sfx('twinkle'); }
 // ---------------------------------------------------------------- menus
 const ui = $('ui'), best = () => store.get('best', 0); const show = (html, dim) => { ui.className = 'on' + (dim ? ' dim' : ''); ui.innerHTML = html; ui.scrollTop = 0; }, hide = () => { ui.className = ''; ui.textContent = ''; }; const on = (id, f) => $(id)?.addEventListener('click', () => { audio.start(); audio.sfx('ui'); f(); });
 function title() {
-  state = 'title'; hud.show(false); sim = new Sim(Date.now() % 1e6); sim.events = []; lesson = null; hud.lesson(null); meet(Object.keys(FOES)[Math.floor(Math.random() * 6)]); audio.play(false); net.flush();
+  state = 'title'; hud.show(false); sim = new Sim(Date.now() % 1e6); sim.events = []; lesson = null; hud.lesson(null); meet(Object.keys(FOES)[Math.floor(Math.random() * LADDER.length)]); audio.play(false); net.flush();
   const D = touch ? [['TAP', 'jab'], ['SWIPE UP', 'uppercut'], ['SWIPE SIDE', 'hook'], ['SWIPE DOWN', 'body blow'], set.dodge === 'tilt' ? ['TILT SIDE', 'slip'] : ['STRIP: SIDE', 'slip'], set.dodge === 'tilt' ? ['TIP FORWARD', 'duck'] : ['STRIP: DOWN', 'duck']] : [['A  D', 'jab'], ['W', 'uppercut'], ['Q  E', 'hook'], ['S', 'body blow'], ['LEFT RIGHT', 'slip'], ['DOWN', 'duck']];
-  show(`<h1><span>SLIP</span><span>SLAM</span></h1><div class="how">${D.map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join('')}</div>${best() ? `<p class="note">Your best: ${best().toLocaleString('en-US')}</p>` : ''}<button class="btn main" id="go">FIGHT!</button><div class="pair"><button class="btn" id="scores">Top scores</button><button class="btn" id="learn">Lesson</button><button class="btn" id="opts">Settings</button></div>`); on('go', () => store.get('taught', false) ? fight() : fight(true)); on('learn', () => fight(true)); on('scores', board); on('opts', () => options(title)); window.checkUpdate?.();
+  show(`<h1><span>SLIP</span><span>SLAM</span></h1><div class="how">${D.map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join('')}</div><button class="btn main" id="go">FIGHT!</button><div class="pair"><button class="btn" id="scores">Top scores</button><button class="btn" id="learn">Lesson</button><button class="btn" id="opts">Settings</button></div>`); on('go', () => store.get('taught', false) ? modes() : fight(true)); on('learn', () => fight(true)); on('scores', board); on('opts', () => options(title)); window.checkUpdate?.();
 }
+let mode = MODES.gauntlet, rung = 0;
 async function fight(teach) {
-  audio.start(); hide(); state = 'wait'; await askTilt(); tilt.reset(); lesson = teach === true ? new Tutorial(touch, !byTouch()) : null; sim = new Sim((Date.now() ^ performance.now() * 1000) >>> 0, lesson ? { safe: true, foe: 'chef' } : qs.has('foe') && FOES[qs.get('foe')] ? { foe: qs.get('foe') } : {}); hud.reset(sim); hud.lesson(lesson); release = null; if (flying) { flying.mesh.visible = false; flying = null; } hud.show(true); audio.heat = 0; audio.play(true); queue.length = 0; pulse = null; acc = 0; freeze = slow = 0; me.settle(); state = 'play'; resize();
+  audio.start(); hide(); state = 'wait'; await askTilt(); tilt.reset(); lesson = teach === true ? new Tutorial(touch, !byTouch()) : null; sim = new Sim((Date.now() ^ performance.now() * 1000) >>> 0, lesson ? { safe: true, foe: 'chef' } : qs.has('foe') && FOES[qs.get('foe')] ? { foe: qs.get('foe') } : { mode, rung }); hud.reset(sim); hud.lesson(lesson); release = null; if (flying) { flying.mesh.visible = false; flying = null; } hud.show(true); audio.heat = 0; audio.play(true); queue.length = 0; pulse = null; acc = 0; freeze = slow = 0; me.settle(); state = 'play'; resize();
 }
 function pause() { if (state !== 'play') return; state = 'pause'; audio.suspend(); hands.clear(); show(`<h2>PAUSED</h2><button class="btn main" id="go">KEEP FIGHTING</button><button class="btn" id="opts">Settings</button><button class="btn" id="quit">Leave the fight</button><p class="note">Hold the phone the way you like. That becomes the new middle.</p>`, true); on('go', resume); on('opts', () => options(() => { state = 'play'; pause(); })); on('quit', title); }
 async function resume() { hide(); audio.resume(); await askTilt(); tilt.reset(); state = 'play'; resize(); }
 function options(back) {
   const seg = (k, l) => `<div class="seg" role="group">${l.map(([v, n]) => `<button data-k="${k}" data-v='${JSON.stringify(v)}' class="${set[k] === v ? 'on' : ''}">${n}</button>`).join('')}</div>`, row = (n, s) => `<div class="row"><span>${n}</span>${s}</div>`;
-  show(`<h2>SETTINGS</h2>${touch ? row('Dodge by', seg('dodge', [['tilt', 'Tilting'], ['touch', 'Swiping']])) + row('Tilt needed', seg('need', [[8, 'Small'], [12, 'Normal'], [17, 'Big']])) + row('Swipe length', seg('swipe', [[18, 'Short'], [26, 'Normal'], [38, 'Long']])) + row('Vibration', seg('vibrate', [[true, 'On'], [false, 'Off']])) : ''}${row('Music', seg('music', [[0, 'Off'], [.35, 'Low'], [.7, 'High']]))}${row('Sounds', seg('sfx', [[0, 'Off'], [.4, 'Low'], [.8, 'High']]))}<button class="btn" id="back">Done</button>`, true);
-  ui.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { set[b.dataset.k] = JSON.parse(b.dataset.v); store.set('set', set); b.parentNode.querySelectorAll('button').forEach(x => x.className = x === b ? 'on' : ''); audio.start(); audio.volume(set); audio.sfx('ui'); applyDodge(); }); on('back', back);
+  show(`<h2>SETTINGS</h2>${touch ? row('Dodge by', seg('dodge', [['tilt', 'Tilting'], ['touch', 'Swiping']])) + row('Tilt needed', seg('need', [[8, 'Small'], [12, 'Normal'], [17, 'Big']])) + row('Swipe length', seg('swipe', [[18, 'Short'], [26, 'Normal'], [38, 'Long']])) + row('Vibration', seg('vibrate', [[true, 'On'], [false, 'Off']])) : ''}${row('Shaking and flashes', seg('calm', [[false, 'Full'], [true, 'Less']]))}${document.fullscreenEnabled ? row('Full screen', '<div class="seg"><button id="full">Switch</button></div>') : ''}${row('Music', seg('music', [[0, 'Off'], [.35, 'Low'], [.7, 'High']]))}${row('Sounds', seg('sfx', [[0, 'Off'], [.4, 'Low'], [.8, 'High']]))}<button class="btn" id="back">Done</button>`, true);
+  ui.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { set[b.dataset.k] = JSON.parse(b.dataset.v); store.set('set', set); b.parentNode.querySelectorAll('button').forEach(x => x.className = x === b ? 'on' : ''); audio.start(); audio.volume(set); audio.sfx('ui'); hud.calm = set.calm; applyDodge(); }); on('back', back); on('full', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().then(() => screen.orientation?.lock?.('portrait')).catch(() => {}));
 }
 const num = n => n.toLocaleString('en-US'), esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const nameForm = `<form class="name" id="nameForm"><input id="nameIn" maxlength="${NAME_MAX}" placeholder="YOUR NAME" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" aria-label="Your name"><button class="btn">Save</button></form>`;
 function askName(after) { const f = $('nameForm'); if (!f) return; $('nameIn').value = net.name; f.onsubmit = async e => { e.preventDefault(); const n = cleanName($('nameIn').value).trim(); if (!/[A-Z0-9]/.test(n)) return $('nameIn').focus(); $('nameIn').blur(); f.replaceWith(Object.assign(document.createElement('p'), { className: 'note', textContent: 'Saving...' })); await net.setName(n); after(); }; }
-async function board(edit) {
-  show(`<h2>TOP SCORES</h2><p class="note" id="lbl">Loading...</p><ol class="board" id="list"></ol>${edit === true ? nameForm : net.name ? `<p class="note">Playing as ${esc(net.name)}</p><button class="btn" id="rename">Change name</button>` : ''}<button class="btn" id="back">Back</button>`, true); on('back', title); on('rename', () => board(true)); if (edit === true) askName(board);
-  const lbl = $('lbl'), list = $('list'); try { const { top, players } = await net.top(); list.innerHTML = top.map((p, i) => `<li class="${p.name === net.name ? 'me' : ''}"><b>${i + 1}</b><span>${esc(p.name)}</span>${num(p.score)}</li>`).join(''); lbl.textContent = players ? `Gauntlet: ${players} boxer${players > 1 ? 's' : ''} so far` : 'Nobody yet. Be the first!'; } catch { lbl.textContent = 'The scoreboard cannot be reached right now. Your best score is kept and sent later.'; }
+const STAR = '<path d="M50 6 L63 37 L96 40 L71 62 L79 95 L50 77 L21 95 L29 62 L4 40 L37 37 Z"/>', stars = (n, big) => `<span class="stars${big ? ' big' : ''}" role="img" aria-label="${n} of 3 stars">${[1, 2, 3].map(i => `<svg viewBox="0 0 100 100" class="${i <= n ? 'on' : ''}">${STAR}</svg>`).join('')}</span>`;
+const face = n => `faces/${n}.png`, wins = () => store.get('ladder', {}), bestOf = id => id === 'gauntlet' ? best() : id === 'rush' ? store.get('best.rush', 0) : Object.values(wins()).reduce((a, w) => a + w.score, 0), open = () => { const w = wins(); let n = 0; while (n < LADDER.length && w[LADDER[n]]) n++; return n; }; // how many have been beaten in a row
+function modes() {
+  const w = wins(), got = Object.values(w).reduce((a, x) => a + x.stars, 0), card = (id, c, img, t, s) => `<button class="mode" id="m-${id}" style="--c:${c}"><img src="${face(img)}" alt=""><span>${t}<small>${s}</small></span></button>`, b = id => bestOf(id) ? 'Best: ' + num(bestOf(id)) : '';
+  show(`<h2>PICK A FIGHT</h2>${card('gauntlet', '#ff4b4b', 'chef', 'Gauntlet', b('gauntlet') || 'How many can you knock out?')}${card('ladder', '#3d6bff', 'champ', 'Title Ladder', got ? `${open()} of ${LADDER.length} beaten, ${got} stars` : 'Ten boxers between you and the belt')}${card('rush', '#1fa98f', 'disco', '60-Second Rush', b('rush') || 'Knockouts win you more time')}<button class="btn" id="back">Back</button>`, true);
+  on('m-gauntlet', () => { mode = MODES.gauntlet; fight(); }); on('m-rush', () => { mode = MODES.rush; fight(); }); on('m-ladder', ladder); on('back', title);
 }
+function ladder() {
+  const w = wins(), n = open(); if (state !== 'title') { state = 'title'; hud.show(false); }
+  show(`<h2>TITLE LADDER</h2><div class="rungs">${LADDER.map((k, i) => { const d = FOES[k], q = w[k]; return `<button class="rung${i === n ? ' next' : ''}" data-r="${i}" ${i > n ? 'disabled' : ''}><img src="${face(k)}" alt=""><span>${i + 1}. ${i > n ? '???' : d.title}<small>${i > n ? 'Beat the boxer before' : q ? 'Best: ' + num(q.score) : d.line}</small></span>${i > n ? '' : stars(q?.stars || 0)}</button>`; }).join('')}</div><button class="btn" id="back">Back</button>`, true);
+  ui.querySelectorAll('.rung').forEach(b => b.onclick = () => { audio.start(); audio.sfx('ui'); mode = MODES.ladder; rung = +b.dataset.r; fight(); }); ui.querySelector('.next')?.scrollIntoView({ block: 'center' }); on('back', modes);
+}
+async function board(edit, id = 'gauntlet') {
+  show(`<h2>TOP SCORES</h2><div class="tabs">${[['gauntlet', 'Gauntlet'], ['ladder', 'Ladder'], ['rush', 'Rush']].map(([k, n]) => `<button data-m="${k}" class="${k === id ? 'on' : ''}">${n}</button>`).join('')}</div><p class="note" id="lbl">Loading...</p><ol class="board" id="list"></ol>${edit === true ? nameForm : net.name ? `<p class="note">Playing as ${esc(net.name)}</p><button class="btn" id="rename">Change name</button>` : ''}<button class="btn" id="back">Back</button>`, true);
+  ui.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { audio.sfx('ui'); board(edit, b.dataset.m); }); on('back', title); on('rename', () => board(true, id)); if (edit === true) askName(() => board(false, id));
+  const lbl = $('lbl'), list = $('list'); try { const { top, players } = await net.top(id); if (!list.isConnected) return; list.innerHTML = top.map((p, i) => `<li class="${p.name === net.name ? 'me' : ''}"><b>${i + 1}</b><span>${esc(p.name)}</span>${num(p.score)}</li>`).join(''); lbl.textContent = players ? `${players} boxer${players > 1 ? 's' : ''} so far` : 'Nobody yet. Be the first!'; } catch { lbl.textContent = 'The scoreboard cannot be reached right now. Your best score is kept and sent later.'; }
+}
+const statBox = () => `<div class="stats"><div><b>${sim.kos}</b>knockouts</div><div><b>${sim.bestChain}</b>best streak</div><div><b>${sim.dodges}</b>dodges</div><div><b>${sim.perfects}</b>perfect dodges</div></div>`;
 function over() {
-  if (state !== 'play') return; state = 'over'; hud.show(false); const top = sim.score > best(); if (top) store.set('best', sim.score);
-  show(`<h2>${top ? 'NEW BEST!' : 'KNOCKED OUT'}</h2><div class="big">${num(sim.score)}</div><p class="note" id="rank">${top ? '' : 'Your best: ' + num(best())}</p>${net.name || !sim.score ? '' : nameForm}<div class="stats"><div><b>${sim.kos}</b>knockouts</div><div><b>${sim.bestChain}</b>best streak</div><div><b>${sim.dodges}</b>dodges</div><div><b>${sim.perfects}</b>perfect dodges</div></div><button class="btn main" id="go">AGAIN!</button><button class="btn" id="quit">Main menu</button>`, true); on('go', () => fight()); on('quit', title);
-  if (!sim.score || ['debug', 'foe'].some(q => qs.has(q)) && !qs.has('send')) return; /* practice does not count */ const tell = () => { const r = $('rank'); if (r && net.state === 'sent' && net.rank) r.textContent = `World rank ${net.rank}` + (top ? '' : `. Your best: ${num(best())}`); };
-  const sent = net.submit({ mode: 'gauntlet', score: sim.score, kos: sim.kos, streak: sim.bestChain, secs: Math.ceil(sim.t) }); if (net.name) sent.then(tell); else askName(() => net.flush().then(tell));
+  if (state !== 'play') return; state = 'over'; hud.show(false); const id = mode.id, practice = ['debug', 'foe'].some(q => qs.has(q)) && !qs.has('send'); let run = null, top = false, html = '';
+  if (id === 'ladder') {
+    const k = LADDER[rung], w = wins(), old = w[k], n = starsFor(sim.taken), last = rung === LADDER.length - 1;
+    if (sim.won) { w[k] = { stars: Math.max(n, old?.stars || 0), score: Math.max(sim.score, old?.score || 0), secs: Math.max(1, Math.ceil(sim.score > (old?.score || 0) ? sim.t : old.secs)), streak: Math.max(sim.bestChain, old?.streak || 0) }; store.set('ladder', w); const all = Object.values(w); run = { mode: id, score: bestOf('ladder'), kos: all.length, streak: Math.max(...all.map(x => x.streak)), secs: all.reduce((a, x) => a + x.secs, 0) }; if (last) audio.sfx('cheer', 1.6); [...Array(n)].forEach((_, i) => setTimeout(() => audio.sfx('hit', { kind: 'upper', chain: i * 2 }), 250 + i * 250)); }
+    html = `<h2>${sim.won ? last ? 'NEW CHAMPION!' : 'YOU WIN!' : 'KNOCKED OUT'}</h2>${sim.won ? stars(n, true) : `<img class="face" src="${face(k)}" alt="">`}<div class="big">${num(sim.score)}</div><p class="note" id="rank">${sim.won ? n === 3 ? 'Not a scratch!' : n === 2 ? 'No hits taken earns 3 stars' : 'Two hits or fewer earn 2 stars' : FOES[k].title + ' wins this one'}</p>${run && !net.name ? nameForm : ''}${sim.won && !last ? `<button class="btn main" id="next">NEXT FIGHT</button><button class="btn" id="go">Fight again</button>` : `<button class="btn main" id="go">${sim.won ? 'DEFEND THE BELT' : 'TRY AGAIN'}</button>`}<button class="btn" id="quit">The ladder</button>`;
+  } else {
+    const was = bestOf(id); top = sim.score > was; if (top) store.set(id === 'rush' ? 'best.rush' : 'best', sim.score); if (sim.score) run = { mode: id, score: sim.score, kos: sim.kos, streak: sim.bestChain, secs: Math.ceil(sim.t) };
+    html = `<h2>${top ? 'NEW BEST!' : id === 'rush' ? 'TIME IS UP' : 'KNOCKED OUT'}</h2><div class="big">${num(sim.score)}</div><p class="note" id="rank">${top ? '' : 'Your best: ' + num(bestOf(id))}</p>${run && !net.name ? nameForm : ''}${statBox()}<button class="btn main" id="go">AGAIN!</button><button class="btn" id="quit">Main menu</button>`;
+  }
+  show(html, true); on('go', () => fight()); on('next', () => { rung++; fight(); }); on('quit', id === 'ladder' ? () => { title(); ladder(); } : title);
+  if (!run || practice) return; const tell = () => { const r = $('rank'); if (r && net.state === 'sent' && net.rank) r.textContent = `World rank ${net.rank}` + (id === 'ladder' ? ' on the ladder' : top ? '' : `. Your best: ${num(bestOf(id))}`); };
+  const sent = net.submit(run); if (net.name) sent.then(tell); else askName(() => net.flush().then(tell));
 }
-$('skip').addEventListener('click', () => { store.set('taught', true); fight(); });
+$('skip').addEventListener('click', () => { store.set('taught', true); title(); modes(); });
 $('pause').addEventListener('click', pause); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('resize', resize); window.gameBusy = () => state === 'play' || state === 'pause';
 
 // ---------------------------------------------------------------- loop
 let zz = 0, then = performance.now(), acc = 0, T = 0, fps = 60; const dbg = qs.has('debug') && document.body.appendChild(Object.assign(document.createElement('div'), { id: 'dbg' }));
 function frame(now) {
-  requestAnimationFrame(frame); const real = Math.min(.05, (now - then) / 1000); then = now; if (window.gameHold) return; tick(real); if (dbg) { fps += (1 / Math.max(.001, real) - fps) * .05; dbg.textContent = `${fps.toFixed(0)} fps  ${gl.info.render.calls} draws  ${(gl.info.render.triangles / 1000).toFixed(0)}k tris\nside ${tilt.side.toFixed(1)} pitch ${tilt.pitch.toFixed(1)} ${tilt.dir || ''}\n${sim.foe.state} ${sim.foe.guard}`; }
+  requestAnimationFrame(frame); const raw = (now - then) / 1000, real = Math.min(.05, raw); then = now; if (window.gameHold) return; tick(real); steady(raw); if (dbg) { fps += (1 / Math.max(.001, real) - fps) * .05; dbg.textContent = `${fps.toFixed(0)} fps  ${gl.info.render.calls} draws  ${(gl.info.render.triangles / 1000).toFixed(0)}k tris\nside ${tilt.side.toFixed(1)} pitch ${tilt.pitch.toFixed(1)} ${tilt.dir || ''}\n${sim.foe.state} ${sim.foe.guard}`; }
 }
+// A phone that cannot keep up gets a slightly softer picture instead of a slower fight.
+let slowT = 0, seen = 0; function steady(real) { if (state !== 'play' || real > .25) return; slowT += real; if (++seen < 90) return; const avg = slowT / seen; seen = slowT = 0; const now = Math.min(sharp, devicePixelRatio || 1); if (avg > .0215 && now > 1) { sharp = Math.max(1, now - .35); resize(); } }
 function tick(real) {
   T += real; let dt = real; if (pulse && (pulse.t -= real) <= 0) pulse = null;
   if (freeze > 0) { freeze -= real; dt = real * .04; } else if (slow > 0) { slow -= real; dt = real * (slow > .15 ? slowTo : slowTo + (1 - slowTo) * (1 - slow / .15)); }
@@ -143,9 +173,9 @@ function tick(real) {
   if (sim.has('fire') && dt && Math.random() < .5) { me.world(me.gloves[Math.random() < .5 ? 'left' : 'right'], V); fx.spray(V, 1, ['#ff7a3d', '#ffd23f'], .6, 1.6); }
   joy += (.15 + sim.heat * .1 - joy) * Math.min(1, real * .8); arena.step(T, real, joy); fx.step(dt || 0); if (state === 'play') hud.step(sim, real, tilt, true);
   // camera: drifts with the lean, jumps on hits
-  camX += (me.head.now[0] * .3 - camX) * Math.min(1, real * 7); const s = fx.shake * fx.shake * .09, menu = state === 'title' || state === 'wait'; menuA += ((menu ? 1 : 0) - menuA) * Math.min(1, real * 3.5);
+  camX += (me.head.now[0] * .3 - camX) * Math.min(1, real * 7); const s = fx.shake * fx.shake * (set.calm ? .015 : .09), menu = state === 'title' || state === 'wait'; menuA += ((menu ? 1 : 0) - menuA) * Math.min(1, real * 3.5);
   cam.position.set(eye.x + camX + (Math.random() - .5) * s + Math.sin(T * .5) * .5 * menuA, eye.y + (Math.random() - .5) * s - .5 * menuA, eye.z - fx.zoom * .4 - .1 * menuA); V.set(look.x + camX * .5, look.y - .85 * menuA, look.z); cam.lookAt(V); cam.rotateZ(-camX * .06); gl.render(scene, cam);
 }
-resize(); applyDodge(); title(); requestAnimationFrame(frame);
-setTimeout(() => { for (const n of Object.keys(FOES)) crew[n] ||= recruit(n); }, 600); // build the others while the menu is up
+hud.calm = set.calm; resize(); applyDodge(); title(); requestAnimationFrame(frame);
+Object.keys(FOES).forEach((n, i) => setTimeout(() => { crew[n] ||= recruit(n); }, 500 + i * 180)); // build the others while the menu is up
 if (qs.has('debug')) window.game = { react, get him() { return him; }, get lesson() { return lesson; },  cam, scene, get sim() { return sim; }, tilt, gl, me, tick, get state() { return state; } };

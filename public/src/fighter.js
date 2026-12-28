@@ -91,6 +91,7 @@ export class Fighter {
       const u = clamp(f.t / .55); this.shadow.visible = true; this.body.position.y = (1 - u * u) * 6; this.stand(0); for (const s of [-1, 1]) this.glove(s < 0 ? 'left' : 'right', f.t < .6 ? [s * .95, 2.1, .2] : f.t < 1.1 ? [s * .8, 1.95 + Math.sin(f.t * 22) * .15, .3] : [s * .3, 1.45, .6]);
       if (u >= 1 && !f.landed) { f.landed = true; for (const p of [this.torso, this.head]) p.kick([0, -4, 0], [0, 0, 0], [5, -8, 5]); this.onLand?.(); } this.mood('glee'); return this.finish(dt);
     }
+    if (this.S.float) this.body.position.y = this.S.float + Math.sin(this.t * 1.7) * .07; // weightless
     let o; const guard = () => { for (const s of [-1, 1]) this.glove(s < 0 ? 'left' : 'right', f.guard === 'high' ? [s * .25 + o.x, hy - .22 + o.y, .62] : [s * .33 + o.x, .92, .72], [f.guard === 'high' ? -.5 : .1, 0, s * .15]); };
     if (f.state === 'dizzy') {
       o = this.stand(0, { x: Math.sin(this.t * 3.2) * .22, y: -.06, roll: Math.sin(this.t * 3.2 + .6) * .3, nod: Math.cos(this.t * 3.2) * .2 }); for (const s of [-1, 1]) this.glove(s < 0 ? 'left' : 'right', [s * .72 + o.x * .5, .5 + Math.sin(this.t * 4 + s) * .06, .25]); mood = 'dizzy';

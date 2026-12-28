@@ -37,7 +37,7 @@ export class Sim {
   constructor(seed = 1, opts = {}) {
     this.rand = rng(seed); this.opts = opts; this.events = []; this.t = 0;
     this.mode = opts.mode || MODES.gauntlet; this.maxHp = opts.hp || this.mode.hearts || HP;
-    this.score = 0; this.bosses = 0; this.chain = 0; this.bestChain = 0; this.kos = 0; this.hits = 0; this.dodges = 0; this.perfects = 0; this.round = 0;
+    this.clock = this.mode.clock || 0; this.taken = 0; this.won = this.timeUp = false; this.score = 0; this.bosses = 0; this.chain = 0; this.bestChain = 0; this.kos = 0; this.hits = 0; this.dodges = 0; this.perfects = 0; this.round = 0;
     this.p = { hp: this.maxHp, meter: 0, charge: null, special: null, buff: null, item: null, lastBuff: '', punch: null, next: null, lean: null, leanT: 0, rest: 0, hurt: 0, inv: 0, counter: 0, dead: false, deadT: 0, last: 'right' };
     this.newFoe();
   }
@@ -46,14 +46,14 @@ export class Sim {
   has(buff) { return this.p.buff?.kind === buff; }
   get angry() { const f = this.foe; return !!f.d.boss && f.hp < f.max / 2; }
   // opponents quicken with the streak and, more slowly, with every knockout
-  get pace() { return (1 + .07 * this.heat + .045 * Math.min(20, this.round - 1)) * (this.angry ? 1.12 : 1) / (this.has('eyes') ? 1.45 : 1); }
+  get pace() { return (1 + .07 * this.heat + .045 * Math.min(20, this.mode.level(this) - 1)) * (this.angry ? 1.12 : 1) / (this.has('eyes') ? 1.45 : 1); }
   // seconds between the arrow and the glove landing
-  get lead() { return Math.max(.5, .72 / (1 + .06 * this.heat + .02 * Math.min(20, this.round - 1))) * (this.has('eyes') ? 1.35 : 1) * (this.opts.safe ? 1.2 : 1); } // safe: the tutorial
+  get lead() { return Math.max(.5, .72 / (1 + .06 * this.heat + .02 * Math.min(20, this.mode.level(this) - 1))) * (this.has('eyes') ? 1.35 : 1) * (this.opts.safe ? 1.2 : 1); } // safe: the tutorial
   emit(type, data) { this.events.push({ type, ...data }); }
 
   newFoe() {
     this.round++; const name = this.opts.foe || this.mode.next(this), d = FOES[name];
-    const hp = d.hp * Math.min(2.5, 1 + .08 * (this.round - 1));
+    const hp = d.hp * this.mode.hp(this);
     this.foe = { name, d, hp, max: hp, state: 'enter', t: 0, guard: 'high', guardHits: 0, blocked: 0, daze: 0, wait: 1.2, queue: [], atk: null, flinch: 0 };
     this.emit('enter', { name, boss: !!d.boss });
   }
@@ -63,7 +63,11 @@ export class Sim {
   //        lean: 'left' | 'right' | 'duck' | null for as long as it is held }
   step(dt, inp = {}) {
     const p = this.p; this.t += dt;
-    if (p.dead) { p.deadT += dt; return; }
+    if (p.dead) { p.deadT += dt; return; } if (this.won || this.timeUp) return;
+    if (this.mode.clock && !['enter', 'ko'].includes(this.foe.state)) { // the clock rests between opponents
+      const was = Math.ceil(this.clock); this.clock = Math.max(0, this.clock - dt); if (Math.ceil(this.clock) < was && this.clock < 10 && this.clock > 0) this.emit('tick', { left: was - 1 });
+      if (!this.clock) { this.timeUp = true; return this.emit('timeUp'); }
+    }
     for (const k of ['hurt', 'inv', 'counter', 'rest']) p[k] = Math.max(0, p[k] - dt);
     this.rewards(dt); this.lean(dt, inp.lean || null); this.special(dt, inp.hold, inp.release); this.punch(dt, inp.punch); this.fight(dt);
   }
@@ -136,7 +140,7 @@ export class Sim {
     this.gain(d.pts * (counter ? 2 : 1), 'hit', { kind: q.kind, hand: q.hand, zone: d.zone, counter });
     if (f.hp <= 0) this.knockout(q.kind, q.hand); else if (f.state !== 'dizzy' && f.state !== 'strike' && f.daze >= f.d.dizzyAt) this.daze();
   }
-  knockout(by, side) { const boss = this.foe.d.boss; this.kos++; if (boss) this.bosses++; this.go('ko', { hp: 0, atk: null, by, side }); this.gain(boss ? PTS.boss : PTS.ko, 'ko', { kind: by, hand: side, boss }, 0); }
+  knockout(by, side) { const boss = this.foe.d.boss; this.kos++; if (boss) this.bosses++; this.go('ko', { hp: 0, atk: null, by, side }); if (this.mode.clock) { const s = this.mode.KO * (boss ? 2 : 1); this.clock += s; this.emit('time', { secs: s }); } this.gain(boss ? PTS.boss : PTS.ko, 'ko', { kind: by, hand: side, boss }, 0); }
   daze() { this.foe.daze = 0; this.go('dizzy', { atk: null, queue: [] }); this.emit('dizzy'); }
 
   // points are worth the multiplier from before this hit
@@ -180,7 +184,7 @@ export class Sim {
       case 'recover': case 'stun': if (f.t >= f.len) this.rest(); break;
       case 'gloat': if (f.t >= .7) this.rest(); break;
       case 'dizzy': if (f.t >= d.dizzyFor) { f.daze = 0; this.rest(); } break;
-      case 'ko': if (f.t >= 2.8) this.newFoe(); break;
+      case 'ko': if (f.t >= (this.mode.quick ? 1.7 : 2.8)) { if (this.mode.single) { this.won = true; this.emit('won'); } else this.newFoe(); } break;
     }
   }
   rest() {
@@ -188,7 +192,7 @@ export class Sim {
     this.go('idle', { wait, atk: null, guard: this.rand() < .5 ? 'high' : 'low', guardHits: 0 }); this.emit('guard', { guard: f.guard });
   }
   struck(a) {
-    const p = this.p, chain = this.chain, mult = this.mult; this.chain = 0; if (!this.opts.safe) p.hp--; if (p.charge) { p.charge = null; p.meter = .5; this.emit('uncharged'); } p.hurt = .38; p.punch = p.next = null; p.counter = 0; p.lean = null; p.rest = DODGE.REST;
+    const p = this.p, chain = this.chain, mult = this.mult; this.chain = 0; this.taken++; if (this.mode.clock) { this.clock = Math.max(.01, this.clock - this.mode.HIT); this.emit('time', { secs: -this.mode.HIT }); } else if (!this.opts.safe) p.hp--; if (p.charge) { p.charge = null; p.meter = .5; this.emit('uncharged'); } p.hurt = .38; p.punch = p.next = null; p.counter = 0; p.lean = null; p.rest = DODGE.REST;
     this.foe.queue = []; this.go('gloat', { atk: a }); this.emit('hurt', { atk: a, chain, mult, hp: p.hp });
     if (p.hp <= 0) { p.dead = true; this.emit('dead'); }
   }
