@@ -121,10 +121,13 @@ export function show(e, g) {
   kit = g; const { me, him, fx, V } = g, calm = g.set.calm, belly = () => { him.world(him.torso, V); V.z += .55; return V; };
   if (e.type === 'punch' && e.kind === 'spin') { me.root.getWorldPosition(V); V.x += me.torso.now[0]; V.y = .05; fx.wave(V, .9, COL.spin, true); }
   if (e.type === 'hit' && e.kind === 'body' && !e.special) jelly(him, g.sim.p.flow?.seq.length > 1 ? .2 : .09);
-  if (e.type === 'flow') { // each blow of a row shakes him more than the last
+  if (e.type === 'flow' && !g.sim.foe.combo) { // each blow of a row shakes him more than the last
     const n = e.n; me.gloves[g.sim.p.last].kick([0, 0, 0], [0, 0, 0], [5 * n, 5 * n, 5 * n]);
     if (e.id === 'gut') { him.torso.kick([0, 0, -1.2 * n], [0, 0, 0], [3.2 * n, -3.4 * n, 1.5 * n]); him.head.kick([0, .9 * n, 0]); fx.wave(belly(), .55 + .3 * n, COL.gut); fx.spray(V, 4 * n, [COL.gut, '#fff'], 2.2 + n * .4); }
     else { him.head.kick([0, 0, 0], [0, 5 * n, 0]); him.world(him.head, V); V.z += .45; fx.wave(V, .4 + .25 * n, COL.onetwo); fx.spray(V, 4 * n, [COL.onetwo, '#ffd23f'], 2.2 + n * .4, 2); } fx.shake = Math.max(fx.shake, .15 + n * .1);
+  }
+  if (e.type === 'combo' && e.armor && !e.stun && e.id !== 'launch') { // in the middle of his combo: it bounces off, his gloves shrug, and he does not miss a beat
+    if (e.id === 'gut') belly(); else { him.world(him.head, V); V.z += .45; } fx.pop(V, .24, '#c9b8e8'); fx.spray(V, 6, ['#c9b8e8', '#fff'], 2, 1); him.torso.kick([0, 0, .8]); for (const [h] of SIDES) him.gloves[h].kick([0, 1.4, 0]); me.gloves[e.hand].kick([0, .6, 3.2]); me.torso.kick([0, 0, 1]); return;
   }
   if (e.type !== 'combo' || e.id === 'launch') return; const full = !!e.stun, k = (full ? 1 : .58) * (him.S.scale || 1), s = e.hand === 'left' ? -1 : 1, bits = full && !calm ? 25 : 11, col = COL[e.id]; him.gasp = -1;
   if (e.id === 'gut') { jelly(him, full ? .34 : .22); him.torso.kick([0, 0, full ? -4 : -2], [0, 0, 0], full ? [6, -7, 5] : [3, -3, 2]); him.world(him.torso, V); V.z -= .55; play('gut', V, k); belly(); fx.wave(V, 1.7 * k, col); fx.wave(V, 1.05 * k, '#fff'); fx.spray(V, bits, [col, '#fff', '#c9ffef'], 4.6, 1); }

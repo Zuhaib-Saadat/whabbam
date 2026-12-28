@@ -5,15 +5,15 @@ import { JUGGLE, PUNCH } from './sim.js';
 import { ease, clamp, mix, curve } from './motion.js';
 import { starShape, merge, paint } from './toy.js';
 const TAU = Math.PI * 2, HANDS = ['left', 'right'], sgn = h => h === 'left' ? -1 : 1, near = a => Math.atan2(Math.sin(a), Math.cos(a)), out = (u, k = 2) => 1 - Math.pow(1 - clamp(u), k);
-const MINT = '#4dffc8', GOLD = '#ffd23f', CREAM = '#fff4dc', PINK = '#ff4bd8', RED = '#ff4b4b';
+const MINT = '#4dffc8', GOLD = '#ffd23f', CREAM = '#fff4dc', PINK = '#ff4bd8', RED = '#ff4b4b', BLUE = '#5bb8ff', LAST = JUGGLE.flights.length - 1; // LAST: the flight that ends in the slam
 const mark = new THREE.Vector3(0, 1.6, -.75), P = new THREE.Vector3(), Q = new THREE.Quaternion(), D = new THREE.Vector3(); // mark: the middle of him while he flies, for the glove, the ring and the view
 let G = null, face = 1; // face: the side his head is on, so that the player jumps up on the other one
 
 // ---------------------------------------------------------------- the one who is sent up
-const APEX = [1.2, 1.12, 1.18], TOP = .34, HANG = .47; // up fast, hang for a moment, then down through the good part of the flight
+const APEX = [1.16, 1.12, 1.2, 1.36], TOP = .34, HANG = .47; // up fast, hang for a moment, then down through the good part of the flight
 const height = (u, from, top) => u < TOP ? mix(from, top, out(u / TOP, 4)) : u < HANG ? top : top * (1 - Math.pow((u - HANG) / (1 - HANG), 1.8));
-// every flight has a turn of its own: a cartwheel, a somersault, a propeller. All end tipped over on his back, falling.
-const TURN = [s => [-.3, -s * .25, -s * (TAU + .85)], s => [-TAU - .3, s * .25, -s * .85], s => [-.4, s * TAU * 2, -s]];
+// every flight has a turn of its own: a cartwheel, a somersault, a propeller, and for the last one, the highest, two somersaults with a screw. All end tipped over on his back, falling.
+const TURN = [s => [-.3, -s * .25, -s * (TAU + .85)], s => [-TAU - .3, s * .25, -s * .85], s => [-.4, s * TAU * 2, -s], s => [-TAU * 2 - .3, s * TAU, -s * .9]];
 // turns and lifts the whole figure around his middle
 const ASIDE = .42, mid = F => F.S.head[1] * .7;
 function place(F, x, y, r) { const c = mid(F), b = F.body; b.rotation.order = 'YXZ'; b.rotation.set(r[0], r[1], r[2]); P.set(0, -c, 0).applyEuler(b.rotation); b.position.set(x + P.x, c + y + P.y, P.z); }
@@ -39,7 +39,7 @@ export const FOE = {
     const f = sim.foe, a = f.air, u = clamp(f.t / a.T), n = a.n, A = F.sky ||= { r: [0, 0, 0], x: 0, y: 0 };
     if (A.air !== a) { // a new flight, from wherever the last one was cut off
       const s = sgn(sim.p.last); if (!n) { A.r = [0, 0, 0]; A.y = F.body.position.y; } A.air = a; A.fall = null; A.landed = A.hung = false; A.s = -s; A.x0 = n ? A.x : 0; A.y0 = A.y; A.r0 = A.r.map(near); A.r1 = TURN[n](A.s);
-      const b = [1, .8, 1.1][n]; if (n) { P.set(0, 1, 0).applyQuaternion(Q.copy(F.body.quaternion).invert()); } else P.set(0, 1, 0); // folds up around the glove
+      const b = [1, .8, 1, 1.35][n]; if (n) { P.set(0, 1, 0).applyQuaternion(Q.copy(F.body.quaternion).invert()); } else P.set(0, 1, 0); // folds up around the glove
       F.torso.kick([P.x * 4 * b, P.y * 4 * b, P.z * 4 * b], [0, 0, 0], [4 * b, -5 * b, 4 * b]); F.head.kick(n ? [-P.x * 4, -P.y * 4, -P.z * 4] : [0, 4, -2], [n ? 9 : -16, 0, A.s * 6], [-1, 2, -1]); for (const h of HANDS) { F.gloves[h].kick([-P.x * 8, -P.y * 8, -P.z * 8]); F.feet[h].kick([-P.x * 6, -P.y * 6, -P.z * 6]); }
     }
     if ((f.dropped || sim.timeUp) && !A.fall) A.fall = { t: 0, x: A.x, y: A.y, r: A.r.map(near) };
@@ -51,6 +51,7 @@ export const FOE = {
     }
     A.y = height(u, A.y0, APEX[n]); const k = out(u / .6, 2.1), late = Math.max(0, u - .5); A.r = A.r1.map((v, i) => mix(A.r0[i], v, k)); A.r[2] -= A.s * late * .5; A.r[0] += Math.sin(F.t * 7) * .05;
     if (!n && !A.hung && f.t > .1) { A.hung = true; G?.slow(.5, .25); } // the picture everybody should see: both of them up there
+    if (n === LAST && !A.hung && f.t > .12) { A.hung = true; G?.slow(.34, .3); } // the crowd holds its breath
     const up = u < TOP ? 1 - u / TOP : 0, down = clamp((u - HANG) / (1 - HANG)), x = A.x = mix(A.x0 * (1 - u), A.s * .3, Math.sin(u * Math.PI) * (n ? .6 : 1 - u * .5)); place(F, x, A.y, A.r);
     F.stand(0, { nod: -.35 * up + .25 * down, roll: Math.sin(F.t * 9) * .12 }); limbs(F, down ? clamp(.25 + down * 1.3) : -up, clamp(1.15 - up * 1.3));
     face = Math.sin(A.r[2]) > 0 ? -1 : 1; mark.set(x, mid(F) + A.y, 0).multiplyScalar(F.root.scale.x).add(F.root.position);
@@ -113,7 +114,7 @@ export const HERO = {
 };
 
 // ---------------------------------------------------------------- the sign in the ring that says: wait... now!
-// A golden ring closes in on him, always at the same speed. When it turns green and a star bursts open behind him a punch will land; it is
+// A golden ring closes in on him, from further out and so faster with every hit. When it turns green and a star bursts open behind him a punch will land; it is
 // shut at the very best moment, and the star shrinks until the chance is over. The rules (sim.prompt) say when, so every other display agrees with it.
 const CLOSE = .5; let kit = null, rise = 0, push = 0, idle = 0, lively = false;
 function build(scene) {
@@ -128,14 +129,14 @@ function boom(at, size, color, secs, floor) { const m = kit?.boom; if (!m) retur
 // puts a flat sign on the line from the eye through him: d nearer to the eye or, below 0, behind him; it looks the same size either way
 function sign(m, cam, d, size, turn) { P.copy(cam.position).sub(mark); const far = P.length(); m.position.copy(mark).addScaledVector(P, d / far); m.quaternion.copy(cam.quaternion); m.rotateZ(turn); m.scale.setScalar(size * (1 - d / far)); m.visible = true; }
 function signs(g, dt) {
-  const { ring, star, boom, trail } = kit, cam = g.fx.camera, sim = g.sim, f = sim.foe, a = f.air, live = f.state === 'air' && !sim.timeUp, R = 1.12, calm = g.set.calm; idle = 0; kit.t += dt; if (kit.warm) { kit.warm--; for (const m of [ring, star, boom, trail]) { m.visible = true; m.scale.setScalar(1e-4); } return; } // drawn once out of sight, so that the first launch does not stutter
+  const { ring, star, boom, trail } = kit, cam = g.fx.camera, sim = g.sim, f = sim.foe, a = f.air, live = f.state === 'air' && !sim.timeUp, R = 1.12, wide = .9 + (a?.n || 0) * .22, calm = g.set.calm; idle = 0; kit.t += dt; if (kit.warm) { kit.warm--; for (const m of [ring, star, boom, trail]) { m.visible = true; m.scale.setScalar(1e-4); } return; } // drawn once out of sight, so that the first launch does not stutter
   ring.visible = star.visible = false; ring.material.opacity = star.material.opacity = 1;
   if (live && !f.dropped) {
     const p = sim.prompt, k = p ? p.wait / CLOSE : 9, pop = calm ? 0 : 1; if (kit.air !== a) { kit.air = a; kit.open = 0; } kit.dead = false; if (p?.open && !kit.open) kit.open = f.t; const now = f.t - kit.open;
-    if (p?.open) { // the green part: from the moment a punch lands until it would come too late
-      const past = clamp((f.t - p.total) / (p.total - kit.open)), snap = past ? Math.exp(-(f.t - p.total) * 14) : 0; ring.material.color.set(MINT); sign(ring, cam, 1, R * (1 + k * .9 + pop * .14 * snap), 0);
+    if (p?.open) { // the green part: the moments in which the punch has to be thrown
+      const past = clamp((f.t - p.total) / (p.total - kit.open)), snap = past ? Math.exp(-(f.t - p.total) * 14) : 0; ring.material.color.set(MINT); sign(ring, cam, 1, R * (1 + k * wide + pop * .14 * snap), 0);
       star.material.color.set(!calm && now < .04 ? '#fff' : MINT); sign(star, cam, -1.25, R * (mix(1.5, 1.02, past) + pop * .75 * Math.exp(-now * 16)), now * 1.6);
-    } else if (k > 0 && k < 1) { ring.material.color.set(GOLD); ring.material.opacity = clamp((1 - k) * 6); sign(ring, cam, 1, R * (1 + k * .9), 0); }
+    } else if (k > 0 && k < 1) { ring.material.color.set(a.n === LAST ? RED : a.n === LAST - 1 ? '#ff9f1c' : GOLD); ring.material.opacity = clamp((1 - k) * 6); sign(ring, cam, 1, R * (1 + k * wide), 0); }
   } else if (live && f.dropped) { if (!kit.dead) { kit.dead = true; kit.t = 0; } const u = kit.t / .4; if (u < 1) { ring.material.color.set(kit.t < .1 ? RED : '#8a7aa8'); ring.material.opacity = 1 - u; sign(ring, cam, 1, R * (1.1 + .25 * u), u * .6); ring.position.y -= u * u * 1.2; } } // too early: the ring breaks off
   boom.visible = boom.t < boom.len; if (boom.visible) { boom.t += dt; const u = clamp(boom.t / boom.len), k = calm ? .7 : 1; boom.scale.setScalar(boom.size * k * (.55 + .5 * out(u / .35, 3))); if (boom.floor) { boom.rotation.set(-Math.PI / 2, 0, boom.turn); boom.position.y = .03; } else { boom.quaternion.copy(cam.quaternion); boom.rotateZ(boom.turn); } boom.material.opacity = clamp((1 - u) * 2.5) * (calm ? .7 : 1); }
   const q = sim.p.punch, me = g.me; trail.visible = q?.kind === 'launch' && q.t > .05; if (trail.visible) { me.world(me.gloves[q.hand], P); const s = sgn(q.hand), w = clamp((q.t - PUNCH.launch.hit) / .16); if (!w) kit.top = P.y; trail.position.set(P.x + s * .02, .1 + w * .5, P.z + .06); trail.scale.set(s * (1 - w * .6), Math.max(.1, kit.top - .1 - w * .3), 1); trail.material.opacity = (1 - w) * (calm ? .6 : .95); trail.visible = w < 1; }
@@ -157,7 +158,7 @@ export function show(e, g) {
     fx.shake = 1.35; push = 1.5; g.slow(0); g.stop(e.broke ? .22 : .16); g.joy(1); g.hud.flash('#fff', .55);
     if (e.broke) { boom(kit.boom.position, 3.1, RED, .7); him.world(him.torso, V); V.z += .4; fx.wave(V, 2.4, GOLD); fx.spray(V, 40, [RED, '#ff9f1c', '#fff'], 6.5, 2.5); push = 1.9; } // right through the middle of his combo
   } else if (e.type === 'juggle') {
-    const n = e.n, c = [GOLD, '#ff9f1c', PINK][n - 1]; V.copy(mark); V.z += .55; V.y += e.last ? .4 : -.22; if (g.sim.foe.state !== 'ko') fx.pop(V, [.6, .7, .62][n - 1], c); if (e.last) for (const q of fx.pops) if (!q.t) q.t = .06; fx.wave(V, [1.5, 2, 3][n - 1], '#fff'); if (n > 1) fx.wave(V, n, c); fx.spray(V, [14, 22, 40][n - 1], [c, '#fff', GOLD], [3.4, 4.2, 5.4][n - 1], [2.4, 2.8, 1.5][n - 1]);
-    fx.shake = Math.max(fx.shake, [.55, .75, 1.2][n - 1]); push = [.5, .8, 1.5][n - 1]; g.stop([.06, .08, .15][n - 1]); if (e.last) { V.copy(mark); V.z -= .9; boom(V, 2.1, PINK, .4); g.slow(.3, .35); g.joy(1); g.hud.flash(PINK, .4); } else g.joy(.6 + n * .1); g.buzz([14, 20, [30, 20, 50]][n - 1]);
+    const n = e.n, c = [BLUE, '#3ddbb4', '#ff9f1c', RED][n - 1]; V.copy(mark); V.z += .55; V.y += e.last ? .4 : -.22; if (g.sim.foe.state !== 'ko') fx.pop(V, [.55, .64, .74, .62][n - 1], c); if (e.last) for (const q of fx.pops) if (!q.t) q.t = .06; fx.wave(V, [1.4, 1.8, 2.3, 3.2][n - 1], '#fff'); if (n > 1) fx.wave(V, n * .85, c); fx.spray(V, [12, 18, 26, 44][n - 1], [c, '#fff', GOLD], [3.2, 3.8, 4.6, 5.8][n - 1], [2.4, 2.6, 2.9, 1.5][n - 1]);
+    fx.shake = Math.max(fx.shake, [.5, .65, .85, 1.35][n - 1]); push = [.45, .65, .95, 1.7][n - 1]; g.stop([.055, .07, .09, .17][n - 1]); if (e.last) { V.copy(mark); V.z -= .9; boom(V, 2.7, GOLD, .5); g.slow(.3, .35); g.joy(1); g.hud.flash(RED, .45); } else g.joy(.6 + n * .1); g.buzz([14, 18, 24, [30, 20, 70]][n - 1]);
   } else if (e.type === 'drop' && e.early) { V.copy(mark); V.z += .5; fx.pop(V, .4, '#a99bc4'); fx.spray(V, 7, ['#a99bc4', '#6d5a8c'], 1.4, .2); }
 }
