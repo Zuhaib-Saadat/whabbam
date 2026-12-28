@@ -38,13 +38,13 @@ const CALM = r => [{ opacity: 0, transform: `rotate(${r}deg)` }, { opacity: 1, t
 const SMALL = [{ opacity: 0, scale: .2 }, { opacity: 1, scale: 1.3, offset: .6 }, { opacity: 1, scale: 1 }];
 
 // Draws a bubble at a point of the screen. style: 'burst' | 'cloud' | 'shout' (its tail points at the opponent's mouth; give the mouth itself and it hangs below it) | 'whabbam' (fills the width).
-// more: { color, pts, big } for a different paint, points under the word and a larger size; top keeps a shout above his mouth on any screen.
+// more: { color, pts, big, small } for a different paint, points under the word and another size; top keeps a shout above his mouth on any screen.
 export function bubble(x, y, text, style = 'burst', more = {}) {
   if (!box) build(); if (style === 'whabbam' || /whabbam/i.test(text)) return style === 'whabbam' ? whabbam(more) : undefined;
   const W = innerWidth, H = innerHeight, now = performance.now(), mine = all.filter(q => q.style === style), q = mine.find(m => m.at.hidden) || mine.reduce((a, b) => a.ends < b.ends ? a : b); hide(q); last = text;
-  const k = Math.min(1.15, W / 390), shout = style === 'shout', size = Math.min((shout ? 38 : style === 'cloud' ? 25 : more.big ? 46 : 36) * k, (W - (shout ? 74 : 60)) / em(text)), tw = em(text) * size, pts = more.pts || '';
+  const k = Math.min(1.15, W / 390), shout = style === 'shout', size = Math.min((shout ? 38 : style === 'cloud' ? more.small ? 19 : 25 : more.big ? 46 : 36) * k, (W - (shout ? 74 : 60)) / em(text)), tw = em(text) * size, pts = more.pts || '';
   let mx = x, my = y; if (shout && toys) { toys.him.world(toys.him.head, toys.V); [mx, my] = toys.at(toys.V); my += H * .022; } // the tail always finds his mouth, wherever the caller wants the bubble
-  const w = shout ? tw + 34 : style === 'cloud' ? tw + 44 : tw * 1.24 + 38, h = shout ? size + 24 : style === 'cloud' ? size * 2.1 : size * (pts ? 2.75 : 2.35), half = w / 2 + (shout ? 14 : 8);
+  const w = shout ? tw + 34 : style === 'cloud' ? tw + 44 : tw * 1.24 + 38, h = shout ? size + 24 : style === 'cloud' ? size * (pts ? 3 : 2.1) : size * (pts ? 2.75 : 2.35), half = w / 2 + (shout ? 14 : 8);
   const top = hud.roof + h / 2, over = shout && (more.top || H >= 640 && y < my - 40 && my - h / 2 - H * .1 > top) /* above his eyes if there is room, else over his chest */, cx = Math.max(half, Math.min(W - half, x)), cy = Math.max(top, Math.min(H * .8 - h / 2, !shout ? y : over ? Math.min(y, my - h / 2 - H * .1) : my + h / 2 + (H < 640 ? 58 : 40))), [shade, skin, tone, core] = q.paths;
   const tx = mx + (over ? Math.sign(cx - mx) * 24 : 0) - cx, ty = my - cy, d = shout ? jagged(w, h, tx, ty) : style === 'cloud' ? cloud(w, h, 11) : star(w, h, 13, .24, text.length * 7);
   shade.setAttribute('d', d); skin.setAttribute('d', d); tone.setAttribute('d', shout ? '' : d); core.setAttribute('d', style === 'burst' ? star(w * .8, h * .76, 13, .2, text.length * 5) : '');
@@ -77,7 +77,7 @@ function tell(e, g) {
   switch (e.type) {
     case 'combo': {
       const pts = '+' + e.pts; if (e.id === 'launch') return bubble(0, 0, LAUNCH, 'whabbam', { pts, tag: e.broke ? 'COMBO BREAKER!' : e.payback ? 'PAYBACK!' : '', ko: g.sim.foe.state === 'ko', back: e.payback });
-      if (e.armor && !e.stun) { const [x, y] = beside(g, g.him.torso, e.hand !== 'left', -10); bubble(x, y, 'NOT NOW!', 'cloud', { ms: 560 }); hud.pop(x, y + 34, '+' + e.pts, '#d9ccf0', 21); break; } // he is busy with his combo and goes on with it, so nobody may think this stopped him
+      if (e.armor && !e.stun) { const due = g.sim.foe.atk?.beats?.[0], [x, y] = beside(g, g.him.torso, due === 'left' ? false : due === 'right' ? true : e.hand !== 'left', -innerHeight * .1); bubble(x, y, 'NOT NOW!', 'cloud', { ms: 520, small: true, pts }); break; } // he is busy with his combo and goes on with it, so nobody may think this stopped him: a small cloud, low and away from the arrow
       const [w, color] = MOVE[e.id], [x, y] = beside(g, g.him.torso, e.id === 'spin' ? e.hand === 'left' : e.hand !== 'left', 6); hud.hush(); /* the row's own points replace those of its last punch */
       bubble(x, y, w, 'burst', { color, pts, big: !!e.stun }); if (e.stun) hud.word(e.name, '', color, .95, 'high'); break; // a row that did not stun him is worth a small word and no title
     }
