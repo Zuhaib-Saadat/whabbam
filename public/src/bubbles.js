@@ -38,14 +38,14 @@ const CALM = r => [{ opacity: 0, transform: `rotate(${r}deg)` }, { opacity: 1, t
 const SMALL = [{ opacity: 0, scale: .2 }, { opacity: 1, scale: 1.3, offset: .6 }, { opacity: 1, scale: 1 }];
 
 // Draws a bubble at a point of the screen. style: 'burst' | 'cloud' | 'shout' (its tail points at the opponent's mouth; give the mouth itself and it hangs below it) | 'whabbam' (fills the width).
-// more: { color, pts, big } for a different paint, points under the word and a larger size.
+// more: { color, pts, big } for a different paint, points under the word and a larger size; top keeps a shout above his mouth on any screen.
 export function bubble(x, y, text, style = 'burst', more = {}) {
   if (!box) build(); if (style === 'whabbam' || /whabbam/i.test(text)) return style === 'whabbam' ? whabbam(more) : undefined;
   const W = innerWidth, H = innerHeight, now = performance.now(), mine = all.filter(q => q.style === style), q = mine.find(m => m.at.hidden) || mine.reduce((a, b) => a.ends < b.ends ? a : b); hide(q); last = text;
   const k = Math.min(1.15, W / 390), shout = style === 'shout', size = Math.min((shout ? 38 : style === 'cloud' ? 25 : more.big ? 46 : 36) * k, (W - (shout ? 74 : 60)) / em(text)), tw = em(text) * size, pts = more.pts || '';
   let mx = x, my = y; if (shout && toys) { toys.him.world(toys.him.head, toys.V); [mx, my] = toys.at(toys.V); my += H * .022; } // the tail always finds his mouth, wherever the caller wants the bubble
   const w = shout ? tw + 34 : style === 'cloud' ? tw + 44 : tw * 1.24 + 38, h = shout ? size + 24 : style === 'cloud' ? size * 2.1 : size * (pts ? 2.75 : 2.35), half = w / 2 + (shout ? 14 : 8);
-  const top = hud.roof + h / 2, over = shout && H >= 640 && y < my - 40 && my - h / 2 - H * .1 > top /* above his eyes if there is room, else over his chest */, cx = Math.max(half, Math.min(W - half, x)), cy = Math.max(top, Math.min(H * .8 - h / 2, !shout ? y : over ? Math.min(y, my - h / 2 - H * .1) : my + h / 2 + (H < 640 ? 58 : 40))), [shade, skin, tone, core] = q.paths;
+  const top = hud.roof + h / 2, over = shout && (more.top || H >= 640 && y < my - 40 && my - h / 2 - H * .1 > top) /* above his eyes if there is room, else over his chest */, cx = Math.max(half, Math.min(W - half, x)), cy = Math.max(top, Math.min(H * .8 - h / 2, !shout ? y : over ? Math.min(y, my - h / 2 - H * .1) : my + h / 2 + (H < 640 ? 58 : 40))), [shade, skin, tone, core] = q.paths;
   const tx = mx + (over ? Math.sign(cx - mx) * 24 : 0) - cx, ty = my - cy, d = shout ? jagged(w, h, tx, ty) : style === 'cloud' ? cloud(w, h, 11) : star(w, h, 13, .24, text.length * 7);
   shade.setAttribute('d', d); skin.setAttribute('d', d); tone.setAttribute('d', shout ? '' : d); core.setAttribute('d', style === 'burst' ? star(w * .8, h * .76, 13, .2, text.length * 5) : '');
   q.at.style.transform = `translate(${n1(cx)}px, ${n1(cy)}px)`; q.at.style.setProperty('--c', more.color || '#ffd23f'); q.b.textContent = q.text = text; q.b.style.fontSize = n1(size) + 'px'; q.pts.textContent = pts; const ps = Math.max(18, size * .46); q.pts.style.fontSize = n1(ps) + 'px'; q.pts.style.top = n1(size * .42 + ps * .3) + 'px'; q.b.style.top = pts ? n1(-ps * .42) + 'px' : ''; q.at.hidden = false;
@@ -81,7 +81,7 @@ function tell(e, g) {
     }
     case 'juggle': { const [w, color] = RISE[e.n - 1], [x, y] = beside(g, g.him.torso, e.hand === 'left', -20); bubble(x, y, w, 'burst', { color, big: e.last, pts: '+' + e.pts }); break; }
     case 'drop': { const [x, y] = beside(g, g.him.torso, false); bubble(x, y, e.early ? 'TOO SOON!' : 'TOO LATE!', 'cloud'); break; } // so that the next one is better timed
-    case 'parry': { g.him.world(g.him.head, g.V); const [x, y] = g.at(g.V); bubble(x + (e.hand === 'left' ? 1 : -1) * innerWidth * .15, y - 74, 'GOTCHA!', 'shout', { ms: 560 }); break; } // short: his arrow is already on its way
+    case 'parry': { g.him.world(g.him.head, g.V); const [x, y] = g.at(g.V); bubble(x + (e.hand === 'left' ? 1 : -1) * innerWidth * .15, y - 74, 'GOTCHA!', 'shout', { ms: 560, top: true }); break; } // short, and always high up: his arrow is already on its way
     case 'miss': { const [x, y] = beside(g, g.him.head, e.hand === 'left', 10); bubble(x, y, 'MISS!', 'cloud', { ms: 520 }); break; }
     case 'winded': { if (g.sim.t < puffT) break; puffT = g.sim.t + 20; /* the bar says it every time, this only now and then */ g.me.world(g.me.head, g.V); const [x, y] = g.at(g.V); bubble(x + Math.min(innerWidth * .29, 170), y - 44, 'PUFF! PUFF!', 'cloud', { ms: 900 }); break; }
     case 'hit': // the points stand on the side of the glove, so the word goes on the other one
