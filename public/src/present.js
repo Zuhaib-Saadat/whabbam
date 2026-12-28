@@ -75,7 +75,7 @@ export const card = g => { const p = g.present; if (!p.ready) return ''; build(g
 export const chip = g => { const p = g.present; if (!p.ready || p.box) return ''; build(g); return `<button class="chip present-chip" id="present" aria-label="A present is waiting">${picture('small')}</button>`; };
 export const wire = (g, before = () => {}) => g.on('present', () => { before(); unwrap(g); });
 function unwrap(g) { build(g); g.present.wear(); g.enter('present'); act = { t: 0, jolt: 0, state: 'shut' }; const r = g.me.root; r.position.set(0, 0, 1.05); r.rotation.y = g.me.face = Math.PI; page(g); }
-const about = (s, i) => i.acc ? `accuracy ${i.acc}, speed ${i.speed}` : i.does || { sparks: 'hit sparks', dance: 'victory dance' }[s] || '';
+const about = (s, i) => i.acc ? `accuracy&nbsp;${i.acc}, speed&nbsp;${i.speed}` : i.does || { sparks: 'hit sparks', dance: 'victory dance' }[s] || '';
 // What came out of it, and straight on to the fight. While it is worn this page stands in for PICK A FIGHT.
 export function page(g) {
   const p = g.present, news = p.news(p.on.look), shut = act?.state === 'shut', go = (id, img, name, c) => `<button id="m-${id}" style="--c:${c}"><img src="${g.face(img)}" alt="">${name}</button>`;
