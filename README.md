@@ -1,17 +1,19 @@
-# Slip Slam
+# Whabbam!
 
 A 3D arcade boxing game for phones, played with taps, swipes and tilting the phone. Plain JavaScript and three.js, with no build step.
 
-**Play it: https://zuhaib-saadat.github.io/slip-slam/**
+**Play it: https://zuhaib-saadat.github.io/slip-slam/** (the address still carries the game's first name)
 
-Three modes, ten wacky boxers, and a scoreboard for each mode:
+Three modes, eleven wacky boxers (a kangaroo among them), a gym to learn in, and a scoreboard for each mode:
 
 - **Gauntlet**: boxers in a random order, a boss every fifth round, five hearts for the whole run.
-- **Title Ladder**: ten fights in order, full hearts each time. No hits taken earns three stars, one or two hits earn two. Your ladder score is the sum of your best fights.
+- **Title Ladder**: every boxer in order, full hearts each time. No hits taken earns three stars, one or two hits earn two. Your ladder score is the sum of your best fights.
 - **60-Second Rush**: no hearts, only time. Being hit costs 3 seconds, a knockout wins 5 (10 for the boss).
 
 **Locker room**: change your boxer's height, build, skin, hair, hat, face, outfit, gloves, back, hit sparks and victory dance. Fights pay coins, each ladder boxer hands over something of his own when you beat him,
 and trophies unlock the rest. Three goals a day pay extra. None of it changes how you fight, and nothing costs real money. Everything is kept in the browser, so clearing its data clears the wardrobe too.
+
+## Controls
 
 | Action | Phone | Keyboard |
 |---|---|---|
@@ -26,14 +28,63 @@ and trophies unlock the rest. Three goals a day pay extra. None of it changes ho
 When he covers his face, hit low; when he covers his belly, hit high. Every 4 clean hits or dodges in a row raise the multiplier, up to x10.
 Getting hit resets it. A dodge at the last moment is perfect: time slows and your next punches count double.
 
+## The moves
+
+All of these are about timing, so hammering the screen does not bring them out.
+
+| Move | How | What it does |
+|---|---|---|
+| **Gut Buster** | three body blows on the beat, about half a second apart (.31 to .68 s) | gets through a high guard and stuns him for 2.5 s |
+| **One-Two-Boom** | jab with one hand, jab with the other, then an uppercut, all on the same beat | gets through a low guard and stuns him for 2.2 s |
+| **Turnaround** | slip a punch to the left or right, then within .55 s hook the way your body is already turning (slip left, swipe left) | a spinning backhand that stuns him for 2.6 s |
+| **WHABBAM!** | duck a punch at the very last moment, then swipe up within .6 s | sends him flying, ready to be juggled |
+| **Juggling** | hit him again as he comes back down, with any punch, up to three times | every hit throws him up again, the third slams him into the mat. Too early and he drops, too late and he lands |
+
+After a Gut Buster or a One-Two-Boom he is on his guard for a few seconds: another one still hurts him but does not stun him.
+
+## Their combos
+
+Every boxer has three combos of their own, each with its own rhythm. Now and then he shouts the name of one, and from then on every punch lands on a fixed moment, feints included, so a combo can be learned like a tune.
+Get through all of it and he is worn out and wide open for 2.3 s. Hit him in the middle and it stops there. The kicks of Jabaroo Jack, the kangaroo, have to be slipped to the left or right; ducking does not help.
+
+**The gym** is under PICK A FIGHT: a lesson for each of the moves above, and sparring against any combo of any boxer, over and over, without losing hearts.
+
+## Help from the corner
+
 Every 10 in a row the corner man throws something in: a heart if you are hurt (at most one every 3 opponents), otherwise a power:
 Iron Gloves (double damage), Fire Fists (through guards), Quick Eyes (he slows down) or Golden Gloves (double points).
 The special meter fills by itself and faster with good moves. Haymaker hits hardest, Rocket leaves him dizzy, Hurricane adds eight to the streak.
 
-- `npm start` serves the game on 127.0.0.1:8091 with the shared high scores (`PORT` and `SCORES` change where). `npm test` checks the rules, controls, lesson and scores, and runs a bot that proves every attack can be avoided with human reactions.
+## For whoever works on it
+
+- `npm start` serves the game on 127.0.0.1:8091 with the shared high scores (`PORT` and `SCORES` change where). `npm test` checks the rules, controls, combos, lessons and scores, and runs a bot that proves every attack can be avoided with human reactions.
 - Add `?debug` to the address for the frame rate and tilt numbers, or `?foe=magic` to practise against one boxer (names are in `foes.js`). Neither sends a score.
 - `scores.mjs` keeps each player's best per mode in `data/scores.json` (not in git). The published page reaches it through the address in `public/src/net.js`.
-- `public/src/sim.js` holds the rules, `foes.js` the opponents, `modes.js` the game modes, `tutorial.js` the lesson, `look.js` the wardrobe as data, `wardrobe.js` how each item is built, `club.js` coins, goals and trophies, `locker.js` the locker room, `stage.js` the show behind the menu, `gestures.js` and `tilt.js` the controls, `casts.js` the looks, `fighter.js` the movement.
-- `public/faces/` holds the portraits, which are pictures of the game's own 3D models.
+- `public/faces/` holds the portraits, which are pictures of the game's own 3D models. So is the glove in `icon.png`.
 - The picture gets slightly softer by itself on phones that cannot keep up. Settings has an option for less shaking and flashing.
 - Every push to `main` publishes `public/` to GitHub Pages. Tilt needs HTTPS, so it works on the published page but not over plain HTTP.
+- What the browser remembers is stored under names that start with `slipslam.`, from before the game was renamed. Changing that would wipe everybody's progress.
+
+The files in `public/src/`:
+
+| File | What is in it |
+|---|---|
+| `main.js` | starts everything, draws, and turns what the rules report into pictures and sound |
+| `sim.js` | the rules, and nothing but the rules |
+| `foes.js` | the opponents as data: attacks, combos and their rhythm |
+| `modes.js` | the game modes |
+| `fighter.js` | how a boxer stands, punches and gets hit; `motion.js` has the small sums it shares with the files below |
+| `ground.js` | Gut Buster, One-Two-Boom and Turnaround: how they look |
+| `air.js` | WHABBAM! and juggling: flying, falling, and the camera that follows |
+| `calls.js` | the opponents' combos: how each boxer announces one, and being worn out |
+| `roo.js` | the kangaroo's hop and his kick |
+| `bubbles.js` | the comic words. WHABBAM! is kept for the perfect launcher and nothing else |
+| `gym.js` | the gym: the lessons and the sparring |
+| `tutorial.js` | the first lesson |
+| `brand.js` | the name, the logo and how it comes in |
+| `stage.js` | the show behind the menu |
+| `hud.js`, `fx.js`, `audio.js`, `arena.js` | the display, the sparks, the sounds, the ring and the crowd |
+| `casts.js`, `look.js`, `wardrobe.js`, `locker.js` | the boxers' looks, the wardrobe as data, how each item is built, the locker room |
+| `club.js`, `net.js` | coins, goals and trophies; the shared scores |
+| `gestures.js`, `tilt.js` | the controls |
+| `toy.js`, `icons.js` | simple shapes with dark outlines; the small drawings on the buttons |

@@ -33,4 +33,4 @@ http.createServer(async (req, res) => {
     head['Content-Length'] = body.length;
     res.writeHead(200, head).end(req.method === 'HEAD' ? undefined : body);
   } catch { if (res.headersSent) return res.end(); res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found'); }
-}).listen(port, '127.0.0.1', () => console.log(`Slip Slam on http://127.0.0.1:${port}`));
+}).listen(port, '127.0.0.1', () => console.log(`Whabbam! on http://127.0.0.1:${port}`));
