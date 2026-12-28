@@ -29,10 +29,10 @@ import * as gym from './gym.js';
 import * as gift from './present.js';
 import * as tips from './tips.js';
 import { NAME, logo } from './brand.js';
-import { KEY } from './trial.js';
+import { SAVES } from './trial.js';
 
 const $ = id => document.getElementById(id), qs = new URLSearchParams(location.search);
-const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(KEY + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch {} } };
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(SAVES + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(SAVES + k, JSON.stringify(v)); } catch {} } };
 const set = { dodge: 'tilt', need: 12, swipe: 26, music: .7, sfx: .8, vibrate: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, ...store.get('set', {}) }, touch = matchMedia('(pointer:coarse)').matches || qs.has('touch');
 const buzz = p => { if (touch && set.vibrate) try { navigator.vibrate?.(p); } catch {} };
 
