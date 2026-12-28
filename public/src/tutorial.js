@@ -239,7 +239,7 @@ export class Breathe extends Skill {
       if (f.state === 'wind' || f.state === 'strike') this.countIn(f, true); else this.now = null;
       if (['idle', 'wind', 'strike'].includes(f.state)) p.breath = Math.min(p.breath, .7); // room in the bar, so that the gift can be seen
     } else {
-      const M = this.marks; if (p.winded || p.breath < .48) this.weary = true; else if (p.breath > .8) this.weary = false; M.forEach((m, i) => { m.state = (i === 2) === !!this.weary ? 'on' : ''; }); // what to do right now
+      const was = this.weary; if (p.breath < .48) this.weary = true; else if (p.breath > .8) this.weary = false; if (was !== undefined && was !== this.weary && !p.winded) this.tell('good', this.weary ? 'Good! Now a short rest' : 'Full again! Go on'); this.marks.forEach((m, i) => { m.state = (i === 2) === !!this.weary ? 'on' : ''; }); // what to do right now
       if (!this.weary && !this.pause) this.nudge(dt, 'Go on: a few punches, then a rest');
     }
   }
@@ -254,9 +254,8 @@ export class Breathe extends Skill {
       if (e.type !== 'hurt') return ''; p.breath = .7; /* being hit gives breath too, but that is not the lesson */ if (!this.moved) this.hitAt = T;
       return this.tell('miss', this.moved ? 'Much too early! Wait for the third beep' : this.busy > 2 ? 'No punching now! Only dodge' : `Third beep: ${goBy('left', this.touch, this.tilt)}`);
     }
-    if (e.type === 'winded' || e.type === 'punch' && p.winded && this.scold(1.6)) { this.scold(0); if (e.type === 'winded') this.dry++; return this.tell('miss', ['upper', 'hook'].includes(this.kind) ? 'Tired! Big punches need longer rests' : this.dry > 1 ? 'Tired again! Three punches, then wait' : 'Tired! Stop until the bar is green'); }
-    if (e.type === 'fresh') return this.tell('good', 'Green again! Go on');
-    if (e.type !== 'hit' || p.winded) return ''; if (++this.got >= s.n) return this.next(); return this.got % 4 ? 'hit' : this.tell('good', p.breath < .5 ? 'Good! Now a short rest' : 'Good! Keep going');
+    if (e.type === 'winded' || e.type === 'punch' && p.winded && this.scold(1.6)) { this.scold(0); if (e.type === 'winded') this.dry++; return this.tell('miss', ['upper', 'hook'].includes(this.kind) ? 'Tired! Big punches need longer rests' : this.dry > 1 ? 'Tired again! Three punches, then wait' : 'Tired! Stop and let the bar fill up'); }
+    if (e.type !== 'hit' || p.winded) return ''; if (++this.got >= s.n) return this.next(); return this.weary || this.got % 4 ? 'hit' : this.tell('good', 'Good! Keep going');
   }
 }
 
