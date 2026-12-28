@@ -32,6 +32,9 @@ for (const id of Object.keys(MOVES)) for (const [touch, tilt] of [[true, true], 
 
 for (const slow of [0, .27]) for (const [touch, tilt] of [[true, true], [true, false], [false, false]]) { const { hints } = play(new Move('launch', touch, tilt), { foe: 'chef' }, h => good.air(h, slow)); assert.deepEqual(hints.filter(t => /early|late/.test(t)), [], `exactly on the beep and ${slow} s after it both have to work`); }
 
+{ // a punch thrown a touch before the dodge counts still turns into the big one: no telling off for that
+  const l = new Move('spin', true, true), { hints } = play(l, { foe: 'chef' }, h => ({ event(e) { if (e.type === 'cue') { const d = e.atk.beats[0], hit = e.atk.lead; h.lean(d, .4, .8); h.punch('hook', d === 'left' ? 'right' : 'left', hit - .12); } } })); assert.deepEqual(hints, []); assert.equal(l.steps.length, 3);
+}
 // ---- each mistake gets its own hint; afterwards the clumsy one does it right and still finishes
 const wrong = (id, list, touch = true) => { for (const [name, hint, act] of list) {
   const l = new Move(id, touch, true); let left = 2; const { hints } = play(l, { foe: 'chef' }, h => { const ok = way(id)(h), bad = act(h); return { beep: n => left ? bad.beep?.(n) : ok.beep?.(n), step: () => left ? bad.step?.() : ok.step?.(), event: e => left ? bad.event?.(e) : ok.event?.(e), told: t => { if (left && hint.test(t)) left--; } }; });
@@ -65,6 +68,8 @@ assert.ok(longest < 60, longest); assert.deepEqual(tuneOf(FOES.chef.combos[0]).m
   assert.deepEqual(log.map(x => x[0]), [0, 1, 1, 1, 0, 1, 1, 2, 3]); assert.equal(log[1][1], `0 of ${NEED}`);
   const still = new Spar('disco', 0); let calls = 0; const { hints } = play(still, { foe: 'disco', drill: { k: 0 } }, h => { const ok = good.read(h); return { event(e) { if (e.type === 'call') calls++; if (calls > 2) ok.event(e); else if (e.type === 'cue') h.lean(calls > 1 ? 'left' : null, 0, 2); } }; }); assert.match(hints[0], /The first one is an overhead: go left/);
   const mash = new Spar('champ', 0); play(mash, { foe: 'champ', drill: { k: 0 } }, h => { const ok = good.read(h); let n = 0; return { event: ok.event, step() { if (++n % 40 === 0) h.punch(['jab', 'body', 'hook', 'upper'][n / 40 % 4], n % 80 ? 'left' : 'right'); } }; }); // hitting him meanwhile neither helps nor harms
+  const wham = new Spar('chef', 2), said = []; play(wham, { foe: 'chef', drill: { k: 2 } }, h => { const ok = good.read(h); let used = 0; return { event(e) { if (e.type === 'cue' && e.atk.kind === 'hook' && !used) { used = 1; h.lean('duck', e.atk.lead - .08); h.punch('upper', 'left', e.atk.lead - .05); return; } if (h.sim.foe.state !== 'air') ok.event(e); if (e.type === 'combo') said.push(e.id, wham.step.sub); } }; }); assert.equal(said[0], 'launch'); assert.match(said[1], /WHABBAM/);
+  const tune = new Spar('orbit', 2), gaps = []; play(tune, { foe: 'orbit', drill: { k: 2 } }, h => { const ok = good.read(h); return { event(e) { ok.event(e); if (e.type === 'wind' && h.sim.foe.combo?.i === 0) gaps.push(h.sim.foe.combo.beats.map(b => b.at)); } }; }); const shape = a => a.slice(1).map((x, i) => (x - a[i]) / (a.at(-1) - a[0])), want = shape(tune.marks.map(m => m.at)); assert.ok(gaps.length >= 4 && gaps[0].at(-1) > gaps[1].at(-1) * 1.1); for (const g of gaps) shape(g).forEach((x, i) => assert.ok(Math.abs(x - want[i]) < .001)); // slow or fast, the tune keeps its shape
   const feint = new Spar('magic', 1); assert.ok(feint.marks.filter(m => m.icon === 'trick').length === 2 && /trick/.test(feint.steps[0].go));
 }
 { // the first lesson ends with a word about the gym, and its words follow when the phone turns out to have no tilt sensor

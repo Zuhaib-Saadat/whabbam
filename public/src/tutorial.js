@@ -52,23 +52,24 @@ class Lesson {
 }
 
 // ---------------------------------------------------------------- the timed moves
-const TICK = .5; // seconds between two beeps, in the middle of BEAT
+const TICK = (BEAT[0] + BEAT[1]) / 2; // seconds between two beeps, so that a slip to either side still counts
+const SOON = .25; // a punch this shortly before the dodge may still turn into the big one, so nobody is told off before that
 export const MOVES = {
-  gut: { name: 'Gut Buster', does: 'When he hides his face', icons: ['body', 'body', 'body'], guard: 'high', steps: (touch, tilt) => [
+  gut: { name: 'Gut Buster', does: 'When he hides his face', use: 'Use it when he hides his face', icons: ['body', 'body', 'body'], guard: 'high', steps: (touch, tilt) => [
     { say: touch ? 'SWIPE DOWN TWICE' : 'PRESS S TWICE', sub: 'Once on each beep', beep: true, two: true, marks: ['body', 'body'] },
     { say: touch ? 'SWIPE DOWN 3 TIMES' : 'PRESS S 3 TIMES', sub: 'One on each beep', beep: true, marks: ['body', 'body', 'body'] },
     { say: 'NOW WITHOUT BEEPS', sub: 'Same beat: one, two, three', n: 2, marks: ['body', 'body', 'body'] },
   ] },
-  onetwo: { name: 'One-Two-Boom', does: 'When he hides his belly', icons: ['jabL', 'jabR', 'upper'], guard: 'low', steps: (touch, tilt) => [
+  onetwo: { name: 'One-Two-Boom', does: 'When he hides his belly', use: 'Use it when he hides his belly', icons: ['jabL', 'jabR', 'upper'], guard: 'low', steps: (touch, tilt) => [
     { say: touch ? 'TAP LEFT, TAP RIGHT' : 'PRESS A, THEN D', sub: 'One on each beep', beep: true, two: true, marks: ['jabL', 'jabR'] },
     { say: touch ? 'TAP, TAP, SWIPE UP' : 'A, D, THEN W', sub: 'Left, right, boom!', beep: true, marks: ['jabL', 'jabR', 'upper'] },
     { say: 'NOW WITHOUT BEEPS', sub: 'Same beat: left, right, boom!', n: 2, marks: ['jabL', 'jabR', 'upper'] },
   ] },
-  spin: { name: 'Turnaround', does: 'Dodge, then punch the same way', icons: ['left', 'hookL'], guard: 'low', steps: (touch, tilt) => {
+  spin: { name: 'Turnaround', does: 'Dodge, then punch the same way', use: 'In his combos: after the last punch', icons: ['left', 'hookL'], guard: 'low', steps: (touch, tilt) => {
     const way = (dir, key) => ({ say: !touch ? `${dir} ARROW, THEN ${key}` : `${tilt ? 'TILT' : 'DODGE'} ${dir}, SWIPE ${dir}`, sub: touch && !tilt ? 'Dodge on the strip, then swipe above it' : 'Dodge, and punch at once', attack: { kind: 'overhead', hand: dir.toLowerCase() } });
     return [{ ...way('LEFT', 'E'), marks: ['left', 'hookL'] }, { ...way('RIGHT', 'Q'), marks: ['right', 'hookR'] }, { say: 'NOW YOU CHOOSE', sub: touch ? 'Dodge either way, swipe the same way' : 'Left arrow and E, or right arrow and Q', n: 2, attack: { kind: 'upper' }, marks: ['side', 'hook'] }];
   } },
-  launch: { name: 'WHABBAM!', does: 'Sends him flying', icons: ['duck', 'upper', 'fist'], guard: 'low', steps: (touch, tilt) => {
+  launch: { name: 'WHABBAM!', does: 'The only way to break a combo', use: 'Only this breaks his combos!', icons: ['duck', 'upper', 'fist'], guard: 'low', steps: (touch, tilt) => {
     const duck = !touch ? 'press the down arrow' : tilt ? 'tip the top forward' : 'swipe down on the strip', attack = { kind: 'hook' };
     return [
       { say: 'BEEP, BEEP, DUCK!', sub: 'Third beep: ' + duck, want: 'duck', n: 2, beep: true, attack, marks: ['beep', 'beep', 'duck'] },
@@ -80,11 +81,11 @@ export const MOVES = {
   } },
 };
 export class Move extends Lesson {
-  constructor(id, touch, tilt) { super(); this.id = id; this.name = MOVES[id].name; this.seq = COMBOS[id].seq; this.row = 0; this.last = null; this.open = null; this.clock = -1; this.speak(touch, tilt); }
+  constructor(id, touch, tilt) { super(); this.id = id; this.name = MOVES[id].name; this.use = MOVES[id].use; this.soon = null; this.seq = COMBOS[id].seq; this.row = 0; this.last = null; this.open = null; this.clock = -1; this.speak(touch, tilt); }
   speak(touch, tilt) { this.touch = touch; this.tilt = tilt; this.steps = MOVES[this.id].steps(touch, tilt); this.lag = !touch ? .1 : tilt ? .18 : .14; /* a tilt takes longer to register than a key */ this.lay(); }
   get count() { const n = this.step?.n || 1; return n > 1 ? `${this.got} of ${n}` : ''; }
   lay() { // the marks of this step on their line
-    const s = this.step; this.now = null; this.row = 0; this.last = this.open = null; if (!s) return;
+    const s = this.step; this.now = null; this.row = 0; this.last = this.open = this.soon = null; if (!s) return;
     const T = this.seq ? s.marks.map((_, i) => i * TICK) : s.fly || !s.beep ? s.marks.map((_, i) => i) : [0, .5, 1, 1.45, 2.3]; this.marks = s.marks.map((icon, i) => ({ icon, at: T[i], state: '' }));
   }
   lit(n, state = 'ok') { this.marks.forEach((m, i) => { m.state = i < n ? state : ''; }); }
@@ -101,6 +102,7 @@ export class Move extends Lesson {
     if (f.state === 'stun' && !this.seq) f.len = Math.min(f.len, 1.5); // no long wait for the next try
     if (this.seq) this.metronome(sim, dt, s); else this.count3(sim, dt, s);
     if (this.open && !sim.p.opening) { this.open = null; if (sim.p.punch?.kind !== this.id) sim.emit('late'); } // the chance is gone, used or not
+    if (this.soon !== null && sim.t - this.soon > SOON) { this.soon = null; sim.emit('early'); }
     if (this.last && this.row && sim.t - this.last.at > 1.1) { const left = (s.two ? 2 : this.seq.length) - this.row; this.last = null; this.row = 0; this.lit(0); if (left > 0) sim.emit('stopped', { left }); }
   }
   // rows: beep, beep, beep, rest, over and over; the first beep waits until there is something to hit
@@ -111,7 +113,7 @@ export class Move extends Lesson {
   // against a punch: two beeps to count in, the third is the moment. In the air: one beep when he can be hit, early enough for those who wait for it and late enough for those who know it.
   count3(sim, dt, s) {
     const f = sim.foe, help = s.beep && !(s.want === 'all' && this.got); if (!s.beep) return;
-    if (f.state === 'air') { if (help && !this.told && !f.dropped && f.t >= JUGGLE.zone[0] * f.air.T - .03) { this.told = 1; this.beep(s.want === 'slam' ? f.air.n : s.want === 'all' ? 4 : this.got); } if (f.t < .1) this.told = 0; this.now = s.want === 'all' && !f.dropped ? 1.45 + f.t : null; return; }
+    if (f.state === 'air') { if (help && !this.told && !f.dropped && f.t >= JUGGLE.zone[0] * f.air.T - .05) { this.told = 1; this.beep(s.want === 'slam' ? f.air.n : s.want === 'all' ? 4 : this.got); } if (f.t < .1) this.told = 0; this.now = s.want === 'all' && !f.dropped ? 1.45 + f.t : null; return; }
     if (f.state !== 'wind' && f.state !== 'strike') { if (this.now !== null && (this.now += dt) > 1.7) this.now = null; return; }
     const left = f.state === 'wind' ? f.atk.T - f.t + STRIKE : STRIKE - f.t; this.now = Math.max(-.2, 1 + this.lag - left);
     if (help) while (this.told < 3 && this.now >= this.told * .5) this.beep(this.told++);
@@ -137,11 +139,12 @@ export class Move extends Lesson {
     const dir = this.open?.dir, key = { left: 'E', right: 'Q' }[dir], hook = this.touch ? 'swipe ' + dir : 'press ' + key;
     if (e.type === 'dodge') { this.open = { dir: e.dir }; this.lit(1); return ''; }
     if (e.type === 'combo' && e.id === 'spin') { this.lit(2); return this.well('Yes! Now once more'); }
+    if (e.type === 'early') return this.miss('Too early! Dodge first, then punch');
     if (e.type === 'late') return this.miss(this.touch ? 'Too slow! Swipe right after the dodge' : 'Too slow! Punch right after the dodge');
     if (e.type === 'hurt') return this.miss(this.slip(e.atk) === 'early' ? 'Too early! Wait until the arrow shrinks' : s.attack.kind === 'upper' ? 'Dodge first: left or right' : `Dodge first: go ${e.atk.beats[0]}`);
-    if (e.type !== 'punch') return ''; if (e.kind === 'spin') { this.open = null; return ''; }
+    if (e.type !== 'punch') return ''; if (e.kind === 'spin') { this.open = this.soon = null; return ''; }
     if (this.open) return this.miss(e.kind === 'hook' ? `Wrong way! Dodged ${dir}? Then ${hook}` : `Not that one: ${hook}`);
-    return e.kind === 'hook' && ['wind', 'strike'].includes(this.sim.foe.state) ? this.miss('Too early! Dodge first, then punch') : '';
+    if (e.kind === 'hook' && ['wind', 'strike'].includes(this.sim.foe.state)) this.soon = this.sim.t; return '';
   }
   inAir(e, s) {
     const up = this.touch ? 'swipe up' : 'press W', w = s.want, air = w === 'juggle' || w === 'slam' || (w === 'all' && this.real);
@@ -149,8 +152,8 @@ export class Move extends Lesson {
       if (!e.perfect) return this.miss(this.sim.t - this.leanAt > .5 ? 'Much too early! Wait for the third beep' : 'A bit too early! Wait for the third beep'); this.lit(3); if (w === 'duck') return this.well('Perfect! Once more'); this.open = {}; return '';
     }
     if (e.type === 'hurt') { const how = this.slip(e.atk); return this.miss(how === 'way' ? 'Not sideways: duck!' : how === 'early' ? 'Much too early! Wait for the third beep' : 'Too late! Duck a bit sooner'); }
-    if (e.type === 'late') return this.miss(`Too slow! Duck and ${up} at once`);
-    if (e.type === 'punch') { if (e.kind === 'launch') this.open = null; else if (this.open && e.kind !== 'upper') return this.miss(this.touch ? 'Not that one: swipe up' : 'Not that one: press W'); else if (s.attack && w !== 'duck' && ['wind', 'strike'].includes(this.sim.foe.state)) return this.miss(`Duck first, then ${up}`); return ''; }
+    if (e.type === 'early') return this.miss(`Duck first, then ${up}`); if (e.type === 'late') return this.miss(`Too slow! Duck and ${up} at once`);
+    if (e.type === 'punch') { if (e.kind === 'launch') this.open = this.soon = null; else if (this.open && e.kind !== 'upper') return this.miss(this.touch ? 'Not that one: swipe up' : 'Not that one: press W'); else if (s.attack && w !== 'duck' && ['wind', 'strike'].includes(this.sim.foe.state)) { if (e.kind === 'upper') this.soon = this.sim.t; else return this.miss(`Duck first, then ${up}`); } return ''; }
     if (e.type === 'combo' && e.id === 'launch') { this.real = true; this.lit(4); return w === 'launch' ? this.well() : ''; }
     if (e.type === 'juggle') {
       if (w === 'slam') { this.lit(e.n); return e.last ? this.well() : this.tell('good', e.n === 1 ? 'One! Wait for it...' : 'Two! One more...'); }
@@ -184,9 +187,9 @@ export class Spar extends Lesson {
       if (t > M.at(-1).at + .5) { this.heard = null; this.lit(0); this.now = null; this.step.sub = this.step.go; this.mood = ''; this.rev++; this.pause = .5; } return;
     }
     this.pause = Math.max(0, this.pause - dt); if (f.state === 'idle') f.wait = f.t > .5 && !this.pause ? 0 : 1e9; if (f.state === 'stun') f.len = Math.min(f.len, 1.4);
-    if (!c) { if (f.state === 'stun' || f.state === 'gloat') this.now = null; return; }
+    if (!c) { this.now = null; return; }
     if (c !== this.tuned) { // his combo starts: set its speed, slow to begin with
-      this.tuned = c; this.beat = 0; this.since = sim.t; this.lit(0); const v = this.slow ? this.speed * .74 : this.speed; let t = c.beats[0].at; c.beats.forEach((b, i) => { b.at = i ? t += Math.max(MIN_GAP, b.gap / v) : t; }); c.total = t;
+      this.tuned = c; this.beat = 0; this.since = sim.t; this.lit(0); const v = Math.min(this.slow ? this.speed * .74 : this.speed, ...c.beats.slice(1).map(b => b.gap / MIN_GAP)); let t = c.beats[0].at; c.beats.forEach((b, i) => { b.at = i ? t += b.gap / v : t; }); c.total = t;
       if (this.again) { this.again = false; this.step.sub = this.step.go; this.mood = ''; this.rev++; }
     }
     if (c.i > this.beat) { this.beat = c.i; this.since = sim.t; this.lit(c.i); } const a = f.atk; if (a && a !== this.seen) { this.seen = a; if (!this.slow) a.lead = Math.min(a.lead, this.lead); }
@@ -196,6 +199,7 @@ export class Spar extends Lesson {
     if (this.done || !this.sim) return '';
     if (e.type === 'dodge') this.sim.p.opening = null;
     if (e.type === 'read') { this.lit(99); this.fails = 0; const r = this.next(), left = NEED + 1 - this.i; if (this.step && this.i > 1) this.step.sub = left > 1 ? `Clean! ${left} more in a row` : 'Clean! One more and it is yours'; return r; }
+    if (e.type === 'combo' && e.id === 'launch') return this.tell('good', 'A WHABBAM! breaks it. Now dodge all of it');
     if (e.type !== 'hurt') return ''; const i = this.beat || 0, a = e.atk, n = ORD[i] || 'last', what = a.kind === 'overhead' ? `an overhead: go ${a.beats[0]}` : WHAT[a.kind] || 'different: watch the arrow';
     const why = this.slip(a, this.since) === 'early' ? `Too early! Wait for the ${n} one` : `The ${n} one is ${what}`; if (this.marks[i]) this.marks[i].state = 'bad';
     if (this.i) { this.i = 1; if (++this.fails >= 3) { this.fails = 0; this.i = 0; this.again = true; this.step.go = 'Once more slowly'; } } this.pause = .8; return this.tell('miss', why);
