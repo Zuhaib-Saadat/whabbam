@@ -4,10 +4,10 @@ import * as THREE from 'three';
 import { toy, paint, starShape } from './toy.js';
 import { PUMP, WOOZY } from './sim.js';
 const { sin, cos, max, min, PI } = Math;
-const HEART = 'M50 88 L10 46 C-10 18 26 -10 50 18 C74 -10 110 18 90 46 Z', CRACK = 'L42 34 L58 46 L44 60 L54 73', LEFT = `M50 88 L10 46 C-10 18 26 -10 50 18 ${CRACK} Z`, RIGHT = 'M50 88 L54 73 L44 60 L58 46 L42 34 L50 18 C74 -10 110 18 90 46 Z', BOLT = 'M58 14 L28 52 H46 L38 82 L72 40 H53 Z', SHINE = 'M20 34 C17 23 25 15 34 17';
+const HEART = 'M50 88 L10 46 C-10 18 26 -10 50 18 C74 -10 110 18 90 46 Z', CRACK = 'L42 34 L58 46 L44 60 L54 73', LEFT = `M50 88 L10 46 C-10 18 26 -10 50 18 ${CRACK} Z`, RIGHT = 'M50 88 L54 73 L44 60 L58 46 L42 34 L50 18 C74 -10 110 18 90 46 Z', BOLT = 'M58 14 L28 52 H46 L38 82 L72 40 H53 Z', PLUS = 'M42 22 H58 V37 H73 V53 H58 V68 H42 V53 H27 V37 H42 Z', SHINE = 'M20 34 C17 23 25 15 34 17';
 const BANG = (() => { let d = ''; for (let i = 0; i < 18; i++) { const a = i / 9 * PI, r = i % 2 ? 26 : 58; d += `${i ? 'L' : 'M'}${(50 + cos(a) * r).toFixed(0)} ${(46 + sin(a) * r).toFixed(0)}`; } return d + 'Z'; })();
 const p = (c, d) => `<path class="${c}" d="${d}"/>`, svg = (inner, box = '0 0 100 92') => `<svg viewBox="${box}">${inner}</svg>`;
-const REAL = `<i>${svg(p('hole', HEART) + p('whole', HEART) + p('shine', SHINE) + p('crack', 'M50 18 ' + CRACK + ' L50 88') + p('half l', LEFT) + p('half r', RIGHT))}</i>`, AIR = svg(p('knot', 'M50 84 L39 104 H61 Z') + p('skin', HEART) + p('shine', SHINE) + p('bolt', BOLT) + p('bang', BANG), '0 0 100 104');
+const REAL = `<i>${svg(p('hole', HEART) + p('whole', HEART) + p('shine', SHINE) + p('crack', 'M50 18 ' + CRACK + ' L50 88') + p('half l', LEFT) + p('half r', RIGHT))}</i>`, AIR = svg(p('knot', 'M50 84 L39 104 H61 Z') + p('skin', HEART) + p('shine', SHINE) + p('plus', PLUS) + p('bang', BANG), '0 0 100 104');
 
 let row = null, real = [], air = [], pips = [], fly = [], tag = null, veil = null, badge = null, ring = null, digit = null, words = null, halo = null, was = {}, T = 0, party = 9, puff = 0, daze = 0, beat = 0, spark = 0, roll = 0, out = 0, bx = 0, by = 0;
 const set = (k, v, f) => { if (was[k] !== v) { const old = was[k]; was[k] = v; f(v, old); } }, again = (e, c) => { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); };
@@ -15,8 +15,8 @@ function build(g) {
   const hud = g.$('hud'), div = (id, html) => Object.assign(document.createElement('div'), { id, innerHTML: html }); row = g.$('hearts'); veil = div('veil', ''); badge = div('woozy', `<svg viewBox="0 0 44 44"><circle r="17" cx="22" cy="22"/><circle r="17" cx="22" cy="22" pathLength="100"/></svg><u></u><b>SEEING<br>STARS!</b>`);
   hud.before(g.$('flash'), veil); /* a flash colours the picture and not the display: red hearts on a red flash are how a hit goes unnoticed */ hud.append(badge); [, ring] = badge.querySelectorAll('circle'); [, digit, words] = badge.children;
   fly = [0, 1].map(() => { const d = div('', AIR); d.className = 'loose'; hud.append(d); return d; });
-  // three stars and a bird on one ring round the head: one shape, so two drawing calls, and only while you are seeing them
-  const st = () => new THREE.ExtrudeGeometry(starShape(.13, .058), { depth: .05, bevelEnabled: false }); halo = toy([0, 1, 2, 3].map(i => { const a = i * PI / 2; return paint(st(), i % 2 ? '#fff4dc' : '#ffd23f', [cos(a) * .64, i % 2 * .07, sin(a) * .5], i % 2 ? .8 : 1.05, [0, -a + PI / 2, i * .5]); }), { ink: .018 }); halo.visible = false; g.me.root.parent.add(halo);
+  // four stars on one ring round the head, each of them two crossed ones, so that they are stars from every side: one shape, two drawing calls, and only while you are seeing them
+  const st = () => new THREE.ExtrudeGeometry(starShape(.13, .06), { depth: .06, bevelEnabled: false }).translate(0, 0, -.03); halo = toy([0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = i % 4 * PI / 2; return paint(st(), i % 2 ? '#fff4dc' : '#ffd23f', [cos(a) * .64, i % 2 * .07, sin(a) * .5], i % 2 ? .8 : 1.05, [0, i > 3 ? PI / 2 : 0, 0]); }), { ink: .018 }); halo.visible = false; g.me.root.parent.add(halo);
 }
 // a new fight: the right number of places, and nothing left over from the last one
 function fresh(g) {
@@ -59,7 +59,7 @@ export function step(g, dt) {
   if (stars) {
     me.world(me.head, V); const k = me.root.scale.y; halo.position.set(V.x, V.y + .3 * k, V.z); halo.rotation.set(.12, -T * 3.4, .1); halo.scale.setScalar(k * (.6 + .4 * min(1, daze * 1.2)));
     if ((beat -= dt) <= 0) { beat = .8; g.sfx('lubdub'); g.buzz([16, 110, 12]); }
-    V.y += .5 * k; const [x, y] = g.at(V), X = x - g.$('hud').offsetLeft, u = min(1, dt * 12), W = min(innerWidth, 620); if (!bx) { bx = X; by = y; } bx += (X - bx) * u; by += (y - by) * u; badge.style.transform = `translate(${max(70, min(W - 70, bx)).toFixed(1)}px, ${by.toFixed(1)}px)`;
+    V.y += .5 * k; const [x, y] = g.at(V), u = min(1, dt * 12), W = min(innerWidth, 620), f = sim.foe, a = f.atk, cue = (f.state === 'wind' || f.state === 'strike') && a?.cued, X = cue ? W / 2 : x - g.$('hud').offsetLeft; set('mute', cue && a.beats.includes('duck'), v => badge.classList.toggle('mute', v)); /* between the arrows to the sides, and out of the way of the one that points down */ if (!bx) { bx = X; by = y; } bx += (X - bx) * u; by += (y - by) * u; badge.style.transform = `translate(${max(70, min(W - 70, bx)).toFixed(1)}px, ${by.toFixed(1)}px)`;
     ring.style.strokeDashoffset = (100 - q.woozy / WOOZY.secs * 100).toFixed(1); set('secs', Math.ceil(q.woozy), v => { digit.textContent = v; });
   }
   set('veil', (daze < .02 ? 0 : daze * (calm ? .45 : .5 + .5 * max(0, 1 - (.8 - beat) * 3.2))).toFixed(2), v => { veil.style.opacity = v; });
