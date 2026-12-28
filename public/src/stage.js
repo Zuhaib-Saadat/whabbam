@@ -18,7 +18,7 @@ export class Stage {
   // It has rules of its own (bout), so that nothing of it is left behind in the game's when somebody presses FIGHT! halfway.
   challenge() {
     const name = this.pick(), g = this.g, b = this.bout = new Sim(Math.floor(Math.random() * 1e6), { foe: name, safe: true }); b.foe.hp = b.foe.max = 999; b.events = []; g.meet(name); this.acc = this.stop = this.slow = 0; this.gone = false; this.side = Math.random() < .5 ? -1 : 1;
-    const c = g.fx.camera; this.at = clamp(c.position.z - Math.max(3.1, 1.3 / c.aspect) / Math.tan(c.fov * Math.PI / 360), -2.1, -.3); aside(true); // as close as both of them still fit on the screen; the name makes room for the one who flies
+    const c = g.fx.camera; this.at = clamp(c.position.z - Math.max(3.1, 1.3 / c.aspect) * Math.max(1, g.him().root.scale.x) / Math.tan(c.fov * Math.PI / 360), -2.1, -.3); aside(true); // as close as both of them still fit on the screen; the name makes room for the one who flies
   }
   // Both stand turned to the side, so that you see one hit the other. The opponent's root is never turned, only his body, which every pose resets.
   face(F, along, yaw) { F.root.position.set(this.side * .13 - Math.sin(yaw) * along, 0, this.at - Math.cos(yaw) * along); if (F.front < 0) return; Q.setFromAxisAngle(UP, yaw); F.body.quaternion.premultiply(Q); F.body.position.applyQuaternion(Q); }

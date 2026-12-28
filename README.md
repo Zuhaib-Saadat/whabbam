@@ -8,7 +8,7 @@ Three modes, eleven wacky boxers (a kangaroo among them), a gym to learn in, and
 
 - **Gauntlet**: boxers in a random order, a boss every fifth round, five hearts for the whole run.
 - **Title Ladder**: every boxer in order, full hearts each time. No hits taken earns three stars, one or two hits earn two. Your ladder score is the sum of your best fights.
-- **60-Second Rush**: no hearts, only time. Being hit costs 3 seconds, a knockout wins 5 (10 for the boss).
+- **60-Second Rush**: no hearts, only time. Being hit costs 3 seconds, a knockout wins 5 (10 for the boss), getting through an opponent's combo or breaking it wins 3.
 
 **Locker room**: change your boxer's height, build, skin, hair, hat, face, outfit, gloves, back, hit sparks and victory dance. Fights pay coins, each ladder boxer hands over something of his own when you beat him,
 and trophies unlock the rest. Three goals a day pay extra. None of it changes how you fight, and nothing costs real money. Everything is kept in the browser, so clearing its data clears the wardrobe too.
@@ -30,22 +30,29 @@ Getting hit resets it. A dodge at the last moment is perfect: time slows and you
 
 ## The moves
 
-All of these are about timing, so hammering the screen does not bring them out.
+All of these are about timing, so hammering the screen does not bring them out. Points are worth the multiplier, like everything else.
 
-| Move | How | What it does |
-|---|---|---|
-| **Gut Buster** | three body blows on the beat, about half a second apart (.31 to .68 s) | gets through a high guard and stuns him for 2.5 s |
-| **One-Two-Boom** | jab with one hand, jab with the other, then an uppercut, all on the same beat | gets through a low guard and stuns him for 2.2 s |
-| **Turnaround** | slip a punch to the left or right, then within .55 s hook the way your body is already turning (slip left, swipe left) | a spinning backhand that stuns him for 2.6 s |
-| **WHABBAM!** | duck a punch at the very last moment, then swipe up within .6 s | sends him flying, ready to be juggled |
-| **Juggling** | hit him again as he comes back down, with any punch, up to three times | every hit throws him up again, the third slams him into the mat. Too early and he drops, too late and he lands |
+| Move | How | What it does | Points |
+|---|---|---|---|
+| **Gut Buster** | three body blows on the beat, about half a second apart (.38 to .66 s) | keeps a high guard open and stuns him for 2.5 s | 600 |
+| **One-Two-Boom** | jab with one hand, jab with the other, then an uppercut, all on the same beat | keeps a low guard open and stuns him for 2.2 s | 600 |
+| **Turnaround** | slip a punch to the left or right, then within .55 s hook the way your body is already turning (slip left, swipe left) | a spinning backhand that stuns him for 2.6 s | 800 |
+| **WHABBAM!** | duck a punch at the very last moment, then swipe up within .6 s | sends him flying, ready to be juggled, and is the only thing that breaks a combo of his | 800 |
+| **Juggling** | hit him again as he comes back down, with any punch, up to three times | every hit throws him up again, the third slams him into the mat. Too early and he drops, too late and he lands. A flight lasts 1.2, 1.1 and then 1 second, and the right moment is from 60% to 92% of it | 500, 800, 1600 |
 
-After a Gut Buster or a One-Two-Boom he is on his guard for a few seconds: another one still hurts him but does not stun him.
+After a Gut Buster or a One-Two-Boom he is ready for them for 6 seconds: another one still hurts him, but does not stun him and is worth less.
+A hook or uppercut that sets off a moment before the dodge is certain still counts, so there is no need to wait for the word on the screen.
 
 ## Their combos
 
 Every boxer has three combos of their own, each with its own rhythm. Now and then he shouts the name of one, and from then on every punch lands on a fixed moment, feints included, so a combo can be learned like a tune.
-Get through all of it and he is worn out and wide open for 2.3 s. Hit him in the middle and it stops there. The kicks of Jabaroo Jack, the kangaroo, have to be slipped to the left or right; ducking does not help.
+Until it is over he is in his rhythm: punches still score, but do only half the harm and cannot stun him or knock him out, and a slip gives no Turnaround before the last punch. There are two ways out:
+
+- **Dance through it.** Dodge every punch: 200 points for each of them, and he is worn out for 2.3 s, in which every hit is a counter.
+- **Break it.** Only a WHABBAM! does that. A special stops him for a moment, but then he starts the same combo over.
+
+In the 60-Second Rush either of them adds 3 seconds. The combos get faster with the rounds and with your streak, but always keep their shape.
+The kicks of Jabaroo Jack, the kangaroo, have to be slipped to the left or right; ducking does not help.
 
 **The gym** is under PICK A FIGHT: a lesson for each of the moves above, and sparring against any combo of any boxer, over and over, without losing hearts.
 
