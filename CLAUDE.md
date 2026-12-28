@@ -30,7 +30,7 @@ If the feature needs a change to something that exists (a number in the rules, a
 The README has the rules, all numbers and a table of every file. In short, all in `public/src/`:
 
 - `sim.js` is the rules and nothing but the rules, 120 steps a second. It draws nothing and reports events. `foes.js` (boxers), `modes.js` (modes), `look.js` (wardrobe, prices), `club.js` (coins, trophies) are its data.
-- `main.js` runs the loop and hands every event to one file per mechanic (`air.js`, `counters.js`, `breath.js` ...): each has a `show(e, g)`, where `g` is the toolbox from `main.js`. Best way to add something: a new file in that style.
+- `main.js` runs the loop and hands every event (`react(e)`) to one file per mechanic (`air.js`, `counters.js`, `breath.js` ...): each has a `show(e, g)`, where `g` is the toolbox from `main.js`. Best way to add something: a new file in that style.
 - `fighter.js` moves the boxers, `toy.js` makes shapes, `audio.js` makes every sound itself, `hud.js` and the `.css` files are the display. A new `.css` file needs its line in `index.html`.
 
 ## House rules
