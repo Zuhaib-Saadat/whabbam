@@ -8,7 +8,7 @@ export const shoe = (col, r) => () => toy([paint(ball(r), col, [0, 0, r * .3], [
 export function faces(o) {
   const { x = .15, y = .06, z = .37, r = .095, brow = '#4a2a1a', low = 0 } = o, both = f => [f(-1), f(1)].flat();
   const eyes = (look = 0, big = 1) => both(s => [paint(ball(r * big, 16, 12), '#fff', [s * x, y, z], [1, 1.2, .5]), paint(ball(r * .52, 12, 8), INK, [s * x * .86, y + look, z + r * .42], [1, 1.2, .5])]);
-  const brows = (tilt, up) => both(s => [paint(box(.2, .055, .06), brow, [s * x, y + up - low, z + .05], 1, [0, 0, s * tilt])]);
+  const brows = (tilt, up) => brow === 'none' ? [] : both(s => [paint(box(.2, .055, .06), brow, [s * x, y + up - low, z + .05], 1, [0, 0, s * tilt])]);
   const cross = both(s => [paint(box(.17, .04, .04), INK, [s * x, y, z + .06], 1, [0, 0, .78]), paint(box(.17, .04, .04), INK, [s * x, y, z + .06], 1, [0, 0, -.78])]);
   const mouth = (w, h, dy = -.24) => [paint(ball(1, 14, 10), '#5b1526', [0, y + dy, z - .02], [w, h, .06])];
   const teeth = dy => [paint(box(.15, .04, .03), '#fff', [0, y + dy, z + .035])];
