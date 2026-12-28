@@ -188,6 +188,7 @@ class Skill extends Lesson {
   get moved() { return !!this.lean && this.leanEnd > this.at; }
   hitWhy(a) { return this.moved ? a.beats.includes(this.lean) ? 'Too early! Wait for the arrow' : `Wrong way! The arrow said ${a.beats[0]}` : ''; }
   poke(dt) { if (!this.pause) this.nudge(dt, this.touch ? 'Tap left or right to punch him' : 'Press A or D to punch him'); }
+  scold(gap) { const T = this.sim.t; if (T - (this.scoldAt ?? -9) < gap) return false; this.scoldAt = T; return true; } // not at every tap of somebody who hammers
   // this one is meant to hit: no arrow comes up, and no dodge helps
   sure(a) { a.beats = []; a.lead = 0; }
   // a dodge that starts just after the blow: then being late was the mistake, whatever was said before
@@ -229,7 +230,7 @@ export class Breathe extends Skill {
       { say: 'PUNCH LIKE CRAZY', sub: 'The green bar is your breath', want: 'tired', marks: [] },
       { say: 'STOP AND BREATHE', sub: 'Tired punches miss! Let the bar fill up', want: 'rest', marks: [] },
       { say: 'DODGE ON THE THIRD BEEP', sub: 'A late dodge gives you breath', want: 'late', marks: ['beep', 'beep', 'any'] },
-      { say: 'STAY IN THE GREEN', sub: 'Hit, hit, hit, short rest', want: 'last', n: 10, marks: ['jabL', 'jabR', 'rest'] },
+      { say: 'STAY IN THE GREEN', sub: 'Punch, but rest when the bar gets low', want: 'last', n: 8, marks: ['jabL', 'jabR', 'rest'] },
     ];
   }
   lay() { this.marks = (this.step?.marks || []).map((icon, i) => ({ icon, at: i / 2, state: '' })); this.now = null; }
@@ -246,10 +247,9 @@ export class Breathe extends Skill {
       if (['idle', 'wind', 'strike'].includes(f.state)) p.breath = Math.min(p.breath, .7); // room in the bar, so that the gift can be seen
     } else {
       const was = this.weary; if (p.breath < .48) this.weary = true; else if (p.breath > .75) this.weary = false; if (was !== undefined && was !== this.weary && !p.winded) this.tell('good', this.weary ? 'Good! Now a short rest' : 'Enough breath again! Go on'); this.marks.forEach((m, i) => { m.state = (i === 2) === !!this.weary ? 'on' : ''; }); // what to do right now
-      if (!this.weary && !this.pause) this.nudge(dt, 'Go on: a few punches, then a rest');
+      if (!this.weary && !this.pause) this.nudge(dt, 'Go on, punch! Then rest a little');
     }
   }
-  scold(gap) { const T = this.sim.t; if (T - (this.scoldAt ?? -9) < gap) return false; this.scoldAt = T; return true; } // not at every tap of somebody who hammers
   on(e) {
     const s = this.step, p = this.sim?.p, T = this.sim?.t; if (!s || !p) return ''; if (e.type === 'punch') { this.still = 0; this.busy++; this.kind = e.kind; }
     if (s.want === 'tired') { if (e.type === 'punch') this.since ||= .01; return e.type === 'miss' ? this.next() : ''; }
@@ -260,7 +260,7 @@ export class Breathe extends Skill {
       if (e.type !== 'hurt') return ''; p.breath = .7; /* being hit gives breath too, but that is not the lesson */ if (!this.moved) this.hitAt = T;
       return this.tell('miss', this.moved ? 'Much too early! Wait for the third beep' : this.busy > 2 ? 'No punching now! Only dodge' : `Third beep: ${goBy('left', this.touch, this.tilt)}`);
     }
-    if (e.type === 'winded' || e.type === 'punch' && p.winded && this.scold(1.6)) { this.scold(0); if (e.type === 'winded') this.dry++; return this.tell('miss', ['upper', 'hook'].includes(this.kind) ? 'Tired! Big punches need longer rests' : this.dry > 1 ? 'Tired again! Three punches, then wait' : 'Tired! Stop and let the bar fill up'); }
+    if (e.type === 'winded' || e.type === 'punch' && p.winded && this.scold(1.6)) { this.scold(0); if (e.type === 'winded') this.dry++; return this.tell('miss', ['upper', 'hook'].includes(this.kind) ? 'Tired! Big punches need longer rests' : this.dry > 1 ? 'Tired again! Rest a bit sooner' : 'Tired! Stop and let the bar fill up'); }
     if (e.type !== 'hit' || p.winded) return ''; if (++this.got >= s.n) return this.next(); return this.weary || this.got % 4 ? 'hit' : this.tell('good', 'Good! Keep going');
   }
 }
@@ -270,15 +270,15 @@ export class Stars extends Skill {
   words() {
     return [
       { say: 'PUNCH HIM', sub: 'GOTCHA! This time he will hit you', want: 'stars', marks: ['fist', 'star'] },
-      { say: 'DO NOT PUNCH! DODGE!', sub: 'One more hit now is a K.O.', want: 'dodge', kinds: ['straight', 'overhead'], marks: ['side', 'side'] },
+      { say: 'DO NOT PUNCH! DODGE!', sub: 'One more hit now is a K.O.', want: 'safe', kinds: ['straight', 'overhead'], marks: ['side', 'side'] },
       { say: 'NOW HIT HIM!', sub: 'The stars are gone', want: 'hit', n: 3, marks: ['fist', 'fist', 'fist'] },
     ];
   }
   lay() { this.marks = (this.step?.marks || []).map((icon, i) => ({ icon, at: i, state: '' })); this.now = null; }
   hold(sim, dt) {
-    this.keep(sim); this.easy(sim); const f = sim.foe, s = this.step; if (!s || f.state === 'enter') { sim.trap = null; return; } this.pause = Math.max(0, this.pause - dt); if (f.state !== 'idle') return;
+    this.keep(sim); this.easy(sim); const f = sim.foe, s = this.step; if (!s || f.state === 'enter') { sim.trap = null; return; } this.pause = Math.max(0, this.pause - dt); sim.p.flow = null; /* no big moves, they would only keep him from doing his part */ if (f.state !== 'idle') return;
     sim.trap = s.want === 'stars' && !this.pause ? { kind: 'straight', wind: .62 } : null;
-    if (s.want === 'dodge') { if (f.t > .35) { this.busy = 0; this.at = sim.t; sim.wind({ kind: s.kinds[this.got % 2], hand: sim.rand() < .5 ? 'left' : 'right', wind: 1 }); } } else this.poke(dt);
+    if (s.want === 'safe') { if (f.t > .35) { this.busy = 0; this.at = sim.t; sim.wind({ kind: s.kinds[this.got % 2], hand: sim.rand() < .5 ? 'left' : 'right', wind: 1 }); } } else this.poke(dt);
   }
   again() { this.got = this.taps = 0; this.lit(0); this.sim.stars(); }
   on(e) {
@@ -304,7 +304,7 @@ export class Pumped extends Skill {
   }
   lay() { this.marks = (this.step?.marks || []).map((icon, i) => ({ icon, at: i, state: '' })); this.now = null; }
   hold(sim, dt) {
-    const f = sim.foe, s = this.step, hp = f.hp; this.keep(sim); f.hp = s?.want === 'spent' && f.state !== 'ko' ? WEAK : Math.min(hp, WEAK); /* he has to stay until he has hit */ this.easy(sim); if (!s) return;
+    const f = sim.foe, s = this.step, hp = f.hp; this.keep(sim); if (s?.want === 'spent') sim.p.flow = null; /* he has to stay until he has hit, so no big moves either */ else f.hp = Math.min(hp, WEAK); this.easy(sim); if (!s) return;
     if (f.state === 'ko' && f.t > .8) { sim.opts.foe = this.crew[++this.k % this.crew.length]; sim.newFoe(); return; } if (f.state !== 'idle') return; this.pause = Math.max(0, this.pause - dt); // the next one is quick to come
     if (s.want !== 'spent') this.poke(dt); else if (f.t > 1.2) { sim.wind({ kind: 'straight', hand: sim.rand() < .5 ? 'left' : 'right', wind: .8 }); this.sure(f.atk); }
   }
