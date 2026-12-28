@@ -7,6 +7,7 @@ import { coin, ICON } from './icons.js';
 
 // ---------------------------------------------------------------- the rules of it: no drawing, so that the tests can read this file
 export const EVERY = 5, FIRST = 3; // so many fights from one present to the next, and to the very first one
+const LENT = ['gloves', 'kit', 'top', 'hat', 'back', 'face', 'hair', 'sparks', 'dance'], PAINTS = ['topCol', 'hatCol', 'gloveCol', 'backCol', 'shoes', 'shorts']; // all that a present may change. Everything else about him stays his own, also things that are only invented later
 const BIG = ['top', 'hat'], GEAR = ['gloves', 'kit'], REST = ['top', 'hat', 'back', 'face', 'hair', 'sparks', 'dance'], WEIGHT = { kit: .5, top: 2.5, hat: 2.5, back: 2, face: 1.5, hair: .5, sparks: .5 }, FREE = ['band', 'none', 'bunny', 'halo']; // FREE: hats that leave the hair to be seen
 const PAIRS = [['#ff4b4b', '#4fb6ff'], ['#3d6bff', '#ffd23f'], ['#8a4bff', '#5ad86a'], ['#ff9f1c', '#3d6bff'], ['#ff5fae', '#3ddbb4'], ['#3ddbb4', '#ff4b4b'], ['#5ad86a', '#ff5fae'], ['#ffd23f', '#8a4bff'], ['#4fb6ff', '#ff9f1c']]; // the outfit's own colour, and one for everything that sticks out
 const power = l => { const g = gear(l); return g.acc + g.speed; }, keyOf = (s, i) => s + ':' + i, split = k => k.split(':');
@@ -39,14 +40,14 @@ export class Present {
   get ready() { return !!this.box || this.n >= this.need; }
   get look() { return this.on ? this.on.look : this.club.look; }
   // what in it is not yours, as 'slot:item'; things you have bought in the meantime drop out
-  news(look = this.box?.look) { return look ? Object.keys(SLOTS).filter(s => !this.club.has(s, look[s])).map(s => keyOf(s, look[s])) : []; }
+  news(look = this.box?.look) { return look ? LENT.filter(s => !this.club.has(s, look[s])).map(s => keyOf(s, look[s])) : []; }
   // Opening it twice gives the same outfit, also after a reload, unless you have bought most of it by now.
   open() {
     if (!this.ready) return null; if (this.box && this.news().length > 1) return this.box; const b = mix(this.club, this.seen, this.rand); if (this.box && b.news.length < 2) return this.box; // nearly everything is yours: it is as good as it gets
     this.box = { look: b.look }; this.n = this.need; this.seen = [...this.seen.filter(k => !b.news.includes(k)), ...b.news]; this.save(); return this.box;
   }
-  // On the same boxer as ever: size, skin and hair colour stay his own.
-  wear() { const b = this.open(), { skin, height, build, hairCol } = this.club.look; this.on = b && { look: { ...b.look, skin, height, build, hairCol } }; this.spent = false; return this.on; }
+  // On the same boxer as ever, also if he has been changed since it was opened.
+  wear() { const b = this.open(), own = this.club.look; this.on = b && { look: { ...own, ...Object.fromEntries([...LENT, ...PAINTS].map(k => [k, b.look[k]])) } }; this.spent = false; return this.on; }
   off() { const was = !!this.on; this.on = null; this.spent = false; return was; }
   // A real fight has been fought to the end. Returns what was lent for it, or null. Only this uses a present up: not a lesson, not leaving halfway, not closing the page.
   fought() {
