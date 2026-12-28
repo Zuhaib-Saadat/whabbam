@@ -14,7 +14,7 @@ const lung = { at: 0, n: 0, v: 0 }, P = { x: 0, y: 0, z: 0, nod: 0, roll: 0, twi
 let spent = false;
 // How far he is from his fresh stance: F.tired and F.spent go from 0 to 1 each, so that all three are postures of their own and he never jumps from one to the other.
 export function droop(F, sim, dt) {
-  const p = sim.p, to = (k, v, r) => F[k] = (F[k] || 0) + (v - (F[k] || 0)) * min(1, dt * r); spent = p.winded && !p.dead && p.breath < (spent ? .22 : BREATH.MISS);
+  const p = sim.p, to = (k, v, r) => F[k] = (F[k] || 0) + (v - (F[k] || 0)) * min(1, dt * r); spent = p.winded && !p.dead && p.breath < BREATH.MISS + (spent ? .07 : 0);
   const m = to('ease', p.lean || p.hurt ? .3 : p.charge ? .25 : 1, 14), a = to('tired', p.winded && !p.dead ? 1 : 0, 5) * m, b = to('spent', spent ? 1 : 0, 5) * m; // a dodge and a wind-up have to look the way they always do
   lung.at += dt * mix(1.05, 2.1, F.spent); if (lung.at >= 1) { lung.at %= 1; lung.n++; } lung.v = sin(lung.at * 2 * PI);
   const w0 = to('dazed', p.woozy > 0 && !p.dead ? .75 : 0, 6) * m, reel = sin(F.t * 3.1) * max(b, w0), v = lung.v * a; P.x = reel * .15 + sin(F.t * 1.9) * .03 * a; P.y = -.1 * a - .1 * b + v * .035; P.z = -.05 * a - .13 * b; P.nod = .26 * a + .3 * b - v * .1; P.roll = reel * .22; P.twist = -reel * .15;
@@ -64,8 +64,8 @@ export function step(g, dt) {
   if (!bar) build(g); const { sim, me, him } = g, p = sim.p, v = p.breath, calm = g.set.calm; if (of !== sim) { of = sim; lo = hi = last = v; hold = smug = heard = 0; chuckle = -9; nag = -99; breaths = lung.n; face.style.setProperty('--skin', g.club.look.skin); }
   const off = !!sim.opts.safe && !sim.opts.breath; set('off', off, x => { bar.hidden = x; }); drift(dt); if (off) return;
   // What a punch costs breaks off and falls behind; what a dodge or a big move gives back is swallowed in one gulp.
-  const jump = v - last; last = v; if (abs(jump) > .034) { hold = jump > 0 ? .1 : .3; if (jump < 0) hi = v - jump; /* only what this punch took, however fast they come */ set('up', jump > 0, x => part.classList.toggle('up', x)); if (jump > 0 && !calm && !p.hurt) { swell(face, 1.5, 380); swell(bar.firstChild, '1 1.35', 300); } }
-  if (hold > 0) hold -= dt; else { lo += min(max(0, v - lo), dt * 1.3); hi -= min(max(0, hi - v), dt * 1.1); } lo = min(lo, v); hi = max(hi, v); if (abs(jump) < .034 && was.up !== true) lo = v;
+  const jump = v - last; last = v; if (abs(jump) > .028) { hold = jump > 0 ? .1 : .3; if (jump < 0) hi = v - jump; /* only what this punch took, however fast they come */ set('up', jump > 0, x => part.classList.toggle('up', x)); if (jump > 0 && !calm && !p.hurt) { swell(face, 1.5, 380); swell(bar.firstChild, '1 1.35', 300); } }
+  if (hold > 0) hold -= dt; else { lo += min(max(0, v - lo), dt * 1.3); hi -= min(max(0, hi - v), dt * 1.1); } lo = min(lo, v); hi = max(hi, v); if (abs(jump) < .028 && was.up !== true) lo = v;
   set('lo', lo.toFixed(3), x => { fill.style.transform = `translateX(${(x - 1) * 100}%)`; }); set('hi', hi.toFixed(3), x => { part.style.transform = `translateX(${(x - 1) * 100}%)`; });
   const stars = p.woozy > 0, air = !stars && v < 1 && p.rested * sim.gear.back > BREATH.REST; // air: it is coming back, which takes a while, so a gleam runs along the bar to show it
   set('c', (p.winded ? spent ? 'low empty' : 'low' : '') + (stars ? ' stars' : air ? ' air' : ''), x => { bar.className = x; }); set('b', stars ? 'NO AIR!' : spent ? 'BREATHE!' : 'TIRED!', x => { word.textContent = x; });
