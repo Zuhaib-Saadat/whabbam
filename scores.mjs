@@ -8,7 +8,7 @@ export const cleanName = s => String(s ?? '').toUpperCase().replace(/[^A-Z0-9 !.
 const whole = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
 // Rough limits on what a real run can reach. This stops silly numbers, not a determined cheat.
 export const plausible = r => MODES.includes(r.mode) && whole(r.score, 1e8) && whole(r.kos, 1e4) && whole(r.streak, 1e5) && Number.isFinite(r.secs) && r.secs >= 0
-  && r.kos <= r.secs / 3 && r.streak <= r.secs * 9 + 10 && r.score <= 20000 + r.secs * 25000 + r.kos * 100000; // a perfect machine with golden gloves all the time stays below half of this (test/bot.mjs)
+  && r.kos <= r.secs / 3 && r.streak <= r.secs * 9 + 10 && r.score <= 20000 + r.secs * 25000 + r.kos * 100000; // a perfect machine with golden gloves all the time stays below 60% of this (test/bot.mjs)
 
 export class Scores {
   constructor(file, now = Date.now) { this.file = file; this.now = now; this.hits = new Map(); try { this.players = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; this.players = {}; } }
