@@ -226,7 +226,7 @@ function tick(real) {
   else if (dt > 0) {
     him.foe(sim, dt); const f = sim.foe, p = sim.p, a = sim.mode.quick ? .55 : .8, b = sim.mode.quick ? 1.35 : 2.3; // a little dance while the next one is on his way
     if ((partying && state === 'over') || (state === 'play' && f.state === 'ko' && f.t > a && f.t < b && !p.dead && !p.punch && !p.special && !p.charge)) { danceT += dt; me.face = Math.PI; me.show(club.look.dance, danceT, dt, { out: Math.min(1, danceT / .25, state === 'over' ? 1 : (b - f.t) / .25) }); }
-    else { danceT = 0; me.face = 0; me.aimX = him.head.now[0]; me.aimY = him.head.now[1]; me.hero(sim, dt); } arena.dizzy(f.state === 'dizzy' || (f.state === 'stun' && COMBOS[f.why]) ? him.world(him.head, V) : null, T);
+    else { danceT = 0; me.face = 0; if (f.state !== 'ko' && f.state !== 'enter') { const k = him.S.scale || 1, y = him.body.position.y; me.aimX = him.head.now[0] * k; me.aimY = (him.head.now[1] + y) * k; me.aimLow = (him.torso.now[1] * .93 + y) * k; } /* where his chin and his belly really are: some are big and one floats */ me.hero(sim, dt); } arena.dizzy(f.state === 'dizzy' || (f.state === 'down' && f.slam && f.t > .45) || (f.state === 'stun' && COMBOS[f.why]) ? him.world(him.head, V) : null, T);
   }
   if (flying) { const q = flying; q.t += dt; const u = Math.min(1, q.t / .8), e = u * u * (3 - 2 * u); me.world(me.head, V); q.mesh.position.set(-2.4 * (1 - e) + V.x * e, .9 + Math.sin(u * Math.PI) * 1.3 + (V.y + .25 - .9) * e, 2.2 * (1 - e) + (V.z + .1) * e); q.mesh.rotation.set(0, q.t * 7, (1 - u) * 1.5); q.mesh.scale.setScalar(.9 + Math.sin(u * Math.PI) * .7); if (u >= 1) { q.mesh.visible = false; flying = null; } }
   if (sim.foe.state === 'nap' && dt && (zz -= dt) <= 0) { zz = .5; him.world(him.head, V); const [x, y] = at(V); hud.pop(x + 50 + Math.random() * 20, y - 30, 'Z', '#cfe0ff', 24 + Math.random() * 16); }
@@ -234,7 +234,7 @@ function tick(real) {
   joy += (.15 + sim.heat * .1 - joy) * Math.min(1, real * .8); arena.step(T, real, joy); fx.step(dt || 0); if (state === 'play') hud.step(sim, real, tilt, true);
   // camera: drifts with the lean, jumps on hits
   camX += (me.head.now[0] * .3 - camX) * Math.min(1, real * 7); const s = fx.shake * fx.shake * (set.calm ? .015 : .09), menu = state === 'title' || state === 'wait'; menuA += ((menu ? 1 : 0) - menuA) * Math.min(1, real * 3.5);
-  const rise = state === 'play' ? air.camera(g, real) : 0; // the view follows a boxer who is sent up
+  const rise = air.camera(g, real); // the view follows a boxer who is sent up
   const lift = Math.max(0, me.root.scale.y * me.S.head[1] - .95) * 1.1; // a tall boxer must not hide the other one
   cam.position.set(eye.x + camX + (Math.random() - .5) * s, eye.y + lift + (Math.random() - .5) * s, eye.z - fx.zoom * .4); cam.position.y += rise * .5; V.set(look.x + camX * .5, look.y + lift * .35 + rise, look.z); let tip = -camX * .06;
   if (menuA > .002) { // the menu and the locker room look him in the face from close by
