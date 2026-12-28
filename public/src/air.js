@@ -118,11 +118,11 @@ export const HERO = {
 // ---------------------------------------------------------------- the sign in the ring that says: wait... now!
 // A blue band stands around him from the start, and a white ring closes in on it, from further out and so faster with every hit. While the ring is on the band a punch will land: the band is
 // exactly as wide as the range on the bar, thinner every time. Nothing flashes when it opens, because by then it is too late to react; seeing it come is the game.
-const CLOSE = .5, far = n => .9 + n * .22; let kit = null, rise = 0, push = 0, idle = 0, lively = false;
+const CLOSE = .5, far = n => .5 + n * .12; let kit = null, rise = 0, push = 0, idle = 0, lively = false;
 function build(scene) {
   const flat = o => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, ...o }), mesh = (list, order) => { const m = new THREE.Mesh(merge(list), flat()); m.renderOrder = order; m.frustumCulled = false; m.visible = false; scene.add(m); return m; }, INK = '#1c0f2e', hoop = (a, b, c, z) => paint(new THREE.RingGeometry(a, b, 48), c, [0, 0, z]), star = (a, b, c, z, n = 14) => paint(new THREE.ShapeGeometry(starShape(a, b, n)), c, [0, 0, z]);
   const swoosh = []; for (const z of [1.3, 1]) for (let i = 0; i < 14; i++) { const p = k => { const v = k / 14, w = .2 * Math.sin(Math.pow(v, .8) * 2.7) * z, x = .85 * Math.sin(Math.pow(v, .8) * Math.PI); return [[x - w, v], [x + w * .8, v]]; }, [[a, b], [c, d]] = [p(i), p(i + 1)], sh = new THREE.Shape(); sh.moveTo(...a); sh.lineTo(...b); sh.lineTo(...d); sh.lineTo(...c); swoosh.push(paint(new THREE.ShapeGeometry(sh), z > 1 ? INK : i < 5 ? RED : i < 9 ? '#ff9f1c' : GOLD)); }
-  kit = { ring: mesh([hoop(.945, 1.055, INK, 0), hoop(.972, 1.028, '#fff', .004)], 18), bands: JUGGLE.wide.map((w, n) => { const h = w / 2 / CLOSE * far(n); return mesh([hoop(1 - h - .035, 1 + h + .035, INK, 0), hoop(1 - h, 1 + h, MARK, .004)], 17); }), boom: mesh([star(1.1, .52, INK, -.008), star(1, .48, '#fff', 0), star(.7, .34, '#fff', .008)], 2), trail: mesh(swoosh, 3), t: 9, warm: 2 };
+  kit = { ring: mesh([hoop(.945, 1.055, INK, 0), hoop(.972, 1.028, '#fff', .004)], 18), bands: JUGGLE.wide.map((w, n) => { const h = w / 2 / CLOSE * far(n); return mesh([hoop(1 - h - .022, 1 + h + .022, INK, 0), hoop(1 - h, 1 + h, MARK, .004)], 17); }), boom: mesh([star(1.1, .52, INK, -.008), star(1, .48, '#fff', 0), star(.7, .34, '#fff', .008)], 2), trail: mesh(swoosh, 3), t: 9, warm: 2 };
   kit.boom.t = 9; kit.ring.onBeforeRender = () => { if (++idle > 3) away(G); };
 }
 // the player has left the fight, perhaps in the middle of a flight: no signs, and nobody hanging in the air over the menu
@@ -136,7 +136,7 @@ function signs(g, dt) {
   if (live && !f.dropped) {
     if (kit.air !== a) { kit.air = a; kit.thrown = null; } kit.dead = false; const q = sim.p.punch, aimed = q && !q.done && q.kind !== 'launch', band = bands[a.n], pop = calm ? 0 : .22 * Math.exp(-f.t * 22);
     if (aimed) kit.thrown ??= f.t; else kit.thrown = null; const t = kit.thrown ?? f.t, k = (path(a).best * a.T - t) / CLOSE, open = t >= a.zone[0] * a.T && t <= a.zone[1] * a.T; // thrown: the ring stops with the pin on the bar
-    band.material.opacity = (open ? 1 : .72) * clamp((1.02 - f.t / a.T) * 9); sign(band, cam, .98, R * (1 + pop), 0);
+    band.material.opacity = (open ? 1 : .55) * clamp((1.02 - f.t / a.T) * 9); sign(band, cam, .98, R * (1 + pop), 0);
     if (k < 1 && k > -.45) { ring.material.color.set('#fff'); ring.material.opacity = clamp((1 - k) * 6) * clamp((k + .45) * 6); sign(ring, cam, 1, R * (1 + k * far(a.n)), 0); }
   } else if (live && f.dropped) { if (!kit.dead) { kit.dead = true; kit.t = 0; } const u = kit.t / .4; if (u < 1) { ring.material.color.set(kit.t < .1 ? RED : '#8a7aa8'); ring.material.opacity = 1 - u; sign(ring, cam, 1, R * (1.1 + .25 * u), u * .6); ring.position.y -= u * u * 1.2; } } // too early: the ring breaks off
   boom.visible = boom.t < boom.len; if (boom.visible) { boom.t += dt; const u = clamp(boom.t / boom.len), k = calm ? .7 : 1; boom.scale.setScalar(boom.size * k * (.55 + .5 * out(u / .35, 3))); if (boom.floor) { boom.rotation.set(-Math.PI / 2, 0, boom.turn); boom.position.y = .03; } else { boom.quaternion.copy(cam.quaternion); boom.rotateZ(boom.turn); } boom.material.opacity = clamp((1 - u) * 2.5) * (calm ? .7 : 1); }
