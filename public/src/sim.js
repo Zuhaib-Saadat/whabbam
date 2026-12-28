@@ -16,7 +16,8 @@ export const PUNCH = {
 };
 // ---- the player's own manoeuvres. All of them are about timing, so none can be done by mashing.
 // On the beat: the next punch of the row has to START this many seconds after the one before. The music's beat fits at any speed; a quick thumb does not.
-export const BEAT = [.38, .66];
+// A row begins with a punch that comes after a short pause (more than REST since the last one). In the middle of a stream of punches nothing begins, so that nobody gets one without meaning it.
+export const BEAT = [.4, .64], REST = .58;
 export const COMBOS = {
   gut: { name: 'GUT BUSTER', seq: ['body', 'body', 'jab', 'body'], opens: { 2: 'low', 3: 'high' }, pts: 800, dmg: 6, stun: 2.8 }, // opens a high guard: after two he covers his belly, the jab brings his hands back up, and the belly is free again
   onetwo: { name: 'ONE-TWO-BOOM', seq: ['jab', 'jab', 'upper'], swap: true, pts: 600, dmg: 5, stun: 2.2 }, // opens a low one; the jabs need both hands
@@ -24,7 +25,7 @@ export const COMBOS = {
   launch: { name: 'WHABBAM!', pts: 800, dmg: 8, within: .6 }, // a perfect duck, then an uppercut
 };
 const TOUGH = 6, STALE = .4; // for so many seconds after a stun he is ready for the first two: they hurt, but do not stun again and are worth less
-const EARLY = .2; // a hook or uppercut started this shortly before the dodge is confirmed still turns into the big one
+const EARLY = .14; // a hook or uppercut started this shortly before the dodge is confirmed still turns into the big one
 // Juggling: how long each flight lasts, and for how many seconds of it (wide) the punch can be THROWN (whichever punch it is, so the bar on the screen is the whole truth).
 // Every hit makes that shorter, and every flight has it somewhere else, so it takes a look at the bar and not just a rhythm: it starts `from` seconds into the flight at the earliest, which leaves
 // time to react, and ends when `to` of the flight is over at the latest, so that even the slowest punch still lands in the air. `apart`: its middle is at least so much of the bar away from the one before.
@@ -84,7 +85,7 @@ export class Sim {
     this.rand = rng(seed); this.opts = opts; this.gear = gearOf(opts.gear); this.events = []; this.t = 0;
     this.mode = opts.mode || MODES.gauntlet; this.maxHp = opts.hp || this.mode.hearts || HP;
     this.clock = this.mode.clock || 0; this.taken = 0; this.won = this.timeUp = false; this.score = 0; this.bosses = 0; this.chain = 0; this.bestChain = 0; this.kos = 0; this.hits = 0; this.dodges = 0; this.perfects = 0; this.round = 0;
-    this.p = { hp: this.maxHp, meter: 0, charge: null, special: null, buff: null, item: null, lastBuff: '', punch: null, next: null, lean: null, leanT: 0, rest: 0, hurt: 0, inv: 0, counter: 0, dead: false, deadT: 0, last: 'right', flow: null, opening: null, breath: 1, rested: 9, extra: 0, woozy: 0, off: false, offAt: 0, dud: null, shut: null, held: false, /* a row, an opening and a held finger that came to nothing because he sees stars */ winded: false, same: 0, kind: '' }; this.combos = this.launches = this.reads = this.paybacks = this.misses = 0; this.trap = null; this.puffed = false; /* out of breath against this one */ this.sore = 0; this.spot = 9; /* the middle of the last range in the air */ // calm: seconds before he may evade a punch
+    this.p = { hp: this.maxHp, meter: 0, charge: null, special: null, buff: null, item: null, lastBuff: '', punch: null, next: null, lean: null, leanT: 0, rest: 0, hurt: 0, inv: 0, counter: 0, dead: false, deadT: 0, last: 'right', flow: null, opening: null, breath: 1, rested: 9, extra: 0, woozy: 0, off: false, offAt: 0, thrown: -9, dud: null, shut: null, held: false, /* a row, an opening and a held finger that came to nothing because he sees stars */ winded: false, same: 0, kind: '' }; this.combos = this.launches = this.reads = this.paybacks = this.misses = 0; this.trap = null; this.puffed = false; /* out of breath against this one */ this.sore = 0; this.spot = 9; /* the middle of the last range in the air */ // calm: seconds before he may evade a punch
     this.streak = this.counts && Number.isInteger(opts.streak) ? Math.max(0, Math.min(PUMP.after, opts.streak)) : 0; this.pumped = false; /* streak: opponents towards the next pump */ this.newFoe(); this.calm = COUNTER.GAP * (1 + COUNTER.shy * this.green);
   }
   get counts() { const o = this.opts; return !!o.pump || !o.safe && !o.drill && !o.foe; } // lessons, sparring and practice have no streak, unless a lesson asks for it
@@ -191,19 +192,19 @@ export class Sim {
     }
   }
   start(kind, hand) {
-    const p = this.p, f = this.foe, row = this.rowing(kind, hand), free = !(kind in BREATH.cost) || ['air', 'enter', 'ko'].includes(f.state) || this.opts.safe && !this.opts.breath;
+    const p = this.p, f = this.foe, fresh = this.t - p.thrown > REST, row = this.rowing(kind, hand, fresh), free = !(kind in BREATH.cost) || ['air', 'enter', 'ko'].includes(f.state) || this.opts.safe && !this.opts.breath;
     if (!free) { this.air(-BREATH.cost[kind] * (this.helpless || f.state === 'nap' ? BREATH.helpless : 1) * (p.woozy ? WOOZY.cost : 1)); p.rested = 0; }
-    const sure = free || row; if (p.woozy && !free) this.tried(kind, hand); p.punch = { kind, hand, t: 0, done: false, at: this.t, dizzy: p.woozy > 0, row, pace: sure ? 1 : 1 / (1 + this.gear.slow * this.heavy), wide: !sure && this.wild > 0 && this.rand() < this.gear.wide * this.wild }; p.last = hand; this.emit('punch', { kind, hand });
+    const sure = free || row; p.thrown = this.t; if (p.woozy && !free) this.tried(kind, hand, fresh); p.punch = { kind, hand, t: 0, done: false, at: this.t, dizzy: p.woozy > 0, fresh, row, pace: sure ? 1 : 1 / (1 + this.gear.slow * this.heavy), wide: !sure && this.wild > 0 && this.rand() < this.gear.wide * this.wild }; p.last = hand; this.emit('punch', { kind, hand });
   }
   // the next punch of a row, on the beat: neither tiredness nor a quick hand of his can spoil it
-  rowing(kind, hand) { const w = this.p.flow, gap = w ? this.t - w.at : 0; return !!w && gap >= BEAT[0] && gap <= BEAT[1] && Object.values(COMBOS).some(c => c.seq && c.seq[w.seq.length] === kind && !(c.swap && w.seq.length === 1 && w.hand === hand) && w.seq.every((k, i) => k === c.seq[i])); }
+  rowing(kind, hand, fresh) { return this.p.flow && !this.p.woozy ? this.next(this.p.flow, { kind, hand, fresh, at: this.t })?.seq.length > 1 : false; }
   // the right punch at the right moment turns into something bigger
   fits(kind, hand, o = this.p.opening) { return !!o && this.foe.state !== 'ko' && (o.any || (o.id === 'spin' ? kind === 'hook' && hand !== o.dir : kind === 'upper')); }
   big(hand) { const p = this.p, { id, any } = p.opening, broke = this.foe.combo?.name; p.opening = null; this.foe.queue = []; this.go('stun', { len: .8, why: 'caught', atk: null }); this.start(id, hand); p.punch.broke = broke; p.punch.payback = !!any; }
   // a punch while he sees stars: would it have been a big move?
-  tried(kind, hand, dodge) { const p = this.p, o = p.shut; if (this.fits(kind, hand, o)) { p.shut = p.dud = null; return this.emit('locked', { id: o.id }); } if (dodge) return; const w = p.dud = this.next(p.dud, { kind, hand, at: this.t }); if (w && w.seq.length === COMBOS[w.id].seq.length) { p.dud = null; this.emit('locked', { id: w.id }); } }
+  tried(kind, hand, fresh, dodge) { const p = this.p, o = p.shut; if (this.fits(kind, hand, o)) { p.shut = p.dud = null; return this.emit('locked', { id: o.id }); } if (dodge) return; const w = p.dud = this.next(p.dud, { kind, hand, fresh, at: this.t }); if (w && w.seq.length === COMBOS[w.id].seq.length) { p.dud = null; this.emit('locked', { id: w.id }); } }
   // a dodge gives an opening for a moment; a punch that was already on its way may use it
-  open(id, dir, any = false) { const p = this.p, q = p.punch; if (p.woozy) { p.shut = { id, dir, any, t: 0 }; if (q && this.t - q.at <= EARLY) this.tried(q.kind, q.hand, true); return; } p.opening = { id, dir, any, t: 0 }; if (q && !q.dizzy && this.t - q.at <= EARLY && this.fits(q.kind, q.hand)) this.big(q.hand); }
+  open(id, dir, any = false) { const p = this.p, q = p.punch; if (p.woozy) { p.shut = { id, dir, any, t: 0 }; if (q && this.t - q.at <= EARLY) this.tried(q.kind, q.hand, q.fresh, true); return; } p.opening = { id, dir, any, t: 0 }; if (q && !q.dizzy && this.t - q.at <= EARLY && this.fits(q.kind, q.hand)) this.big(q.hand); }
 
   land(q, d) {
     const f = this.foe, p = this.p;
@@ -234,11 +235,11 @@ export class Sim {
   }
   get helpless() { return ['stun', 'dizzy', 'air', 'down'].includes(this.foe.state); }
   harm(dmg) { const f = this.foe; if (this.has('iron')) dmg *= 2; f.hp = f.combo ? Math.max(Math.min(1, f.hp), f.hp - dmg * ARMOR) : f.hp - dmg; } // in his rhythm he always stays on his feet
-  // The row `was` with one more punch: { id, seq, at, hand }, a new one if it does not fit, or null.
+  // The row `was` with one more punch: { id, seq, at, hand }, a new one if it does not fit but comes after a pause, or null.
   next(was, q) {
-    const gap = was ? q.at - was.at : 0, find = seq => Object.keys(COMBOS).find(id => COMBOS[id].seq && seq.every((k, i) => COMBOS[id].seq[i] === k));
-    let seq = was && gap >= BEAT[0] && gap <= BEAT[1] ? [...was.seq, q.kind] : [q.kind], id = find(seq); if (id && COMBOS[id].swap && seq.length === 2 && was.hand === q.hand) id = null;
-    if (!id) { seq = [q.kind]; id = find(seq); } return id ? { id, seq, at: q.at, hand: q.hand } : null;
+    const gap = was ? q.at - was.at : 0, tries = gap >= BEAT[0] && gap <= BEAT[1] ? [[...was.seq, q.kind]] : []; if (tries.length && was.fresh && was.seq.length > 1) tries.push([was.seq.at(-1), q.kind]); /* the one before came after a pause as well: maybe that was the beginning */ if (q.fresh) tries.push([q.kind]);
+    for (const seq of tries) for (const id of Object.keys(COMBOS)) { const c = COMBOS[id]; if (c.seq && seq.every((k, i) => c.seq[i] === k) && !(c.swap && seq.length === 2 && was.hand === q.hand)) return { id, seq, at: q.at, hand: q.hand, fresh: q.fresh }; }
+    return null;
   }
   // Is this punch the next one of a row, on the beat? Returns how many are in so far, or 9 when the row is complete.
   flow(q) {
