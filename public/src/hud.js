@@ -54,7 +54,7 @@ export const hud = {
   badge() { const size = Math.min(60, (innerWidth - 96) / em('HIT BACK!')), w = em('HIT BACK!') * size * 1.3 + 40, h = size * 2.5; say.style.fontSize = size.toFixed(1) + 'px'; [...say.firstChild.children].forEach((p, i) => p.setAttribute('d', star(w * (i ? 1 : 1.03), h * (i ? 1 : 1.06), 15, .2, 6))); },
   untune() { tune = null; tuneOut = 0; el.tune.className = ''; el.hud.classList.remove('tuned'); },
   hush() { el.pops.textContent = ''; }, // the big word wants no numbers around it
-  show(on) { el.hud.hidden = !on; el.back.className = el.peril.className = ''; }, touch(on) { el.hud.classList.toggle('bytouch', on); },
+  show(on) { el.hud.hidden = !on; }, touch(on) { el.hud.classList.toggle('bytouch', on); },
   reset(sim) { rules = sim; popT = -9; this.top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--st')) || 0; const timed = !!sim.mode.clock; el.clock.hidden = !timed; el.hearts.hidden = timed; el.clock.className = ''; shown = 0; last = {}; lag = 1; el.hearts.innerHTML = HEART.repeat(sim.maxHp); anim?.cancel(); chipAnim?.cancel(); el.pops.textContent = ''; flash = 0; this.untune(); this.prompt(null); },
   calm: false, hold: 0 /* seconds the next K.O. waits for the word before it */, top: 0 /* pixels under a notch */, get roof() { return el.hud.classList.contains('lesson') ? el.teach.offsetTop + el.teach.offsetHeight + 8 : 168 + this.top; }, /* nothing that pops up may stand above this */ bump(n = 1) { bump = Math.min(1.5, bump + n); }, multUp() { mb = 1; }, lost() { lost = 1; },
   hurt(hp) { const h = el.hearts.children[hp]; if (h) h.setAttribute('class', 'off gone'); this.flash('#ff2a2a', 1); },
