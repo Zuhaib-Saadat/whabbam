@@ -21,6 +21,6 @@
 #woozy b { left: -14px; top: -17px; font-weight: 400; font-size: 18px; line-height: .95; white-space: nowrap; color: #e2ccff; -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; } #woozy { transition: opacity .08s; } #woozy.on { opacity: 1; } #woozy.mute { opacity: 0; } #woozy.phew { animation: phew .8s; } #woozy.phew svg, #woozy.phew u { display: none; } #woozy.phew b { left: -34px; font-size: 26px; color: var(--mint); } @keyframes phew { 0% { opacity: 0; scale: .5; } 15% { opacity: 1; scale: 1.2; } 30%, 70% { opacity: 1; scale: 1; } 100% { opacity: 0; translate: 0 -26px; } }
 /* the rush has no hearts: the balloons and the way there stand beside the clock */
 #hearts.bare { position: absolute; left: 100px; top: 0; } #hearts.bare .pips, #hearts.bare .air { margin-left: 0; } .lesson #hearts.bare { display: flex; left: 130px; } /* a lesson about them asks for them with opts.pump */
-.pumped.tuned #scoreBox { transform: translate(94px, -92px) scale(var(--k, .5)); }
+.pumped.tuned #scoreBox { transform: translate(97px, -92px) scale(var(--k, .5)); }
 @media (max-width: 350px) { #hearts { --h: 29px; } #hearts { --z: 1.2; } .pumped #hearts { --z: 1.05; } #hearts .pips svg { width: 12px; height: 18px; } .pumped.tuned #scoreBox { opacity: 0; } #hearts.bare { left: 92px; } }
 .calm :is(#hearts, #hearts svg, #hearts .pips), .calm #hearts .half { animation: none !important; } .calm #hearts.last .real i:first-child svg { transform: scale(1.15); }
