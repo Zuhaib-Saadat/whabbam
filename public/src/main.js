@@ -7,6 +7,7 @@ import { Arena } from './arena.js';
 import { Fx } from './fx.js';
 import { hud, BUFF } from './hud.js';
 import { audio } from './audio.js';
+import { sound } from './sound.js';
 import { net, cleanName, NAME_MAX } from './net.js';
 import { Tutorial } from './tutorial.js';
 import { ITEMS } from './casts.js';
@@ -33,6 +34,7 @@ import { NAME, logo } from './brand.js';
 const $ = id => document.getElementById(id), qs = new URLSearchParams(location.search);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('slipslam.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('slipslam.' + k, JSON.stringify(v)); } catch {} } };
 const set = { dodge: 'tilt', need: 12, swipe: 26, music: .7, sfx: .8, vibrate: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, ...store.get('set', {}) }, touch = matchMedia('(pointer:coarse)').matches || qs.has('touch');
+sound(set, store, audio);
 const buzz = p => { if (touch && set.vibrate) try { navigator.vibrate?.(p); } catch {} };
 
 // ---------------------------------------------------------------- scene

@@ -4,6 +4,7 @@ const { sin, min } = Math;
 let ac, master, music, fx, vol = { music: .7, sfx: .8 }, noiseBuf, timer = 0, next = 0, beat = 0, song = null; // song: a boxer's combo is being sung, so everything else keeps its voice down
 export const audio = {
   boss: false, menu: false, heat: 0, // the music speeds up with the streak
+  band: 1, // the gym turns the band down under its beeps; the player's own choice stays what it is
   start() {
     if (!ac) {
       ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .55;
@@ -12,7 +13,7 @@ export const audio = {
     }
     if (ac.state !== 'running') ac.resume();
   },
-  volume(v) { vol = v; if (fx) { music.gain.cancelScheduledValues(0); music.gain.value = .6 * v.music; fx.gain.value = 1.3 * v.sfx; } },
+  volume(v) { vol = v; if (fx) { music.gain.cancelScheduledValues(0); music.gain.value = full(); fx.gain.value = 1.3 * v.sfx; } },
   suspend() { ac?.suspend(); }, resume() { ac?.resume(); },
   play(on) { clearInterval(timer); timer = 0; if (ac) hush(0); if (on && ac) { next = ac.currentTime + .05; beat = 0; timer = setInterval(sched, 60); } },
   get playing() { return !!timer; },
@@ -27,8 +28,9 @@ function noise(t, len, v, f0, f1, q = 1, type = 'bandpass', out = fx) {
   f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
   s.connect(f).connect(g).connect(out); s.start(t, Math.random()); s.stop(t + len + .02);
 }
+const full = () => .6 * vol.music * audio.band;
 // the band steps back for this many seconds, or comes back in at once
-function hush(secs) { const t = ac.currentTime, full = .6 * vol.music; if (!secs) song = null; music.gain.cancelScheduledValues(t); music.gain.setTargetAtTime(secs ? full * .42 : full, t, .07); if (secs) music.gain.setTargetAtTime(full, t + secs, .3); }
+function hush(secs) { const t = ac.currentTime, f = full(); if (!secs) song = null; music.gain.cancelScheduledValues(t); music.gain.setTargetAtTime(secs ? f * .42 : f, t, .07); if (secs) music.gain.setTargetAtTime(f, t + secs, .3); }
 const thump = (t, f, v, n) => { tone(t, f, f * .32, .16, v, 'sine'); noise(t, .07, n, 2200, 300, .7); };
 const bell = (t, v) => { for (const [f, l] of [[880, 1.1], [1320, .8], [2217, .5], [2960, .35]]) tone(t, f, f * .995, l, v, 'sine'); noise(t, .03, v, 5000, 3000); };
 // Every boxer sings his combos on an instrument of his own: one note for each punch, .13 s before it lands. Dodge on the note and it is perfect.
