@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { MODES, LADDER, starsFor } from '../public/src/modes.js';
 import { FOES } from '../public/src/foes.js';
-import { Sim, STEP, PTS, PUNCH, HP, SPECIAL, BUFFS, METER, COMBOS, BEAT, JUGGLE, READ, MIN_GAP, CALL, beats } from '../public/src/sim.js';
+import { Sim, STEP, PTS, PUNCH, HP, SPECIAL, BUFFS, METER, COMBOS, BEAT, JUGGLE, READ, MIN_GAP, ARMOR, DODGE, CALL, beats } from '../public/src/sim.js';
 const run = (s, secs, inp = {}) => { for (let i = 0; i < Math.round(secs / STEP); i++) s.step(STEP, typeof inp === 'function' ? inp(s) : inp); };
 const ready = () => { const s = new Sim(3); run(s, 1.35); assert.equal(s.foe.state, 'idle'); s.foe.wait = 99; s.events = []; return s; };
 const hit = (s, kind, hand = 'left') => { s.step(STEP, { punch: { kind, hand } }); run(s, .45); };
@@ -37,6 +37,10 @@ for (const kind of ['straight', 'hook', 'upper', 'overhead', 'kick']) for (const
 }
 for (const setup of [() => {}, s => { s.p.buff = { kind: 'eyes', t: 99 }; }, s => { s.opts.safe = true; }]) for (const now of [0, .2]) { // obeying the arrow at once, or a little later, always works
   const s = ready(); setup(s); attack(s, { kind: 'hook', wind: 1.4 }); while (!got(s, 'cue').length) s.step(STEP); run(s, now); run(s, 1.2, { lean: 'duck' }); assert.equal(got(s, 'dodge').length, 1); assert.equal(s.p.hp, HP);
+}
+for (const flick of [.05, .2]) for (const eyes of [0, 1]) { // a quick flick is enough when it answers the arrow, but not before it, and not in the wrong direction
+  const go = (wait, lean) => { const s = ready(); if (eyes) s.p.buff = { kind: 'eyes', t: 99 }; attack(s, { kind: 'overhead', hand: 'left', wind: 1.5 }); if (wait >= 0) { while (!got(s, 'cue').length) s.step(STEP); run(s, wait); } run(s, flick, { lean }); run(s, 2.6); return s.taken; };
+  assert.deepEqual([go(.02, 'left'), go(.3, 'left'), go(.3, 'right'), go(-1, 'left')], [0, 0, 1, 1]);
 }
 { // dizzy after enough clean hits, then a knockout, then the next opponent; the streak carries over
   const s = ready(); let dizzy = 0; for (let i = 0; i < 80 && s.foe.state !== 'ko'; i++) { s.foe.guard = 'low'; if (s.foe.state === 'idle') s.foe.wait = 1e9; hit(s, 'hook'); dizzy ||= s.foe.state === 'dizzy'; }
@@ -91,11 +95,11 @@ const row = (s, list, gap) => { list.forEach(([kind, hand], i) => { s.step(STEP,
 const GUT = [['body', 'left'], ['body', 'left'], ['body', 'right']], ONE = [['jab', 'left'], ['jab', 'right'], ['upper', 'left']];
 { // the two rows work on the beat, and only there: mashing and dawdling both fail
   for (const [id, list, guard] of [['gut', GUT, 'high'], ['onetwo', ONE, 'low']]) {
-    for (const gap of [.34, .5, .65]) { const s = big(guard); row(s, list, gap); assert.equal(got(s, 'combo')[0]?.id, id, id + gap); assert.equal(s.foe.state, 'stun'); assert.ok(s.foe.len >= 2 && s.foe.len <= 3); assert.equal(got(s, 'block').length, 0); run(s, s.foe.len - .5); assert.equal(s.foe.state, 'stun'); }
-    for (const gap of [.1, .27, .75]) { const s = big(guard); row(s, list, gap); assert.equal(got(s, 'combo').length, 0, id + gap); }
+    for (const gap of [.4, .5, .64]) { const s = big(guard); row(s, list, gap); assert.equal(got(s, 'combo')[0]?.id, id, id + gap); assert.equal(s.foe.state, 'stun'); assert.ok(s.foe.len >= 2 && s.foe.len <= 3); assert.equal(got(s, 'block').length, 0); run(s, s.foe.len - .5); assert.equal(s.foe.state, 'stun'); }
+    for (const gap of [.1, .27, .34, .72]) { const s = big(guard); row(s, list, gap); assert.equal(got(s, 'combo').length, 0, id + gap); }
   }
   const same = big('low'); row(same, [['jab', 'left'], ['jab', 'left'], ['upper', 'left']], .5); assert.equal(got(same, 'combo').length, 0, 'one-two needs both hands');
-  const again = big('high'); row(again, GUT, .5); row(again, GUT, .5); assert.deepEqual(got(again, 'combo').map(e => e.stun > 0), [true, false], 'no stunning him for ever'); const left = again.foe.len - again.foe.t; assert.ok(left < 1.5);
+  const again = big('high'); row(again, GUT, .5); row(again, GUT, .5); assert.deepEqual(got(again, 'combo').map(e => e.stun > 0), [true, false], 'no stunning him for ever'); assert.ok(got(again, 'combo')[1].pts < COMBOS.gut.pts * again.mult, 'and it pays less'); const left = again.foe.len - again.foe.t; assert.ok(left < 1.5);
 }
 const dodged = (kind, lean, before) => { const s = big('low'); attack(s, { kind, hand: 'left', wind: 1.2 }); const T = s.foe.atk.T + .13; run(s, T - before, {}); while (!got(s, 'dodge').length && s.t < 9) s.step(STEP, { lean }); return s; };
 { // slip, then hook the way you are turning: the turnaround. The other way, or too late, is an ordinary hook
@@ -122,7 +126,7 @@ const launch = () => { const s = dodged('hook', 'duck', .1); run(s, .1); s.step(
 }
 for (const foe of Object.keys(FOES)) FOES[foe].combos.forEach((c, k) => { // the punches land on their moments, and dodging them all wears him out
   const s = new Sim(3, { foe, drill: { k } }); let at = [], plan = null; while (!got(s, 'read').length && s.t < 14) { const f = s.foe, a = f.atk, due = f.state === 'strike' || f.state === 'wind' && !a.fake && a.T - f.t < .1; s.step(STEP, { lean: due ? a.beats[0] : null }); if (got(s, 'dodge').length > at.length) at.push(s.t); }
-  assert.equal(got(s, 'hurt').length, 0, c.name); assert.equal(at.length, c.beats.filter(b => !b.fake).length); const gaps = []; let sum = 0; c.beats.forEach((b, i) => { sum += i ? Math.max(MIN_GAP, b.gap / .88) : 0; if (!b.fake) { gaps.push(sum); } }); at.forEach((t, i) => assert.ok(Math.abs(t - at[0] - (gaps[i] - gaps[0])) < .04, c.name + ' beat ' + i)); assert.equal(s.foe.why, 'tired'); assert.equal(s.reads, 1);
+  assert.equal(got(s, 'hurt').length, 0, c.name); assert.equal(at.length, c.beats.filter(b => !b.fake).length); const gaps = []; let sum = 0; c.beats.forEach((b, i) => { sum += i ? b.gap / .8 : 0; if (!b.fake) { gaps.push(sum); } }); at.forEach((t, i) => assert.ok(Math.abs(t - at[0] - (gaps[i] - gaps[0])) < .04, c.name + ' beat ' + i)); assert.equal(s.foe.why, 'tired'); assert.equal(s.reads, 1);
 });
 { // combos turn up now and then, not all the time; being hit ends one
   let calls = 0, winds = 0; for (let i = 1; i < 30; i++) { const s = new Sim(i); while (s.t < 40 && !s.p.dead) { s.p.hp = 5; s.foe.hp = s.foe.max; s.step(STEP); } calls += got(s, 'call').length; winds += got(s, 'wind').filter(e => !e.atk.combo).length; } assert.ok(calls / winds > .15 && calls / winds < .5, calls + '/' + winds);
@@ -130,5 +134,38 @@ for (const foe of Object.keys(FOES)) FOES[foe].combos.forEach((c, k) => { // the
 }
 { // a row that lands while he is too tough to be stunned must not lose the rest of what he is doing
   const s = big('high'); s.foe.tough = 9; s.p.flow = { id: 'gut', seq: ['body', 'body'], at: s.t - .4, hand: 'left' }; s.foe.queue = [{ kind: 'straight', hand: 'left', wind: 1, fake: .5 }, { kind: 'hook', hand: 'right', wind: .8 }]; s.foe.wait = 0; s.step(STEP); assert.ok(s.foe.atk.fake); s.step(STEP, { punch: { kind: 'body', hand: 'right' } }); run(s, .7); assert.equal(got(s, 'combo')[0].stun, 0); assert.equal(got(s, 'fake').length, 1); assert.equal(s.foe.atk.kind, 'hook');
+}
+const drill = (foe, k, more = {}) => new Sim(3, { foe, drill: { k }, ...more }), due = s => { const f = s.foe, a = f.atk; return a && !a.fake && (f.state === 'strike' || f.state === 'wind' && a.T - f.t < .04) ? a.beats[0] : null; }; // a perfect dodge
+const until = (s, type, inp = () => ({}), max = 20) => { const n = got(s, type).length; while (got(s, type).length === n && s.t < max) s.step(STEP, inp(s)); return got(s, type).at(-1); };
+const seek = want => { for (const foe of Object.keys(FOES)) for (const [k, c] of FOES[foe].combos.entries()) if (want(c.beats)) return [foe, k, c]; throw Error('no such combo'); }, side = b => b.kind === 'overhead' && !b.fake; // the boxers' tunes may change, these tests should not care
+{ // while he is in his rhythm he shrugs punches off: half the harm, no knockout, no dizziness, no stun from a row, no turnaround before the last punch
+  const [foe, k, c] = seek(b => side(b[0]) && b.length > 2 && b.every(x => !x.fake)), s = drill(foe, k); until(s, 'call'); s.foe.daze = s.foe.d.dizzyAt - .1; s.foe.hp = s.foe.max = 500; let n = 0, was = s.foe.hp; const e = until(s, 'hit', () => ({ punch: { kind: 'jab', hand: 'left' } })); assert.equal(e.armor, true); assert.ok(Math.abs(was - s.foe.hp - PUNCH.jab.dmg * ARMOR) < 1e-9); assert.equal(s.foe.state, 'call');
+  s.p.flow = { id: 'gut', seq: ['body', 'body'], at: s.t - .4, hand: 'left' }; s.p.punch = null; const g = until(s, 'combo', () => ({ punch: { kind: 'body', hand: 'left' } })); assert.equal(g.stun, 0); assert.ok(s.foe.combo);
+  const one = until(s, 'dodge', s => ({ lean: due(s) })); assert.deepEqual([one.dir, one.combo, one.more], [c.beats[0].hand, true, true]); assert.equal(s.p.opening, null); s.step(STEP, { punch: { kind: 'hook', hand: one.dir === 'left' ? 'right' : 'left' } }); assert.equal(s.p.punch.kind, 'hook'); assert.ok(s.foe.combo);
+  while (!got(s, 'read').length && s.t < 20) s.step(STEP, { lean: due(s), punch: n++ % 20 ? null : { kind: 'jab', hand: 'left' } }); const r = got(s, 'read')[0]; assert.ok(r, 'he got to the end of it'); assert.equal(r.pts, READ.pts * c.beats.length * Math.min(10, 1 + Math.floor((r.chain - 1) / 4))); assert.equal(got(s, 'dizzy').length, 0); assert.equal(s.foe.why, 'tired');
+  s.events = []; s.p.punch = s.p.next = null; run(s, 1.6); hit(s, 'body'); assert.equal(got(s, 'hit')[0].counter, true, 'while he is tired every hit is a counter');
+}
+{ const s = drill('chef', 0); until(s, 'call'); s.foe.hp = 1.2; until(s, 'read', s => ({ lean: due(s), punch: { kind: 'jab', hand: 'left' } })); assert.equal(s.foe.why, 'tired'); assert.equal(s.kos, 0); s.p.punch = s.p.next = null; hit(s, 'jab'); assert.equal(s.kos, 1, 'the first punch after it does it'); }
+{ // after the last punch the turnaround and the launcher are there again; a WHABBAM! breaks the combo at any point, and after a special he starts the same one over
+  const slip = drill(...seek(b => side(b.at(-1))).slice(0, 2)); until(slip, 'read', s => ({ lean: due(s) })); assert.equal(slip.p.opening.id, 'spin'); const duck = drill(...seek(b => b.at(-1).kind === 'hook').slice(0, 2)); until(duck, 'read', s => ({ lean: due(s) })); assert.equal(duck.p.opening.id, 'launch');
+  for (const mode of ['gauntlet', 'rush']) { const [foe, k, c] = seek(b => b.slice(0, -1).some(x => x.kind === 'hook' && !x.fake)), s = drill(foe, k, { mode: MODES[mode] }); let d; do d = until(s, 'dodge', s => ({ lean: due(s) })); while (d.dir !== 'duck'); assert.ok(d.more && d.perfect); const clock = s.clock, t = s.t; s.step(STEP, { punch: { kind: 'upper', hand: 'right' } }); assert.equal(s.foe.combo, null); run(s, .2); assert.equal(got(s, 'combo')[0].broke, c.name); assert.equal(s.foe.state, 'air'); if (mode === 'rush') assert.ok(Math.abs(s.clock - clock - MODES.rush.READ + s.t - t) < .02); }
+  const s = drill('chef', 0); until(s, 'call'); s.p.meter = 1; run(s, .7, { hold: true }); s.step(STEP, { release: 'haymaker' }); assert.equal(s.foe.combo, null); assert.equal(s.foe.why, 'special');
+  const again = new Sim(3, { foe: 'chef' }); again.foe.hp = 500; run(again, 1.4); again.call(1); again.p.meter = 1; run(again, .7, { hold: true }); again.step(STEP, { release: 'haymaker' }); again.events = []; assert.equal(until(again, 'call').k, 1); assert.equal(got(again, 'wind').length, 0); assert.equal(again.foe.again, null);
+}
+{ // the tune keeps its shape at any speed, gets faster with the level, and no gap is ever too short to follow
+  for (const foe of Object.keys(FOES)) FOES[foe].combos.forEach((c, k) => { let slow = 9; for (const [round, chain] of [[1, 0], [6, 12], [25, 40]]) { const s = drill(foe, k); s.round = round; s.chain = chain; s.call(k); const at = s.foe.combo.beats.map(b => b.at), gaps = at.slice(1).map((t, i) => t - at[i]), k0 = gaps[0] / c.beats[1].gap; gaps.forEach((g, i) => { assert.ok(g >= MIN_GAP - 1e-9); assert.ok(Math.abs(g / c.beats[i + 1].gap - k0) < 1e-9, c.name); }); assert.ok(k0 < slow - .05, 'faster'); slow = k0; } });
+}
+{ // a punch that is already on its way when the dodge is confirmed still counts, but not one from long ago
+  const early = (attackKind, lean, before, punch) => { const s = big('low'); attack(s, { kind: attackKind, hand: 'left', wind: 1.2 }); const T = s.t + s.foe.atk.T + .13; while (!got(s, 'dodge').length && s.t < 9) s.step(STEP, { lean: s.t > T - .1 ? lean : null, punch: Math.abs(s.t - T + before) < STEP * .51 ? punch : null }); run(s, .3); return got(s, 'combo')[0]?.id; };
+  assert.equal(early('hook', 'duck', .12, { kind: 'upper', hand: 'left' }), 'launch'); assert.equal(early('upper', 'left', .15, { kind: 'hook', hand: 'right' }), 'spin'); assert.equal(early('upper', 'left', .15, { kind: 'hook', hand: 'left' }), undefined); assert.equal(early('upper', 'left', .29, { kind: 'hook', hand: 'right' }), undefined);
+}
+{ // the display counts down to the best moment, and a punch thrown the whole time it says 'now' works, whichever punch it is
+  for (const kind of ['jab', 'body', 'hook', 'upper']) for (const at of ['first', 'last']) { const s = launch(), T = s.foe.air.T; if (at === 'first') while (!s.prompt.open) s.step(STEP); else while (s.foe.t < JUGGLE.zone[1] * T - PUNCH.upper.hit - STEP) s.step(STEP); assert.ok(s.prompt.open); assert.equal(s.prompt.wait > 0, at === 'first'); s.step(STEP, { punch: { kind, hand: 'left' } }); run(s, .16); assert.equal(got(s, 'juggle').length, 1, kind + at); }
+  const s = big('high'); hit(s, 'body'); assert.ok(s.prompt.id === 'gut' && s.prompt.n === 1 && s.prompt.open && s.prompt.wait > 0 && s.prompt.wait < .1);
+}
+{ // hits while he is stunned do not make him dizzy on top; he never flies higher than 1.15 and a knockout remembers the height
+  const s = big('high'); row(s, GUT, .5); for (let i = 0; i < 6; i++) hit(s, 'hook'); assert.equal(got(s, 'dizzy').length, 0);
+  for (const from of [0, .5, .9, 1.1]) { const s = launch(); s.fly(1, from); assert.ok(Math.abs(s.height - from) < 1e-9); let top = 0; while (s.foe.state === 'air') { top = Math.max(top, s.height); s.step(STEP); } assert.ok(Math.abs(top - 1.15) < .01, from + ' ' + top); }
+  const k = launch(); k.foe.hp = 1; while (k.foe.t < k.foe.air.T * .7) k.step(STEP); hit(k, 'jab'); assert.ok(k.foe.state === 'ko' && k.foe.from > .5);
 }
 console.log('rules ok');

@@ -17,6 +17,7 @@ try {
   assert.equal((await run(8, 'p7', 10))[1].name, 'P72', 'names stay unique'); assert.equal((await run(8, 'p7', 20))[1].name, 'P72');
   assert.equal((await post('/api/name', { id: id(8), name: ' <b>zoë!</b> ' }))[1].name, 'BZO!B');
   for (const bad of [{ score: 9e7 }, { score: -5 }, { score: 1.5 }, { kos: 21 }, { streak: 999 }, { mode: 'cheat' }, { mode: '__proto__' }, { mode: undefined }, { secs: null }, { id: 'x' }, { id: ['a'] }, { name: '...' }, { name: null }]) assert.equal((await run(9, 'BAD', 100, bad))[0], 400, JSON.stringify(bad));
+  assert.equal((await run(10, 'ACE', 640000, { mode: 'ladder', kos: 1, streak: 190, secs: 69 }))[0], 200, 'a brilliant short fight is believed');
   assert.equal((await post('/api/score', 'nope'))[0], 400); assert.equal((await post('/api/score', 'null'))[0], 400); assert.equal((await post('/api/score', 'x'.repeat(5000)))[0], 413); assert.equal((await post('/api/what', {}))[0], 404);
   assert.equal((await run(2, 'P2', 700, { mode: 'rush' }))[1].rank, 1, 'every mode has its own board'); assert.equal((await (await fetch(base + '/api/scores?mode=rush')).json()).players, 1); assert.equal((await fetch(base + '/api/scores?mode=nope')).status, 400);
   const cors = async o => (await fetch(base + '/api/scores', { headers: { Origin: o } })).headers.get('access-control-allow-origin');
