@@ -5,13 +5,15 @@ import { JUGGLE, PUNCH } from './sim.js';
 import { ease, clamp, mix, curve } from './motion.js';
 import { starShape, merge, paint } from './toy.js';
 const TAU = Math.PI * 2, HANDS = ['left', 'right'], sgn = h => h === 'left' ? -1 : 1, near = a => Math.atan2(Math.sin(a), Math.cos(a)), out = (u, k = 2) => 1 - Math.pow(1 - clamp(u), k);
-const MINT = '#4dffc8', GOLD = '#ffd23f', CREAM = '#fff4dc', PINK = '#ff4bd8', RED = '#ff4b4b', BLUE = '#5bb8ff', LAST = JUGGLE.flights.length - 1; // LAST: the flight that ends in the slam
+const MARK = '#41e8ff', GOLD = '#ffd23f', CREAM = '#fff4dc', PINK = '#ff4bd8', RED = '#ff4b4b', BLUE = '#5bb8ff', LAST = JUGGLE.flights.length - 1; // LAST: the flight that ends in the slam
 const mark = new THREE.Vector3(0, 1.6, -.75), P = new THREE.Vector3(), Q = new THREE.Quaternion(), D = new THREE.Vector3(); // mark: the middle of him while he flies, for the glove, the ring and the view
 let G = null, face = 1; // face: the side his head is on, so that the player jumps up on the other one
 
 // ---------------------------------------------------------------- the one who is sent up
-const APEX = [1.16, 1.12, 1.2, 1.36], TOP = .34, HANG = .47; // up fast, hang for a moment, then down through the good part of the flight
-const height = (u, from, top) => u < TOP ? mix(from, top, out(u / TOP, 4)) : u < HANG ? top : top * (1 - Math.pow((u - HANG) / (1 - HANG), 1.8));
+const APEX = [1.16, 1.12, 1.2, 1.36], TOP = .34, STRIKE = .64, plan = { air: null, hang: 0, best: 0, a: 0, b: 0 }; // up fast, hang for a moment, then down. STRIKE: how high he still is in the middle of the range, as a part of the top
+// The range lies somewhere else in every flight, and he falls with it: he starts to drop the same moment before it opens and is always at the same height when it does, so watching him works as well as watching the bar.
+function path(a) { if (plan.air === a) return plan; const best = (a.zone[0] + a.zone[1]) / 2, rest = 1 - best, dip = Math.max(.22 / a.T, rest * .48), v = (1 - STRIKE) * 1.8 / dip * rest; return Object.assign(plan, { air: a, best, hang: best - dip, a: v, b: STRIKE - v }); }
+const height = (u, from, top, p) => { const rise = Math.min(TOP, p.hang), y = clamp((u - p.best) / (1 - p.best)); return u < rise ? mix(from, top, out(u / rise, 4)) : u < p.hang ? top : top * (u < p.best ? 1 - (1 - STRIKE) * Math.pow((u - p.hang) / (p.best - p.hang), 1.8) : STRIKE - p.a * y - p.b * y * y); };
 // every flight has a turn of its own: a cartwheel, a somersault, a propeller, and for the last one, the highest, two somersaults with a screw. All end tipped over on his back, falling.
 const TURN = [s => [-.3, -s * .25, -s * (TAU + .85)], s => [-TAU - .3, s * .25, -s * .85], s => [-.4, s * TAU * 2, -s], s => [-TAU * 2 - .3, s * TAU, -s * .9]];
 // turns and lifts the whole figure around his middle
@@ -49,10 +51,10 @@ export const FOE = {
       else { if (!A.landed) { A.landed = true; A.sat = F.t; crash(F, .6); } A.y = -.4; A.r = [0, 0, 0]; place(F, A.x, -.4 + hop(F.t - A.sat, .3, .16), A.r); sit(F, 1, { nod: .45, roll: Math.sin(F.t * 5) * .2 }); }
       mark.y = (mid(F) + A.y) * F.root.scale.y; return 'dizzy';
     }
-    A.y = height(u, A.y0, APEX[n]); const k = out(u / .6, 2.1), late = Math.max(0, u - .5); A.r = A.r1.map((v, i) => mix(A.r0[i], v, k)); A.r[2] -= A.s * late * .5; A.r[0] += Math.sin(F.t * 7) * .05;
+    const way = path(a); A.y = height(u, A.y0, APEX[n], way); const k = out(u / .6, 2.1), late = Math.max(0, u - .5); A.r = A.r1.map((v, i) => mix(A.r0[i], v, k)); A.r[2] -= A.s * late * .5; A.r[0] += Math.sin(F.t * 7) * .05;
     if (!n && !A.hung && f.t > .1) { A.hung = true; G?.slow(.5, .25); } // the picture everybody should see: both of them up there
     if (n === LAST && !A.hung && f.t > .12) { A.hung = true; G?.slow(.34, .3); } // the crowd holds its breath
-    const up = u < TOP ? 1 - u / TOP : 0, down = clamp((u - HANG) / (1 - HANG)), x = A.x = mix(A.x0 * (1 - u), A.s * .3, Math.sin(u * Math.PI) * (n ? .6 : 1 - u * .5)); place(F, x, A.y, A.r);
+    const up = u < TOP ? 1 - u / TOP : 0, down = clamp((u - way.hang) / (1 - way.hang)), x = A.x = mix(A.x0 * (1 - u), A.s * .3, Math.sin(u * Math.PI) * (n ? .6 : 1 - u * .5)); place(F, x, A.y, A.r);
     F.stand(0, { nod: -.35 * up + .25 * down, roll: Math.sin(F.t * 9) * .12 }); limbs(F, down ? clamp(.25 + down * 1.3) : -up, clamp(1.15 - up * 1.3));
     face = Math.sin(A.r[2]) > 0 ? -1 : 1; mark.set(x, mid(F) + A.y, 0).multiplyScalar(F.root.scale.x).add(F.root.position);
     return f.t < .16 ? 'ouch' : 'shock';
@@ -114,29 +116,28 @@ export const HERO = {
 };
 
 // ---------------------------------------------------------------- the sign in the ring that says: wait... now!
-// A golden ring closes in on him, from further out and so faster with every hit. When it turns green and a star bursts open behind him a punch will land; it is
-// shut at the very best moment, and the star shrinks until the chance is over. The rules (sim.prompt) say when, so every other display agrees with it.
-const CLOSE = .5; let kit = null, rise = 0, push = 0, idle = 0, lively = false;
+// A blue band stands around him from the start, and a white ring closes in on it, from further out and so faster with every hit. While the ring is on the band a punch will land: the band is
+// exactly as wide as the range on the bar, thinner every time. Nothing flashes when it opens, because by then it is too late to react; seeing it come is the game.
+const CLOSE = .5, far = n => .9 + n * .22; let kit = null, rise = 0, push = 0, idle = 0, lively = false;
 function build(scene) {
   const flat = o => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, ...o }), mesh = (list, order) => { const m = new THREE.Mesh(merge(list), flat()); m.renderOrder = order; m.frustumCulled = false; m.visible = false; scene.add(m); return m; }, INK = '#1c0f2e', hoop = (a, b, c, z) => paint(new THREE.RingGeometry(a, b, 48), c, [0, 0, z]), star = (a, b, c, z, n = 14) => paint(new THREE.ShapeGeometry(starShape(a, b, n)), c, [0, 0, z]);
   const swoosh = []; for (const z of [1.3, 1]) for (let i = 0; i < 14; i++) { const p = k => { const v = k / 14, w = .2 * Math.sin(Math.pow(v, .8) * 2.7) * z, x = .85 * Math.sin(Math.pow(v, .8) * Math.PI); return [[x - w, v], [x + w * .8, v]]; }, [[a, b], [c, d]] = [p(i), p(i + 1)], sh = new THREE.Shape(); sh.moveTo(...a); sh.lineTo(...b); sh.lineTo(...d); sh.lineTo(...c); swoosh.push(paint(new THREE.ShapeGeometry(sh), z > 1 ? INK : i < 5 ? RED : i < 9 ? '#ff9f1c' : GOLD)); }
-  kit = { ring: mesh([hoop(.9, 1.1, INK, 0), hoop(.94, 1.06, '#fff', .004)], 17), star: mesh([star(1.09, .78, INK, -.008), star(1, .73, '#9fc9bd', 0), star(.86, .66, '#fff', .008)], 1), boom: mesh([star(1.1, .52, INK, -.008), star(1, .48, '#fff', 0), star(.7, .34, '#fff', .008)], 2), trail: mesh(swoosh, 3), t: 9, warm: 2 };
-  kit.boom.t = 9; kit.ring.onBeforeRender = kit.star.onBeforeRender = () => { if (++idle > 3) away(G); };
+  kit = { ring: mesh([hoop(.945, 1.055, INK, 0), hoop(.972, 1.028, '#fff', .004)], 18), bands: JUGGLE.wide.map((w, n) => { const h = w / 2 / CLOSE * far(n); return mesh([hoop(1 - h - .035, 1 + h + .035, INK, 0), hoop(1 - h, 1 + h, MARK, .004)], 17); }), boom: mesh([star(1.1, .52, INK, -.008), star(1, .48, '#fff', 0), star(.7, .34, '#fff', .008)], 2), trail: mesh(swoosh, 3), t: 9, warm: 2 };
+  kit.boom.t = 9; kit.ring.onBeforeRender = () => { if (++idle > 3) away(G); };
 }
 // the player has left the fight, perhaps in the middle of a flight: no signs, and nobody hanging in the air over the menu
-function away(g) { for (const k of ['ring', 'star', 'boom', 'trail']) kit[k].visible = false; const b = g.him?.body; if (g.state === 'title' && b && lively && Math.abs(b.position.y) + Math.abs(b.rotation.z) > .1) g.him.root.visible = false; if (g.state === 'title') lively = false; }
+function away(g) { for (const m of [kit.ring, kit.boom, kit.trail, ...kit.bands]) m.visible = false; const b = g.him?.body; if (g.state === 'title' && b && lively && Math.abs(b.position.y) + Math.abs(b.rotation.z) > .1) g.him.root.visible = false; if (g.state === 'title') lively = false; }
 function boom(at, size, color, secs, floor) { const m = kit?.boom; if (!m) return; m.t = 0; m.len = secs; m.size = size; m.floor = floor; m.position.copy(at); m.material.color.set(color); m.turn = Math.random() * 6; }
 // puts a flat sign on the line from the eye through him: d nearer to the eye or, below 0, behind him; it looks the same size either way
 function sign(m, cam, d, size, turn) { P.copy(cam.position).sub(mark); const far = P.length(); m.position.copy(mark).addScaledVector(P, d / far); m.quaternion.copy(cam.quaternion); m.rotateZ(turn); m.scale.setScalar(size * (1 - d / far)); m.visible = true; }
 function signs(g, dt) {
-  const { ring, star, boom, trail } = kit, cam = g.fx.camera, sim = g.sim, f = sim.foe, a = f.air, live = f.state === 'air' && !sim.timeUp, R = 1.12, wide = .9 + (a?.n || 0) * .22, calm = g.set.calm; idle = 0; kit.t += dt; if (kit.warm) { kit.warm--; for (const m of [ring, star, boom, trail]) { m.visible = true; m.scale.setScalar(1e-4); } return; } // drawn once out of sight, so that the first launch does not stutter
-  ring.visible = star.visible = false; ring.material.opacity = star.material.opacity = 1;
+  const { ring, bands, boom, trail } = kit, cam = g.fx.camera, sim = g.sim, f = sim.foe, a = f.air, live = f.state === 'air' && !sim.timeUp, R = 1.12, calm = g.set.calm; idle = 0; kit.t += dt; if (kit.warm) { kit.warm--; for (const m of [ring, boom, trail, ...bands]) { m.visible = true; m.scale.setScalar(1e-4); } return; } // drawn once out of sight, so that the first launch does not stutter
+  ring.visible = false; for (const m of bands) m.visible = false; ring.material.opacity = 1;
   if (live && !f.dropped) {
-    const p = sim.prompt, k = p ? p.wait / CLOSE : 9, pop = calm ? 0 : 1; if (kit.air !== a) { kit.air = a; kit.open = 0; } kit.dead = false; if (p?.open && !kit.open) kit.open = f.t; const now = f.t - kit.open;
-    if (p?.open) { // the green part: the moments in which the punch has to be thrown
-      const past = clamp((f.t - p.total) / (p.total - kit.open)), snap = past ? Math.exp(-(f.t - p.total) * 14) : 0; ring.material.color.set(MINT); sign(ring, cam, 1, R * (1 + k * wide + pop * .14 * snap), 0);
-      star.material.color.set(!calm && now < .04 ? '#fff' : MINT); sign(star, cam, -1.25, R * (mix(1.5, 1.02, past) + pop * .75 * Math.exp(-now * 16)), now * 1.6);
-    } else if (k > 0 && k < 1) { ring.material.color.set(a.n === LAST ? RED : a.n === LAST - 1 ? '#ff9f1c' : GOLD); ring.material.opacity = clamp((1 - k) * 6); sign(ring, cam, 1, R * (1 + k * wide), 0); }
+    if (kit.air !== a) { kit.air = a; kit.thrown = null; } kit.dead = false; const q = sim.p.punch, aimed = q && !q.done && q.kind !== 'launch', band = bands[a.n], pop = calm ? 0 : .22 * Math.exp(-f.t * 22);
+    if (aimed) kit.thrown ??= f.t; else kit.thrown = null; const t = kit.thrown ?? f.t, k = (path(a).best * a.T - t) / CLOSE, open = t >= a.zone[0] * a.T && t <= a.zone[1] * a.T; // thrown: the ring stops with the pin on the bar
+    band.material.opacity = (open ? 1 : .72) * clamp((1.02 - f.t / a.T) * 9); sign(band, cam, .98, R * (1 + pop), 0);
+    if (k < 1 && k > -.45) { ring.material.color.set('#fff'); ring.material.opacity = clamp((1 - k) * 6) * clamp((k + .45) * 6); sign(ring, cam, 1, R * (1 + k * far(a.n)), 0); }
   } else if (live && f.dropped) { if (!kit.dead) { kit.dead = true; kit.t = 0; } const u = kit.t / .4; if (u < 1) { ring.material.color.set(kit.t < .1 ? RED : '#8a7aa8'); ring.material.opacity = 1 - u; sign(ring, cam, 1, R * (1.1 + .25 * u), u * .6); ring.position.y -= u * u * 1.2; } } // too early: the ring breaks off
   boom.visible = boom.t < boom.len; if (boom.visible) { boom.t += dt; const u = clamp(boom.t / boom.len), k = calm ? .7 : 1; boom.scale.setScalar(boom.size * k * (.55 + .5 * out(u / .35, 3))); if (boom.floor) { boom.rotation.set(-Math.PI / 2, 0, boom.turn); boom.position.y = .03; } else { boom.quaternion.copy(cam.quaternion); boom.rotateZ(boom.turn); } boom.material.opacity = clamp((1 - u) * 2.5) * (calm ? .7 : 1); }
   const q = sim.p.punch, me = g.me; trail.visible = q?.kind === 'launch' && q.t > .05; if (trail.visible) { me.world(me.gloves[q.hand], P); const s = sgn(q.hand), w = clamp((q.t - PUNCH.launch.hit) / .16); if (!w) kit.top = P.y; trail.position.set(P.x + s * .02, .1 + w * .5, P.z + .06); trail.scale.set(s * (1 - w * .6), Math.max(.1, kit.top - .1 - w * .3), 1); trail.material.opacity = (1 - w) * (calm ? .6 : .95); trail.visible = w < 1; }
@@ -150,7 +151,7 @@ export function camera(g, dt) {
 
 // ---------------------------------------------------------------- what happened
 export function show(e, g) {
-  G = g; const { fx, him, me, V } = g;
+  G = g; const { fx, him, me, V } = g; if (['punch', 'juggle', 'drop', 'whiff'].includes(e.type)) g.hud.thrown(e, g.sim);
   if (e.type === 'punch' && e.kind === 'launch') { V.copy(me.root.position); V.y = .05; fx.wave(V, 1.1, CREAM, true); fx.spray(V, 10, [CREAM, '#fff'], 2.2, .6); }
   else if (e.type === 'combo' && e.id === 'launch') { // the biggest moment there is, so the leftovers of the dodge go
     for (const q of fx.rings) q.t = 9;
