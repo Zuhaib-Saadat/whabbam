@@ -8,7 +8,7 @@ import { Fighter } from './fighter.js';
 import { ICON, coin } from './icons.js';
 const TABS = [['body', 'Body'], ...Object.entries(SLOTS).map(([k, s]) => [k, s.title === 'Hit sparks' ? 'Sparks' : s.title === 'Victory dance' ? 'Dances' : s.title])];
 const PAINTS = { body: [['skin', 'Skin'], ['shorts', 'Shorts'], ['shoes', 'Boots']], hair: [['hairCol']], hat: [['hatCol']], top: [['topCol']], gloves: [['gloveCol']], back: [['backCol']] };
-const VIEW = { body: [3.9, .62, 0], hair: [2.7, 1, .3], hat: [2.9, 1.08, .3], face: [2.5, .95, 0], top: [3.2, .62, .2], gloves: [3.2, .75, 0], back: [3.3, .7, Math.PI - .45], sparks: [3.9, .7, 0], dance: [4.3, .72, 0] }; // how near, how high, turned how far
+const VIEW = { body: [3.9, .62, 0], hair: [2.7, 1, .3], hat: [2.9, 1.08, .3], face: [2.5, .95, 0], top: [3.2, .62, .2], gloves: [3.2, .75, 0], back: [3.3, .7, Math.PI - .45], kit: [3.2, .7, 0], sparks: [3.9, .7, 0], dance: [4.3, .72, 0] }; // how near, how high, turned how far
 
 export class Locker {
   constructor(g) { this.g = g; this.tab = 'hat'; this.try = {}; this.queue = []; this.pics = new Map(); this.yaw = 0; this.t = 0; }
@@ -50,7 +50,7 @@ export class Locker {
   key(id) { const l = this.g.club.look, s = this.tab; return [s, id, ...({ hair: [l.skin, l.hairCol], hat: [l.skin, l.hairCol, l.hatCol, l.hair], face: [l.skin, l.hairCol, l.hair], top: [l.topCol, l.shorts], gloves: [l.gloveCol], back: [l.backCol, l.topCol, l.shorts], dance: [JSON.stringify(l)] }[s] || [])].join(); }
   paste(c) { const p = this.pics.get(this.key(c.dataset.p)); if (p) c.getContext('2d').drawImage(p, 0, 0); return !!p; }
   paint(c) {
-    if (!c.isConnected || this.paste(c)) return; const s = this.tab, id = c.dataset.p, l = { ...this.g.club.look, height: .5, build: .4, [s]: id }, gl = this.g.gl;
+    if (!c.isConnected || this.paste(c) || this.tab === 'kit' /* not drawn yet */) return; const s = this.tab, id = c.dataset.p, l = { ...this.g.club.look, height: .5, build: .4, [s]: id }, gl = this.g.gl;
     if (!this.set) { this.set = new THREE.Scene(); this.set.background = new THREE.Color('#6a3f9c'); this.set.add(new THREE.HemisphereLight('#fff1dc', '#7d4bb0', 1.9)); const d = new THREE.DirectionalLight('#fff', 2.1); d.position.set(-2.5, 6, 5); this.set.add(d); this.eye = new THREE.PerspectiveCamera(26, 1, .1, 20); }
     let o, y = 0, d = 3, turn = .35; const eye = this.eye;
     if (['hair', 'hat', 'face'].includes(s)) { if (s !== 'hat') l.hat = 'none'; if (s === 'hair') l.face = 'none'; o = parts.head(l); o.add(o.faces.calm); y = s === 'face' ? .04 : .2; d = s === 'face' ? 1.75 : 2.75; if (s === 'hair') { const t = parts.tail(l); if (t) { t.position.set(0, .1, -.31); t.rotation.x = -.5; o.add(t); turn = .95; } } }
