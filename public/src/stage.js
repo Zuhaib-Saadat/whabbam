@@ -26,7 +26,7 @@ export class Stage {
     const g = this.g, me = g.me(), him = g.him(), b = this.bout, f = b.foe, p = b.p, yaw = this.side * TURN, down = f.state === 'down'; let dt = real; if (this.stop > 0) { this.stop -= real; dt = real * .05; } else if (this.slow > 0) { this.slow -= real; dt = real * .3; }
     for (this.acc += dt; this.acc >= STEP; this.acc -= STEP) { // what a good player would do
       const inp = {}, w = f.atk; if (f.state === 'idle' && b.t > 1.7) b.wind({ kind: 'hook', hand: this.side < 0 ? 'left' : 'right', wind: 1 }); if (w && ((f.state === 'wind' && f.t > w.T - .04) || f.state === 'strike') || (p.opening && p.opening.t < .2)) inp.lean = 'duck';
-      else if (p.opening && !p.punch) inp.punch = { kind: 'upper', hand: 'right' }; else if (b.prompt?.id === 'juggle' && b.prompt.open && f.t > f.air.T * .68 && !p.punch) inp.punch = { kind: ['jab', 'jab', 'hook'][f.air.n], hand: f.air.n % 2 ? 'right' : 'left' };
+      else if (p.opening && !p.punch) inp.punch = { kind: 'upper', hand: 'right' }; else if (b.prompt?.id === 'juggle' && b.prompt.open && !b.prompt.wait && !p.punch) inp.punch = { kind: ['jab', 'jab', 'hook'][f.air.n] || 'upper', hand: f.air.n % 2 ? 'right' : 'left' };
       const was = f.t; b.step(STEP, inp); for (const e of b.events) this.hear(e); b.events = []; if (f.state === 'down') { f.len = 99; if (f.t > .95) f.t -= .24; /* stays down */ if (was < .22 && f.t >= .22) { V.copy(him.root.position); V.y = .05; g.fx.wave(V, 2.6, '#fff4dc', true); g.fx.spray(V, 18, ['#fff4dc', '#ffd23f'], 3.4, 2.2); g.fx.shake = Math.max(g.fx.shake, .8); g.joy(1); } }
     }
     if (down) this.over += dt; const t = b.t, over = this.over - .75, out = ease(clamp(over / .5)), go = ease(clamp((t - 1.25) / .45)) * (1 - out);
