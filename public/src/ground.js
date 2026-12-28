@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { paint, merge, ring, box, toy } from './toy.js';
 import { ease, clamp, mix } from './motion.js';
-const TAU = Math.PI * 2, SIDES = [['left', -1], ['right', 1]], HIT = .27, LEN = .56, TRAIL = .17, N = 22;
+import { PUNCH } from './sim.js';
+const TAU = Math.PI * 2, SIDES = [['left', -1], ['right', 1]], { hit: HIT, len: LEN } = PUNCH.spin, TRAIL = .17, N = 22;
 const COL = { gut: '#3ddbb4', onetwo: '#ff5a36', spin: '#a86bff' };
 let kit = null, way = 1; const aim = { x: 0, y: 1.8, z: -.75 }; // the toolbox, which way he was spun, and where his head is in the ring
 
@@ -24,7 +25,7 @@ const PROPS = {
 const made = {};
 function play(id, at, size = 1, dir = 1) {
   const d = PROPS[id]; let p = made[id];
-  if (!p) { const m = d.make(); p = made[id] = { m, at: new THREE.Vector3() }; const live = (gl, scene, cam) => { const u = (kit.sim.t - p.born) / d.life; if (u < 0 || u >= 1 || kit.sim !== p.sim) { m.visible = false; m.scale.setScalar(0); } else d.move(m, u, p, cam); m.updateMatrixWorld(true); }; m.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.onBeforeRender = live; } }); }
+  if (!p) { const m = d.make(); m.name = 'ground ' + id; p = made[id] = { m, at: new THREE.Vector3() }; const live = (gl, scene, cam) => { const u = (kit.sim.t - p.born) / d.life; if (u < 0 || u >= 1 || kit.sim !== p.sim) { m.visible = false; m.scale.setScalar(0); } else d.move(m, u, p, cam); m.updateMatrixWorld(true); }; m.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.onBeforeRender = live; } }); }
   p.at.copy(at); p.born = kit.sim.t; p.sim = kit.sim; p.size = size * (kit.set.calm && d.halo ? .78 : 1); p.dir = dir; p.turn = Math.random() * 6; p.m.position.copy(at); p.m.visible = true; const scene = kit.him.root.parent; if (p.m.parent !== scene) scene.add(p.m);
 }
 
@@ -33,11 +34,11 @@ function play(id, at, size = 1, dir = 1) {
 const P = { a: 0, r: 0, y: 0, x: 0, z: 0 };
 function swing(q, t) {
   const u = clamp(t / HIT), e = .4 * u + .6 * u * u, c = ease(u); P.x = mix(q.x0, q.cx, c); P.z = mix(q.z0, q.cz, c);
-  P.a = mix(q.a0, q.a1, e); P.r = mix(q.r0, q.r1, u) + Math.sin(u * Math.PI) * .38; P.y = mix(q.y0, q.y1, u * u) - Math.sin(u * Math.PI) * .12; return P;
+  P.a = mix(q.a0, q.a1, e); const in1 = ease(clamp(u / .4)), out = ease(clamp((u - .45) / .55)); P.r = mix(mix(q.r0, 1, in1), q.r1, out); P.y = mix(mix(q.y0, q.my, in1), q.y1, out); return P; // low and wide on the way round, wherever it started
 }
 function begin(F, q, s) { // his own axis moves into the body, so that he turns on the spot instead of around the middle of the ring
   const K = F.S.scale, g = F.gloves[q.hand].now, x = F.torso.now[0]; for (const p of F.parts()) p.now[0] -= x; q.x0 = x; q.z0 = 0; q.cx = aim.x / K - s * .1; q.cz = -.52 / K;
-  const gx = g[0] * s, gz = g[2]; q.a0 = Math.atan2(-gz, gx); q.r0 = Math.hypot(gx, gz); q.y0 = g[1]; const tx = (aim.x / K - q.cx) * s + .05, tz = (aim.z + .47 - F.root.position.z) / K - q.cz; q.a1 = Math.atan2(-tz, tx) + TAU; q.r1 = Math.hypot(tx, tz); q.y1 = aim.y / K; q.ready = true;
+  const gx = g[0] * s, gz = g[2]; q.a0 = Math.atan2(-gz, gx); if (q.a0 < -Math.PI / 2) q.a0 += TAU; /* a hook that was already across still goes on forwards */ q.r0 = Math.hypot(gx, gz); q.y0 = g[1]; q.my = .8 + F.S.lift; const tx = (aim.x / K - q.cx) * s + .05, tz = (aim.z + .47 - F.root.position.z) / K - q.cz; q.a1 = Math.atan2(-tz, tx) + TAU; q.r1 = Math.hypot(tx, tz); q.y1 = aim.y / K; q.ready = true;
 }
 let trail = null;
 function ribbon(F, q, s) { // the streak behind the glove, worked out from the same path
@@ -125,9 +126,10 @@ export function show(e, g) {
     if (e.id === 'gut') { him.torso.kick([0, 0, -1.2 * n], [0, 0, 0], [3.2 * n, -3.4 * n, 1.5 * n]); him.head.kick([0, .9 * n, 0]); fx.wave(belly(), .55 + .3 * n, COL.gut); fx.spray(V, 4 * n, [COL.gut, '#fff'], 2.2 + n * .4); }
     else { him.head.kick([0, 0, 0], [0, 5 * n, 0]); him.world(him.head, V); V.z += .45; fx.wave(V, .4 + .25 * n, COL.onetwo); fx.spray(V, 4 * n, [COL.onetwo, '#ffd23f'], 2.2 + n * .4, 2); } fx.shake = Math.max(fx.shake, .15 + n * .1);
   }
-  if (e.type !== 'combo' || e.id === 'launch') return; const k = (e.stun ? 1 : .7) * (him.S.scale || 1), s = e.hand === 'left' ? -1 : 1; F0(him); // on a boxer who is still too tough the effect is smaller
-  if (e.id === 'gut') { jelly(him, .34); him.torso.kick([0, 0, -4], [0, 0, 0], [6, -7, 5]); him.world(him.torso, V); V.z -= .55; play('gut', V, k); belly(); fx.wave(V, 1.7 * k, COL.gut); fx.wave(V, 1.05 * k, '#fff'); fx.spray(V, calm ? 12 : 24, [COL.gut, '#fff', '#c9ffef'], 4.6, 1); g.stop(.11); fx.shake = .85; fx.zoom = .8; g.slow(.22, .5); if (!calm) g.hud.flash(COL.gut, .3); }
-  if (e.id === 'onetwo') { him.head.kick([0, 3, 0], [-9, 0, 0]); him.world(him.head, V); V.z -= .5; play('onetwo', V, .98 * k); V.z += .95; V.y -= .2; play('teeth', V, 1, s); fx.spray(V, calm ? 12 : 26, [COL.onetwo, '#ffd23f', '#fff'], 4.6, 3); g.stop(.11); fx.shake = .9; fx.zoom = .7; g.slow(.22, .5); if (!calm) g.hud.flash(COL.onetwo, .3); }
-  if (e.id === 'spin') { way = -s; him.flinch('hook', e.hand, 1.7); him.world(him.head, V); V.z += .5; V.x += s * .3; fx.pop(V, .52 * k, COL.spin); fx.spray(V, calm ? 12 : 26, [COL.spin, '#5bd8ff', '#fff'], 4.6, 1.4); V.x = him.head.now[0]; V.z -= 1.05; play('pin', V, k, s); V.copy(him.root.position); V.y = him.S.float || 0; if (e.stun) play('spin', V, him.S.scale || 1, -s); V.y = .05; fx.wave(V, 1.7, COL.spin, true); g.stop(.12); fx.shake = .95; fx.zoom = .8; g.slow(.3, .5); if (!calm) g.hud.flash(COL.spin, .3); }
+  if (e.type !== 'combo' || e.id === 'launch') return; const full = !!e.stun, k = (full ? 1 : .58) * (him.S.scale || 1), s = e.hand === 'left' ? -1 : 1, bits = full && !calm ? 25 : 11, col = COL[e.id]; him.gasp = -1;
+  if (e.id === 'gut') { jelly(him, full ? .34 : .22); him.torso.kick([0, 0, full ? -4 : -2], [0, 0, 0], full ? [6, -7, 5] : [3, -3, 2]); him.world(him.torso, V); V.z -= .55; play('gut', V, k); belly(); fx.wave(V, 1.7 * k, col); fx.wave(V, 1.05 * k, '#fff'); fx.spray(V, bits, [col, '#fff', '#c9ffef'], 4.6, 1); }
+  if (e.id === 'onetwo') { if (full) him.head.kick([0, 3, 0], [-9, 0, 0]); him.world(him.head, V); V.z -= .5; play('onetwo', V, .98 * k); V.z += .95; V.y -= .2; if (full) play('teeth', V, 1, s); fx.spray(V, bits, [col, '#ffd23f', '#fff'], 4.6, 3); }
+  if (e.id === 'spin') { way = -s; him.flinch('hook', e.hand, 1.7); him.world(him.head, V); V.z += .5; V.x += s * .3; fx.pop(V, .52 * k, col); fx.spray(V, bits, [col, '#5bd8ff', '#fff'], 4.6, 1.4); V.x = him.head.now[0]; V.z -= 1.05; play('pin', V, k, s); V.copy(him.root.position); V.y = him.S.float || 0; if (full) play('spin', V, him.S.scale || 1, -s); V.y = .05; fx.wave(V, 1.7, col, true); }
+  // One that does not stun (he was ready for it, or in his own combo) is only a harder hit, and nothing may bend the time of his tune.
+  fx.shake = Math.max(fx.shake, full ? .9 : .5); fx.zoom = full ? .8 : .45; if (!full) return g.sim.foe.combo ? 0 : g.stop(.05); g.stop(.115); g.slow(e.id === 'spin' ? .3 : .22, .5); if (!calm) g.hud.flash(col, .3);
 }
-const F0 = F => { F.gasp = -1; };
