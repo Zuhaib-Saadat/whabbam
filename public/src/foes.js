@@ -132,6 +132,7 @@ export const FOES = {
   bins: { // recycles: every row and every combo comes back in the opposite order, so after the middle you know the rest
     title: 'LADY LANDFILL', line: 'REUSE, RE-BRUISE!', rage: 'YOU ARE SO BINNED!', boss: true, hp: 46, dizzyAt: 17, dizzyFor: 2.4, gap: [.8, 1.2],
     counter: { kind: 'straight', often: 1.1 },
+    guard: { face: 0, wits: 9, swap: [.7, 1] }, // belly first and then the face, in that order every time: punch high early and low late
     combos: [ // the same forwards and backwards, and so are the tunes
       c('BOTTLE BANK', 'sL .6 oR 1.8 oR .6 sL', '12 7 7 12'), // clink-clank... clank-clink
       c('LOAD OF RUBBISH', 'oL .6 uR 1.2 hL 1.2 uR .6 oL', '0 4 7 4 0'), // up the heap and down again
@@ -142,6 +143,7 @@ export const FOES = {
   tide: { // two waves, then he lies in the sun, and the splash after that is always a hook. Three punches wake him early
     title: 'TIDAL DAVE', line: 'SURF FIRST, SUN LATER!', rage: 'OW! MY SUNBURN!', boss: true, hp: 53, dizzyAt: 18, dizzyFor: 2.4, gap: [.8, 1.2],
     counter: { kind: 'upper', often: 1.1 },
+    guard: { face: .75, wits: 11, moves: { high: 1, low: 7 } }, // his belly is sunburnt: one blow there and his hands stay down, and his face is yours
     combos: [ // the sea: it draws back, and then it comes
       c('HIGH TIDE', 'hL 1.6 oR .6 oL 1.6 hR', '0 7 12 0'), // swell... crash, splash... swell
       c('BELLY FLOP', 'sL .6 sR .6 sL 1.5 oR', '0 4 7 -5'), // three steps along the board... SPLAT
@@ -152,6 +154,7 @@ export const FOES = {
   express: { // runs like a train: the first cars come quickly, and the last one is always late
     title: 'MISS CONNECTION', line: 'MIND THE GAP!', rage: 'NOW I AM STEAMING!', boss: true, hp: 55, dizzyAt: 19, dizzyFor: 2.4, gap: [1, 1],
     counter: { kind: 'hook', fake: 'straight', often: 1.1 }, // one goes by, the next one is yours
+    guard: { face: .6, wits: 5, moves: { high: 4 }, eye: { upper: 0, jab: 1.5 } }, // looks straight down the line, and never sees an uppercut coming from below
     combos: [ // on the rails, and then you wait
       c('CLICKETY CLACK', 'sL .6 sR .9 sL .6 sR 2.1 hL', '0 4 0 4 12'), // wheels over the joints of the rails... brakes
       c('DELAYED AGAIN', 'oR .6 oL 2.4 uR', '7 3 0'), // bing-bong... we are sorry to announce
