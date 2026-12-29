@@ -13,7 +13,7 @@ import { net, cleanName, NAME_MAX } from './net.js';
 import { Tutorial } from './tutorial.js';
 import { ITEMS } from './casts.js';
 import { heroCast } from './wardrobe.js';
-import { Club, TROPHIES, newTally, count } from './club.js';
+import { Club, newTally, count } from './club.js';
 import { item, gear } from './look.js';
 import { Stage } from './stage.js';
 import { Locker, scrap } from './locker.js';
@@ -29,6 +29,7 @@ import * as counters from './counters.js';
 import * as hearts from './hearts.js';
 import * as gym from './gym.js';
 import * as gift from './present.js';
+import * as levels from './levelpages.js';
 import * as tips from './tips.js';
 import * as belts from './beltpages.js';
 import { NAME, logo } from './brand.js';
@@ -56,7 +57,7 @@ function resize() { const w = innerWidth, h = innerHeight; gl.setPixelRatio(Math
 const at = v => { W.copy(v).project(cam); return [(W.x + 1) / 2 * innerWidth, (1 - W.y) / 2 * innerHeight]; };
 
 // ---------------------------------------------------------------- input
-let tally = newTally(), partying = false, state = 'title', sim = new Sim(1), punch = null, pulse = null, release = null, lesson = null, wantTilt = false, sensorAt = 0, askedAt = 0; const tilt = new Tilt(set.need), keys = new Set(), queue = [];
+let tally = newTally(), beaten = [], partying = false, state = 'title', sim = new Sim(1), punch = null, pulse = null, release = null, lesson = null, wantTilt = false, sensorAt = 0, askedAt = 0; const tilt = new Tilt(set.need), keys = new Set(), queue = [];
 const hands = new Gestures(e => { if (state !== 'play') return; if (e.dodge) pulse = { dir: e.dodge, t: .5 }; else if (e.release) release = e.release; else queue.push({ kind: e.punch, hand: e.hand }); }, { swipe: set.swipe, ready: () => state === 'play' && (sim.p.meter >= 1 || !!sim.p.charge), eager: () => state === 'play' && sim.foe.state === 'air' && !sim.foe.dropped, dodging: () => !!sim.foe.atk?.cued && ['wind', 'strike'].includes(sim.foe.state) });
 const byTouch = () => touch && (set.dodge === 'touch' || (wantTilt === false && set.dodge === 'tilt' && askedAt > 0));
 function applyDodge() { const t = byTouch(); hands.o.strip = t ? .17 : 0; hands.o.swipe = set.swipe; tilt.need = set.need; hud.touch(t || !touch); $('strip').hidden = !touch; }
@@ -88,10 +89,10 @@ const g = {
   get me() { return me; }, get him() { return him; }, get sim() { return sim; }, get lesson() { return lesson; }, get state() { return state; }, fx, hud, arena, net, club, present, store, set, touch, V: new THREE.Vector3(), at, buzz, sfx: (n, v) => audio.sfx(n, v), bubble: bubbles.bubble,
   stop(secs) { freeze = Math.max(freeze, secs); }, slow(secs, to = .3) { slow = secs; slowTo = to; }, joy(v) { joy = Math.max(joy, v); },
   show: (...a) => show(...a), on: (...a) => on(...a), $, face: n => face(n), stars: (...a) => stars(...a), ring: (m, r) => { mode = m; rung = r; fight(); }, title: () => title(), modes: () => modes(), fight: o => fight(o), byTouch: () => byTouch(), leave() { state = 'title'; title(); },
-  enter: v => enter(v), dress: () => dress(), fit: () => fit(), room, choose: () => choose(), idle: () => idle(), tryOn: k => { idle(); openLocker(listed() ? toList : title, k.split(':')); },
+  enter: v => enter(v), dress: () => dress(), fit: () => fit(), room, choose: () => choose(), idle: () => idle(), tryOn: (k, back) => { idle(); openLocker(back || (listed() ? toList : title), k.split(':')); }, train(...a) { if (!practice) levels.keep(club.train(...a)); },
 }, PARTS = [ground, air, calls, counters, breath, hearts, bubbles, gym, places];
 function react(e) {
-  if (state === 'play' && !lesson) count(tally, e, sim.foe.d);
+  if (state === 'play' && !lesson) { count(tally, e, sim.foe.d); if (e.type === 'ko') beaten.push(sim.foe.name); }
   for (const part of PARTS) part.show(e, g);
   switch (e.type) {
     case 'flow': case 'juggle': audio.sfx(e.type, e.n); if (e.type === 'juggle') hud.bump(1); break;
@@ -133,7 +134,7 @@ function react(e) {
     case 'dead': audio.sfx('over'); audio.play(false); slow = 1.2; slowTo = .3; setTimeout(over, 1500); break;
   }
   if (e.type === 'hurt') audio.heat = 0;
-  if (lesson) { const r = lesson.on(e); if (r === 'next') { audio.sfx('multUp', lesson.i); if (lesson.done) { const was = lesson; if (!was.quiet) hud.word('READY!', 'NOW FOR REAL', '#3ddbb4', 1.4); if (!was.end) store.set('taught', true); setTimeout(() => { if (lesson === was) leaveLesson(); }, 1500); } else hud.lesson(lesson, true), setTimeout(() => lesson && hud.lesson(lesson), 700); } }
+  if (lesson) { const r = lesson.on(e); if (r === 'next') { audio.sfx('multUp', lesson.i); if (lesson.done) { const was = lesson; if (!was.quiet) hud.word('READY!', 'NOW FOR REAL', '#3ddbb4', 1.4); if (!was.end) { store.set('taught', true); g.train('first', 'First steps'); } setTimeout(() => { if (lesson === was) leaveLesson(); }, 1500); } else hud.lesson(lesson, true), setTimeout(() => lesson && hud.lesson(lesson), 700); } }
 }
 // a lesson can say where to go afterwards with end(); the first one leads to the fights
 function leaveLesson() { const end = lesson?.end; state = 'title'; title(); end ? end() : modes(); }
@@ -147,14 +148,14 @@ function idle() { // back from a fight, whatever comes next
   state = 'title'; hud.show(false); sim = new Sim(Date.now() % 1e6); sim.events = []; lesson = null; hud.lesson(null); partying = false; bare(); places.home(g); if (view !== 'menu' || !stage) { view = 'menu'; stage = new Stage(cast); } audio.boss = false; audio.heat = 0; if (!audio.menu || !audio.playing) { audio.menu = true; audio.play(true); } net.flush();
 }
 function title() {
-  idle(); const left = club.today().filter(g => !g.done).length;
-  show(`<div class="bar"><span class="chip">${coin}${num(club.coins)}</span><button class="ico" id="opts" aria-label="Settings">${ICON.gear}</button></div>${logo()}<button class="btn main" id="go">FIGHT!</button><div class="trio"><button id="locker">${ICON.shirt}Locker room${club.fresh.size ? '<em>!</em>' : ''}</button><button id="goals">${ICON.cup}Goals${left ? `<em>${left}</em>` : ''}</button><button id="scores">${ICON.podium}Top scores</button></div>`, 'live');
-  on('go', () => store.get('taught', false) ? modes() : fight(true)); on('locker', () => openLocker(title)); on('goals', goals); on('scores', board); on('opts', () => options(title)); fit(); window.checkUpdate?.();
+  idle(); const left = [...club.today(), club.gymGoal()].filter(g => !g.done).length;
+  show(`<div class="bar"><span class="chip">${coin}${num(club.coins)}</span>${levels.badge(g)}<button class="ico" id="opts" aria-label="Settings">${ICON.gear}</button></div>${logo()}<button class="btn main" id="go">FIGHT!</button><div class="trio"><button id="locker">${ICON.shirt}Locker room${club.fresh.size ? '<em>!</em>' : ''}</button><button id="goals">${ICON.cup}Goals${left ? `<em>${left}</em>` : ''}</button><button id="scores">${ICON.podium}Top scores</button></div>`, 'live');
+  on('go', () => store.get('taught', false) ? modes() : fight(true)); on('locker', () => openLocker(title)); on('goals', () => levels.goals(g)); on('lvl', () => levels.goals(g)); on('scores', board); on('opts', () => options(title)); fit(); window.checkUpdate?.();
 }
 const enter = v => { view = v; cast.hide(); cast.ball(false); sim.p.punch = sim.p.lean = null; }, bare = () => { gift.stow(g); if (present.off()) dress(); }; // bare: the outfit goes back into its box
-// want: [slot, item] that he should have on, whether it is his or not
+// want: [slot, item] that he should have on: what is his he puts on, anything else he tries on
 function openLocker(back, want) {
-  enter('locker'); locker.open(back); if (!want) return; locker.tab = want[0]; locker.try = { [want[0]]: want[1] }; locker.changed(); locker.turnTo();
+  enter('locker'); locker.open(back); if (!want) return; locker.tab = want[0]; locker.try = club.wear({ [want[0]]: want[1] }) ? {} : { [want[0]]: want[1] }; locker.changed(); locker.turnTo();
   const t = ui.querySelector('.tile.on'), s = t?.parentNode; if (s) s.scrollTop += t.getBoundingClientRect().top - s.getBoundingClientRect().top - 30;
 }
 const bounce = () => { me.torso.kick([0, 1.5, 0], [0, 0, 0], [-3, 5, -3]); me.head.kick([0, 3.5, 0]); }, burst = () => { V.set(0, 1, 1.5); fx.spray(V, 26, ['#ffd23f', '#ff4b4b', '#fff', '#3ddbb4'], 3.4, 2); fx.wave(V, 1.2, '#fff'); };
@@ -165,16 +166,11 @@ function photo() {
   p.toBlob(async b => { const f = new File([b], 'my-boxer.png', { type: 'image/png' }); try { if (navigator.canShare?.({ files: [f] })) return await navigator.share({ files: [f] }); } catch (e) { if (e.name === 'AbortError') return; } const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(b), download: f.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); });
 }
 const locker = new Locker({ ui, show, club, gl, dress, bounce, burst, photo, me: () => me, sfx: (n, v) => audio.sfx(n, v), leave: f => f() });
-const meterBar = (at, need) => `<div class="fill"><i style="transform:scaleX(${Math.min(1, at / need)})"></i><span>${num(Math.min(at, need))} / ${num(need)}</span></div>`;
-function goals() {
-  const row = (done, name, text, at, need, gift) => `<li class="${done ? 'done' : ''}"><div><b>${name}</b>${text ? `<small>${text}</small>` : ''}${done ? '' : meterBar(at, need)}</div><span class="gift">${done ? ICON.tick : gift}</span></li>`, pay = n => coin + n;
-  show(`<h2>GOALS</h2><div class="rungs"><h3>Today</h3><ul class="goals">${club.today().map(g => row(g.done, g.text, '', g.at, g.need, pay(g.coins))).join('')}</ul><h3>Trophies</h3><ul class="goals">${TROPHIES.map(t => row(club.paid.has(t.id), t.name, t.text, club.total(t.key), t.need, t.coins ? pay(t.coins) : `<small>${item(t.slot, t.item).name}</small>`)).join('')}</ul></div><button class="btn" id="back">Back</button>`, true); on('back', title);
-}
 let mode = MODES.gauntlet, rung = 0; const listed = () => mode.id === 'ladder' || !!mode.belt, toList = () => { title(); belts.page(g, mode.belt || 'title', ladder); }; // the fights with a page of their own
 const step = r => mode.belt ? belts.start(g, mode.belt, r) : belts.before(g, 'title', r, () => { rung = r; fight(); }); // what the story says before that fight, and then the fight
 // teach: true for the first lesson, or { lesson, sim } from the gym: a lesson object and the options for the rules
 async function fight(teach) {
-  audio.start(); hide(); state = 'wait'; await askTilt(); await places.travel(g, qs.has('foe') && !teach ? { mode: 'one', foe: qs.get('foe') } : mode.trip && !teach ? mode.trip : { mode: mode.id, foe: LADDER[rung], gym: !!teach }); tilt.reset(); lesson = teach === true ? new Tutorial(touch, !byTouch()) : teach?.lesson || null; lesson || present.spent ? bare() : gift.stow(g); bubbles.clear(); sim = new Sim((Date.now() ^ performance.now() * 1000) >>> 0, teach?.sim ? teach.sim : lesson ? { safe: true, foe: 'chef' } : qs.has('foe') && FOES[qs.get('foe')] ? { foe: qs.get('foe') } : { mode, rung, gear: gear(present.look), streak: mode.id === 'ladder' && !practice ? club.enter() : 0 }); hud.reset(sim); hud.lesson(lesson); release = null; if (flying) { flying.mesh.visible = false; flying = null; } hud.show(true); audio.menu = false; audio.heat = 0; audio.play(true); tally = newTally(); partying = false; me.face = 0; me.root.position.set(0, 0, 1.05); cast.ball(false); queue.length = 0; pulse = null; acc = 0; freeze = slow = 0; me.settle(); state = 'play'; resize();
+  audio.start(); hide(); state = 'wait'; await askTilt(); await places.travel(g, qs.has('foe') && !teach ? { mode: 'one', foe: qs.get('foe') } : mode.trip && !teach ? mode.trip : { mode: mode.id, foe: LADDER[rung], gym: !!teach }); tilt.reset(); lesson = teach === true ? new Tutorial(touch, !byTouch()) : teach?.lesson || null; lesson || present.spent ? bare() : gift.stow(g); bubbles.clear(); sim = new Sim((Date.now() ^ performance.now() * 1000) >>> 0, teach?.sim ? teach.sim : lesson ? { safe: true, foe: 'chef' } : qs.has('foe') && FOES[qs.get('foe')] ? { foe: qs.get('foe') } : { mode, rung, gear: gear(present.look), streak: mode.id === 'ladder' && !practice ? club.enter() : 0 }); hud.reset(sim); hud.lesson(lesson); release = null; if (flying) { flying.mesh.visible = false; flying = null; } hud.show(true); audio.menu = false; audio.heat = 0; audio.play(true); tally = newTally(); beaten = []; partying = false; me.face = 0; me.root.position.set(0, 0, 1.05); cast.ball(false); queue.length = 0; pulse = null; acc = 0; freeze = slow = 0; me.settle(); state = 'play'; resize();
 }
 const cast = { me: () => me, him: () => him, sim: () => sim, look: () => present.look, fx, meet, hide: () => { if (him) him.root.visible = false; }, sfx: (n, v) => audio.sfx(n, v), joy: v => { joy = Math.max(joy, v); }, ball(on, u = 0, k = 0) { const m = toys.gold ||= scene.add(ITEMS.gold()) && scene.children.at(-1); if (flying) return; m.visible = on; if (on) { m.position.set([-.5, .5, 0][k] * (1 - u), 1.35 - u * .25, 4.2 - u * 3.6); m.rotation.set(u * 6, 0, 0); m.scale.setScalar(.9); } } };
 function pause() { if (state !== 'play') return; state = 'pause'; audio.suspend(); hands.clear(); const D = touch ? [['TAP', 'jab'], ['SWIPE UP', 'uppercut'], ['SWIPE SIDE', 'hook'], ['SWIPE DOWN', 'body blow'], byTouch() ? ['STRIP: SIDE', 'slip'] : ['TILT SIDE', 'slip'], byTouch() ? ['STRIP: DOWN', 'duck'] : ['TIP FORWARD', 'duck']] : [['A  D', 'jab'], ['W', 'uppercut'], ['Q  E', 'hook'], ['S', 'body blow'], ['LEFT RIGHT', 'slip'], ['DOWN', 'duck']];
@@ -196,8 +192,8 @@ const choose = () => { on('m-gauntlet', () => { mode = MODES.gauntlet; fight(); 
 function modes() {
   if (present.on) return gift.page(g); // dressed up already: only the fight is missing
   const w = wins(), got = Object.values(w).reduce((a, x) => a + x.stars, 0), card = (id, c, img, t, s) => `<button class="mode" id="m-${id}" style="--c:${c}"><img src="${face(img)}" alt=""><span>${t}<small>${s}</small></span></button>`, b = id => bestOf(id) ? 'Best: ' + num(bestOf(id)) : '';
-  show(`<h2>PICK A FIGHT</h2>${gift.card(g)}${card('gauntlet', '#ff4b4b', 'chef', 'Gauntlet', b('gauntlet') || 'How many can you knock out?')}${card('ladder', '#3d6bff', 'champ', 'Title Ladder', belts.note(g) || (club.row > 1 ? pump() : got ? `${open()} of ${LADDER.length} beaten, ${got} stars` : 'Eleven boxers between you and the belt'))}${card('rush', '#1fa98f', 'disco', '60-Second Rush', b('rush') || 'Knockouts win you more time')}${places.card(g)}${gym.nudge(g)}<div class="pair"><button class="btn" id="back">Back</button><button class="btn" id="learn">The gym</button></div>`, true); on('learn', () => gym.openGym(g));
-  choose(); gift.wire(g); places.wire(g); on('back', title);
+  show(`<h2>PICK A FIGHT</h2>${levels.tell()}${gift.card(g)}${card('gauntlet', '#ff4b4b', 'chef', 'Gauntlet', b('gauntlet') || 'How many can you knock out?')}${card('ladder', '#3d6bff', 'champ', 'Title Ladder', belts.note(g) || (club.row > 1 ? pump() : got ? `${open()} of ${LADDER.length} beaten, ${got} stars` : 'Eleven boxers between you and the belt'))}${card('rush', '#1fa98f', 'disco', '60-Second Rush', b('rush') || 'Knockouts win you more time')}${places.card(g)}${gym.nudge(g)}<div class="pair"><button class="btn" id="back">Back</button><button class="btn" id="learn">The gym</button></div>`, true); on('learn', () => gym.openGym(g));
+  choose(); levels.run(g, title); gift.wire(g); places.wire(g); on('back', title);
 }
 function ladder() {
   const w = wins(), n = open(); if (state !== 'title') { state = 'title'; hud.show(false); }
@@ -212,8 +208,8 @@ async function board(edit, id = 'gauntlet') {
 const statBox = () => `<div class="stats"><div><b>${sim.kos}</b>knockouts</div><div><b>${sim.bestChain}</b>best streak</div><div><b>${sim.dodges}</b>dodges</div><div><b>${sim.perfects}</b>perfect dodges</div></div>`;
 // Coins, finished goals and new things to wear, shown on the result page.
 function winnings(practice, extra) {
-  if (practice) return ''; const r = club.finish({ ...tally, streak: sim.bestChain, score: sim.score, rush: mode.id === 'rush' ? sim.score : 0 }, extra), line = (t, g) => `<li><span>${t}</span><span>${g}</span></li>`, thing = (s, i) => `<b>NEW: ${item(s, i).name}</b>`;
-  return `<div class="spoils"><div class="chip">${coin}<b id="earned" data-n="${r.total}">+${num(r.total)}</b></div>${gift.chip(g)}<ul>${r.goals.map(g => line(g.text, coin + g.coins)).join('')}${r.trophies.map(t => line('Trophy: ' + t.name, t.item ? thing(t.slot, t.item) : coin + t.coins)).join('')}${r.prizes.map(p => line('Won from ' + FOES[p.foe].title, thing(p.slot, p.id))).join('')}</ul></div>`;
+  if (practice) return ''; const r = club.finish({ ...tally, streak: sim.bestChain, score: sim.score, rush: mode.id === 'rush' ? sim.score : 0, secs: sim.t, mode: mode.id, beat: beaten }, extra), line = (t, g) => `<li><span>${t}</span><span>${g}</span></li>`, thing = (s, i) => `<b>NEW: ${item(s, i).name}</b>`;
+  return `<div class="spoils"><div class="chip">${coin}<b id="earned" data-n="${r.total}">+${num(r.total)}</b></div>${gift.chip(g)}${levels.earned(r.up)}<ul>${r.goals.map(g => line(g.text, coin + g.coins)).join('')}${r.trophies.map(t => line('Trophy: ' + t.name, t.item ? thing(t.slot, t.item) : coin + t.coins)).join('')}${r.prizes.map(p => line('Won from ' + FOES[p.foe].title, thing(p.slot, p.id))).join('')}</ul></div>`;
 }
 function countUp() { const e = $('earned'); if (!e) return; const n = +e.dataset.n, t0 = performance.now(); let was = -1; const go = () => { if (!e.isConnected) return; const u = Math.min(1, (performance.now() - t0) / 900), v = Math.round(n * u); e.textContent = '+' + num(v); const k = Math.floor(u * 9); if (k !== was && n) { was = k; audio.sfx('coin', k); } if (u < 1) requestAnimationFrame(go); }; go(); }
 function over() {
@@ -227,7 +223,7 @@ function over() {
     const was = bestOf(id); top = sim.score > was; if (top) store.set(id === 'rush' ? 'best.rush' : 'best', sim.score); if (sim.score) run = { mode: id, score: sim.score, kos: sim.kos, streak: sim.bestChain, secs: Math.ceil(sim.t) };
     html = `<h2>${top ? 'NEW BEST!' : id === 'rush' ? 'TIME IS UP' : 'KNOCKED OUT'}</h2><div class="big">${num(sim.score)}</div><p class="note" id="rank">${top ? '' : 'Your best: ' + num(bestOf(id))}</p>${hearts.why()}${spoils()}${run && !net.name ? nameForm : ''}${lent?.length ? '' : statBox()}<button class="btn main" id="go">AGAIN!</button>${loans()}${drill}<div class="pair">${closet()}<button class="btn" id="quit">Main menu</button></div>`;
   }
-  partying = sim.won || top; show(html, true); countUp(); gift.wireLoans(g); gift.wire(g, idle); on('closet', () => { const want = lent && gift.wish(g, lent); idle(); openLocker(listed() ? toList : title, want?.split(':')); }); on('drill', () => { title(); gym.openGym(g, tip); }); on('go', () => fight()); on('next', () => step(rung + 1)); belts.wireEnd(g, mode.belt || 'title', toList); on('quit', listed() ? toList : title);
+  partying = sim.won || top; show(html, true); countUp(); levels.run(g); gift.wireLoans(g); gift.wire(g, idle); on('closet', () => { const want = lent && gift.wish(g, lent); idle(); openLocker(listed() ? toList : title, want?.split(':')); }); on('drill', () => { title(); gym.openGym(g, tip); }); on('go', () => fight()); on('next', () => step(rung + 1)); belts.wireEnd(g, mode.belt || 'title', toList); on('quit', listed() ? toList : title);
   if (!run || practice) return; const tell = () => { const r = $('rank'); if (r && net.state === 'sent' && net.rank) r.textContent = `World rank ${net.rank}` + (id === 'ladder' ? ' on the ladder' : top ? '' : `. Your best: ${num(bestOf(id))}`); };
   const sent = net.submit(run); if (net.name) sent.then(tell); else askName(() => net.flush().then(tell));
 }
@@ -265,7 +261,7 @@ function tick(real) {
     const L = view === 'locker', to = L ? { ...locker.shot, shift: .235 } : room, q = Math.min(1, real * (state === 'title' ? 4 : 0)); for (const k in shot) shot[k] += (to[k] - shot[k]) * q;
     const h = 2 * Math.tan(cam.fov * Math.PI / 360) * shot.d, u = menuA * menuA * (3 - 2 * menuA), sway = L ? 0 : 1; W.set(Math.sin(T * .45) * .32 * sway + (Math.random() - .5) * s * .5, shot.y + .32 + Math.sin(T * .6) * .06 * sway, 1.05 + shot.d - fx.zoom * .2); cam.position.lerp(W, u); W.set(0, shot.y - shot.shift * h, 1.05); V.lerp(W, u); tip *= 1 - u;
   }
-  cam.lookAt(V); cam.rotateZ(tip + hearts.sway(g)); gift.paint(locker); gl.render(scene, cam);
+  cam.lookAt(V); cam.rotateZ(tip + hearts.sway(g)); gift.paint(locker); levels.paint(locker); gl.render(scene, cam);
 }
 store.get('best.rush', 0) > club.stats.rush && (club.stats.rush = store.get('best.rush', 0)); club.prizes(); club.trophies(); club.save(); // things already earned before there was a locker room
 meet('chef'); him.root.visible = false; hud.calm = set.calm; document.body.classList.toggle('calm', set.calm); resize(); applyDodge(); title(); requestAnimationFrame(frame);

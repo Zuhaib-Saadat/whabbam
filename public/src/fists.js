@@ -1,0 +1,23 @@
+// More things to punch with. Like the gloves in wardrobe.js: centred on the middle of the hand, knuckles to +z, wrist to -z; side: -1 is the left hand, 1 the right.
+// None of them reaches further out than the frying pan or further forward than the lobster claws, so they clear everything those clear.
+import * as THREE from 'three';
+import { paint as P, ball, tube, ring, cone } from './toy.js';
+import { taper } from './casts.js';
+import { shade, mixed, move } from './salon.js';
+const CREAM = '#fff4dc', GOLD = '#ffd23f', PINK = '#ff9fc4', IRON = '#4a4568', Q = Math.PI / 2;
+
+// A bare fist closed around a bar that stands almost upright: four fingers across the front of it, the thumb over them, and a wristband. Without arms the hand has to say that it is holding something.
+const TILT = .34, grip = (skin, band, side, list) => move([
+  ...move(list, [0, 0, .05]), P(ball(.105, 16, 12), skin, [0, 0, -.02], [1, 1, 1.05]), ...[-.062, -.02, .022, .064].map((y, i) => P(ball(.036, 10, 8), skin, [side * -.012, y, .105], [1.75 - Math.abs(i - 1.5) * .12, .62, .9])),
+  P(taper([[side * -.085, .0, .02], [side * -.075, .062, .085], [side * .0, .08, .125]], () => .029, 8, 8), skin), P(tube(.078, .088, .1, 16), band, [0, 0, -.145], 1, [Q, 0, 0]), P(ring(.088, .018, Math.PI * 2, 18), CREAM, [0, 0, -.2])], [0, 0, 0], [0, 0, side * -TILT]);
+const bar = (c = '#c9d2e6') => P(tube(.027, .027, .3, 12), c);
+const hands = l => l.hat === 'hijab' ? CREAM : l.skin;
+export const GLOVE = {
+  bells: (c, l) => side => grip(hands(l), shade(c, -.25), side, [bar(), ...[-1, 1].flatMap(q => [P(new THREE.CylinderGeometry(.112, .112, .062, 6), c, [0, q * .145, 0], 1, [0, .26, 0]), P(new THREE.CylinderGeometry(.092, .112, .024, 6), shade(c, .28), [0, q * .188, 0], 1, [q < 0 ? Math.PI : 0, q < 0 ? -.26 : .26, 0]), P(tube(.04, .04, .012, 14), CREAM, [0, q * .203, 0]), P(ring(.034, .012, Math.PI * 2, 12), shade(c, -.35), [0, q * .108, 0], 1, [Q, 0, 0])])]),
+  globes: (c, l) => side => grip(hands(l), c, side, [bar(GOLD), ...[-1, 1].flatMap(q => [P(ball(.103, 18, 14), IRON, [0, q * .15, 0]), P(ring(.103, .014, Math.PI * 2, 20), c, [0, q * .15, 0], 1, [Q, 0, 0]), P(ball(.026, 8, 6), '#8f8ab4', [-.045, q * .15 + .055, .062]), P(ring(.036, .013, Math.PI * 2, 12), GOLD, [0, q * .07, 0], 1, [Q, 0, 0])])]),
+  kitten: c => side => { const pale = mixed(c, CREAM, .72), dark = shade(c, -.32); return [P(ball(.19, 22, 16), c, [0, 0, -.01], [1.02, .95, 1]), P(ball(.15, 18, 12), pale, [0, -.005, .085], [1.08, .98, .85]), ...[-.112, -.04, .04, .112].map((x, i) => P(ball(.058, 12, 9), pale, [x, .085 - Math.abs(x) * .35, .15], [.95, 1, 1])), P(ball(.062, 12, 9), PINK, [0, -.045, .2], [1.25, .9, .5]), ...[-.085, 0, .085].map(x => P(ball(.026, 9, 7), PINK, [x, .045 - Math.abs(x) * .3, .213], [.95, 1.15, .6])), // toes and pads in front
+    ...[-.06, .015, .09].map((z, i) => P(taper([[-.1 + i * .02, .135 - i * .012, -z], [0, .176 - i * .006, -z - .015], [.1 - i * .02, .135 - i * .012, -z]], u => .017 * Math.sin(Math.PI * (.12 + .76 * u)) + .003, 9, 7), dark)), ...[...Array(9)].map((_, i) => { const a = i / 9 * Math.PI * 2; return P(ball(.052, 9, 7), pale, [Math.sin(a) * .115, Math.cos(a) * .112 - .01, -.2]); })]; }, // stripes on top, fur around the wrist
+  dragon: c => side => { const dark = shade(c, -.3), belly = mixed(c, GOLD, .6), horn = '#fff1c4'; return [P(ball(.155, 20, 14), c, [0, 0, -.02], [1.08, .92, 1.05]), P(ball(.11, 14, 10), belly, [0, -.065, .03], [1.05, .75, 1]), ...[-.095, 0, .095].flatMap((x, i) => [P(ball(.056, 12, 9), c, [x, .045, .095], [.95, .95, 1.2]), P(taper([[x, .055, .13], [x * 1.12, .085, .225], [x * 1.16, .035, .315], [x * 1.1, -.055, .345]], u => .036 * (1 - u) ** .8 + .003, 10, 8), horn), P(ring(.04, .012, Math.PI * 2, 12), dark, [x, .055, .143])]), P(ball(.05, 10, 8), c, [side * -.13, -.03, .05]), P(taper([[side * -.15, -.035, .075], [side * -.165, -.03, .15], [side * -.11, -.06, .215]], u => .03 * (1 - u) ** .8 + .003, 8, 7), horn),
+    ...[[0, .13, .04], [0, .145, -.05], [-.075, .115, 0], [.075, .115, 0], [-.07, .11, -.09], [.07, .11, -.09]].map(([x, y, z]) => P(cone(.034, .062, 5), dark, [x, y, z], [1, 1, .8], [-.75, 0, x * -5])), P(tube(.105, .118, .1, 16), dark, [0, 0, -.18], 1, [Q, 0, 0]), ...[...Array(8)].map((_, i) => { const a = i / 8 * Math.PI * 2; return P(cone(.03, .07, 5), belly, [Math.sin(a) * .125, Math.cos(a) * .125, -.215], 1, [-Q * .75 * Math.cos(a) - .2, 0, -a]); })]; },
+};
+export const WRIST = { bells: [.092, -.1, -.23, 0], globes: [.092, -.1, -.23, 0], dragon: [.123, -.13, -.27, 0] }; // for the lucky tape: how thick the wrist is, from where to where, and how high
