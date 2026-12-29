@@ -1,5 +1,5 @@
 // The exercises of the gym: they play as fair as they look, clumsy, average and good players get what they should, and nobody can win coins or lose any by leaving.
-import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict'; import { existsSync, readFileSync } from 'node:fs';
 import { Rope, Bag, Clocks, WORKOUTS, PRAISE, ROPE, BAG, CLOCKS } from '../public/src/workouts.js';
 import { Club } from '../public/src/club.js'; import { WORK, COINS, step } from '../public/src/levels.js'; import { rng } from '../public/src/sim.js'; import { gymSounds } from '../public/src/gymsound.js';
 const norm = r => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(6.2832 * r()), src = f => readFileSync(new URL(`../public/src/${f}.js`, import.meta.url), 'utf8');
@@ -46,4 +46,6 @@ for (const worked of [undefined, null, 5, 'x', [], { rope: 'soon' }, { rope: -4,
 { const fine = (...a) => a.forEach(x => assert.ok(x === undefined || typeof x === 'string' || Number.isFinite(x), 'a sound of ' + a)), kit = gymSounds({ tone: (t, a, b, len, v) => { fine(t, a, b, len, v); assert.ok(a > 0 && b > 0 && len > 0 && v > 0 && v <= 1); }, noise: (t, len, v, a, b) => { fine(t, len, v, a, b); assert.ok(a > 0 && b > 0 && len > 0 && v > 0 && v <= 1); }, thump: fine, bell: fine }), old = src('audio');
   for (const f of ['rope', 'bag', 'clocks', 'gympage']) for (const [, n] of src(f).matchAll(/\b(?:g\.)?sfx\('(\w+)'/g)) assert.ok(kit[n] || new RegExp(`\\b${n}: ?(\\(|\\w+ =>|t =>)`).test(old), `${f}: no sound called ${n}`);
   const with_ = { ropeTack: { wait: .1, half: .3, big: true }, ropeHop: { note: 4, sharp: true, big: false, v: 1 }, ropePop: { rest: [2, 5, 4, 0], step: .21 }, bagLit: { i: 7 }, bagHit: { kind: 'hook', quick: true, i: 5 }, bagRow: { clean: true }, bagWind: BAG.wind, clockRing: { both: true }, clockOff: { fast: true }, gymCount: 0, gymDone: 3 }; for (const n in kit) kit[n](1, with_[n]); }
+// ---- the panel with START lies above the layer that catches the fingers, also with 'Shaking and flashes: Less', which takes away its animation and with it its place on top. (npm run report tries the tests on a copy without the style files)
+{ const at = new URL('../public/gympage.css', import.meta.url); if (existsSync(at)) assert.match(readFileSync(at, 'utf8'), /^\.brief \{ position: relative;/m, 'START cannot be tapped'); }
 console.log('workouts ok: ' + Object.entries(share).map(([k, v]) => `${k} ${v}%`).join(', '));
