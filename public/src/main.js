@@ -34,12 +34,13 @@ import * as levels from './levelpages.js';
 import * as tips from './tips.js';
 import * as belts from './beltpages.js';
 import * as endpage from './endpage.js';
+import * as hints from './hints.js';
 import { NAME, logo } from './brand.js';
 import { SAVES } from './trial.js';
 
 const $ = id => document.getElementById(id), qs = new URLSearchParams(location.search);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(SAVES + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(SAVES + k, JSON.stringify(v)); } catch {} } };
-const set = { dodge: 'tilt', need: 12, swipe: 26, music: .7, sfx: .8, vibrate: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, ...store.get('set', {}), count: store.get('count', true) !== false }, touch = matchMedia('(pointer:coarse)').matches || qs.has('touch');
+const set = { dodge: 'tilt', need: 12, swipe: 26, music: .7, sfx: .8, vibrate: true, hints: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, ...store.get('set', {}), count: store.get('count', true) !== false }, touch = matchMedia('(pointer:coarse)').matches || qs.has('touch');
 sound(set, store, audio);
 const buzz = p => { if (touch && set.vibrate) try { navigator.vibrate?.(p); } catch {} };
 
@@ -107,7 +108,7 @@ function react(e) {
       him.flinch(k, e.hand, e.armor ? .5 : e.counter ? 1.4 : 1); if (!e.armor) freeze = Math.max(freeze, { jab: .025, body: .045, hook: .06, upper: .09 }[k]); fx.shake = Math.max(fx.shake, { jab: .1, body: .25, hook: .4, upper: .6 }[k]); fx.zoom = { jab: .1, body: .2, hook: .35, upper: .6 }[k];
       const [x, y] = at(V); hud.pop(x + s * 46, y - 34, (e.counter ? 'COUNTER ' : '') + (lesson ? 'POW!' : '+' + e.pts), e.stale && !lesson ? '#b9aecb' : COL[k], e.stale && !lesson ? 17 : { jab: 25, body: 28, hook: 32, upper: 38 }[k]); hud.bump({ jab: .35, body: .5, hook: .7, upper: 1 }[k]); audio.sfx('hit', e); if (e.special) { fx.shake = e.last ? 1.2 : .6; if (e.last) { fx.wave(V, 2.4, '#ffd23f'); fx.spray(V, 30, ['#ffd23f', '#fff', '#ff4b4b'], 5); freeze = e.special === 'hurricane' ? .08 : .15; hud.flash('#ffd23f', .7); audio.sfx('smash'); } } buzz({ jab: 8, body: 14, hook: 20, upper: 32 }[k]); break;
     }
-    case 'block': him.block(e.hand); him.world(him.gloves[e.hand === 'left' ? 'left' : 'right'], V); fx.pop(V, .22, '#c9b8e8'); audio.sfx('block'); { const [x, y] = at(V); hud.pop(x, y - 30, e.guard === 'high' ? 'HIT LOW!' : 'HIT HIGH!', '#d9ccf0', 23); } break;
+    case 'block': him.block(e.hand); him.world(him.gloves[e.hand === 'left' ? 'left' : 'right'], V); fx.pop(V, .22, '#c9b8e8'); audio.sfx('block'); if (set.hints || lesson) { const [x, y] = at(V); hud.pop(x, y - 30, e.guard === 'high' ? 'HIT LOW!' : 'HIT HIGH!', '#d9ccf0', 23); } break;
     case 'wind': him.t0 = 0; audio.sfx('wind', e.atk.kind); break;
     case 'cue': audio.sfx('cue', e.atk.beats[0] === 'duck' ? 'hook' : e.atk.kind); buzz(12); break;
     case 'strike': audio.sfx('strike'); break;
@@ -180,8 +181,8 @@ function pause() { if (state !== 'play') return; state = 'pause'; audio.suspend(
 async function resume() { hide(); audio.resume(); await askTilt(); tilt.reset(); state = 'play'; resize(); }
 function options(back) {
   const seg = (k, l) => `<div class="seg" role="group">${l.map(([v, n]) => `<button data-k="${k}" data-v='${JSON.stringify(v)}' class="${set[k] === v ? 'on' : ''}">${n}</button>`).join('')}</div>`, row = (n, s) => `<div class="row"><span>${n}</span>${s}</div>`;
-  show(`<h2>SETTINGS</h2>${touch ? row('Dodge by', seg('dodge', [['tilt', 'Tilting'], ['touch', 'Swiping']])) + row('Tilt needed', seg('need', [[8, 'Small'], [12, 'Normal'], [17, 'Big']])) + row('Swipe length', seg('swipe', [[18, 'Short'], [26, 'Normal'], [38, 'Long']])) + row('Vibration', seg('vibrate', [[true, 'On'], [false, 'Off']])) : ''}${row('Shaking and flashes', seg('calm', [[false, 'Full'], [true, 'Less']]))}${document.fullscreenEnabled ? row('Full screen', '<div class="seg"><button id="full">Switch</button></div>') : ''}${row('Music', seg('music', [[0, 'Off'], [.35, 'Low'], [.7, 'High']]))}${row('Sounds', seg('sfx', [[0, 'Off'], [.4, 'Low'], [.8, 'High']]))}${row('Count arenas played<small>Only totals, nothing about you</small>', seg('count', [[true, 'On'], [false, 'Off']]))}<button class="btn" id="back">Done</button>`, true);
-  ui.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { set[b.dataset.k] = JSON.parse(b.dataset.v); store.set('set', set); store.set('count', set.count); /* counting.js looks there */ b.parentNode.querySelectorAll('button').forEach(x => x.className = x === b ? 'on' : ''); audio.start(); audio.volume(set); audio.sfx('ui'); hud.calm = set.calm; document.body.classList.toggle('calm', set.calm); applyDodge(); }); on('back', back); on('full', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().then(() => screen.orientation?.lock?.('portrait')).catch(() => {}));
+  show(`<h2>SETTINGS</h2>${touch ? row('Dodge by', seg('dodge', [['tilt', 'Tilting'], ['touch', 'Swiping']])) + row('Tilt needed', seg('need', [[8, 'Small'], [12, 'Normal'], [17, 'Big']])) + row('Swipe length', seg('swipe', [[18, 'Short'], [26, 'Normal'], [38, 'Long']])) + row('Vibration', seg('vibrate', [[true, 'On'], [false, 'Off']])) : ''}${row('Hints in a fight<small>Enemy Combo!, DUCK!, HIT LOW!</small>', seg('hints', [[true, 'On'], [false, 'Off']]))}${row('Shaking and flashes', seg('calm', [[false, 'Full'], [true, 'Less']]))}${document.fullscreenEnabled ? row('Full screen', '<div class="seg"><button id="full">Switch</button></div>') : ''}${row('Music', seg('music', [[0, 'Off'], [.35, 'Low'], [.7, 'High']]))}${row('Sounds', seg('sfx', [[0, 'Off'], [.4, 'Low'], [.8, 'High']]))}${row('Count arenas played<small>Only totals, nothing about you</small>', seg('count', [[true, 'On'], [false, 'Off']]))}<button class="btn" id="back">Done</button>`, true);
+  ui.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { set[b.dataset.k] = JSON.parse(b.dataset.v); store.set('set', set); store.set('count', set.count); /* counting.js looks there */ b.parentNode.querySelectorAll('button').forEach(x => x.className = x === b ? 'on' : ''); audio.start(); audio.volume(set); audio.sfx('ui'); hud.calm = set.calm; document.body.classList.toggle('calm', set.calm); hints.apply(set); applyDodge(); }); on('back', back); on('full', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().then(() => screen.orientation?.lock?.('portrait')).catch(() => {}));
 }
 const num = n => n.toLocaleString('en-US'), esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const nameForm = `<form class="name" id="nameForm"><input id="nameIn" maxlength="${NAME_MAX}" placeholder="YOUR NAME" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" aria-label="Your name"><button class="btn">Save</button></form>`;
@@ -253,7 +254,7 @@ function tick(real) {
   if (flying) { const q = flying; q.t += dt; const u = Math.min(1, q.t / .8), e = u * u * (3 - 2 * u); me.world(me.head, V); q.mesh.position.set(-2.4 * (1 - e) + V.x * e, .9 + Math.sin(u * Math.PI) * 1.3 + (V.y + .25 - .9) * e, 2.2 * (1 - e) + (V.z + .1) * e); q.mesh.rotation.set(0, q.t * 7, (1 - u) * 1.5); q.mesh.scale.setScalar(.9 + Math.sin(u * Math.PI) * .7); if (u >= 1) { q.mesh.visible = false; flying = null; } }
   if (sim.foe.state === 'nap' && dt && (zz -= dt) <= 0) { zz = .5; him.world(him.head, V); const [x, y] = at(V); hud.pop(x + 50 + Math.random() * 20, y - 30, 'Z', '#cfe0ff', 24 + Math.random() * 16); }
   if (sim.has('fire') && dt && Math.random() < .5) { me.world(me.gloves[Math.random() < .5 ? 'left' : 'right'], V); fx.spray(V, 1, ['#ff7a3d', '#ffd23f'], .6, 1.6); }
-  joy += (.15 + sim.heat * .1 - joy) * Math.min(1, real * .8); places.step(g); arena.step(T, real, joy); fx.step(dt || 0); if (state === 'play') { hud.step(sim, real, tilt, true); breath.step(g, dt); hearts.step(g, dt); }
+  joy += (.15 + sim.heat * .1 - joy) * Math.min(1, real * .8); places.step(g); arena.step(T, real, joy); fx.step(dt || 0); if (state === 'play') { hud.step(sim, real, tilt, true); breath.step(g, dt); hearts.step(g, dt); hints.step(g); }
   // camera: drifts with the lean, jumps on hits
   camX += (me.head.now[0] * .3 - camX) * Math.min(1, real * 7); const s = fx.shake * fx.shake * (set.calm ? .015 : .09), menu = state === 'title' || state === 'wait'; menuA += ((menu ? 1 : 0) - menuA) * Math.min(1, real * 3.5);
   const rise = air.camera(g, real); // the view follows a boxer who is sent up
@@ -266,6 +267,6 @@ function tick(real) {
   cam.lookAt(V); cam.rotateZ(tip + hearts.sway(g)); gift.paint(locker); levels.paint(locker); gl.render(scene, cam);
 }
 store.get('best.rush', 0) > club.stats.rush && (club.stats.rush = store.get('best.rush', 0)); club.prizes(); club.trophies(); club.save(); // things already earned before there was a locker room
-meet('chef'); him.root.visible = false; hud.calm = set.calm; document.body.classList.toggle('calm', set.calm); resize(); applyDodge(); title(); requestAnimationFrame(frame);
+meet('chef'); him.root.visible = false; hud.calm = set.calm; document.body.classList.toggle('calm', set.calm); hints.apply(set); resize(); applyDodge(); title(); requestAnimationFrame(frame);
 Object.keys(FOES).forEach((n, i) => setTimeout(() => { crew[n] ||= recruit(n); }, 500 + i * 180)); // build the others while the menu is up
 if (qs.has('debug')) window.game = { react, g, arena, fight, modes, present, get him() { return him; }, get lesson() { return lesson; },  cam, scene, club, locker, dress, get stage() { return stage; }, get sim() { return sim; }, tilt, gl, get me() { return me; }, tick, get state() { return state; } };
