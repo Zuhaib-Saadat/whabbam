@@ -23,7 +23,7 @@ const wake = (s, state) => { const c = kit.both[s]; c.state = state; c.t = 0; };
 export default {
   face: 0,
   open(g) { kit ||= build(); g.me.root.parent.add(kit.group); kit.group.visible = true; }, close() { if (kit) { kit.group.removeFromParent(); kit.group.visible = false; } },
-  start(g) { side = null; tick = 0; nap = 0; g.sim.p.punch = null; for (const s of SIDES) Object.assign(kit.both[s], { t: 9, state: 'sleep' }); },
+  start(g, w) { if (this.demo) { w.next = .8; w.plan[1] = 'cactus'; } /* whoever only looks for a moment sees both */ side = null; tick = 0; nap = 0; g.sim.p.punch = null; for (const s of SIDES) Object.assign(kit.both[s], { t: 9, state: 'sleep' }); },
   view(g, at, to, low, free) { const c = g.fx.camera, k = Math.tan(c.fov * PI / 360) * min(1, c.aspect), d = max(4.3, 1.13 / k + .4); at.set(0, mix(2.75, 2.9, low), Z + d + mix(0, .6, low)); to.set(0, mix(1.3, .62 + (free - .64) * 2 * Math.tan(c.fov * PI / 360) * d, low), Z + .4); },
   step(g, w, dt) {
     const me = g.me, p = g.sim.p, K = kit, prick = w.on !== null && w.what === 'cactus'; let stars = null;
