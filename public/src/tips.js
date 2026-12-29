@@ -34,6 +34,7 @@ export const TIPS = [
   { id: 'tune', lv: 1, say: `Every boxer has *${word(FOES.chef.combos.length)} combos*. Learn them like songs!`, to: { foe: 'chef', k: 0 }, known: f => f.got >= 3 },
   { id: 'coins', lv: 1, say: `A knockout pays *${pay({ ko: 1 })} coins*, and the *goals* of the day pay even more!`, known: f => f.goals > 0 },
   { id: 'juggle', lv: 2, say: `Flying? *Watch the bar*: it moves. Up to ${word(JUGGLE.flights.length)} hits, each one *harder*!`, to: on('launch'), known: f => f.s.juggle >= 10 },
+  { id: 'stagger', lv: 1, say: 'Hit in the middle of a combo? *Dodge* the next punch, then hit back!', known: f => f.s.read >= 5 },
   { id: 'read', lv: 2, say: 'Dodge a *whole combo* and the other one is worn out. Your turn!', to: { foe: 'chef', k: 0 }, known: f => f.s.read >= 5 },
   { id: 'break', lv: 2, say: 'Only a *WHABBAM!* breaks a combo. Tickling does nothing.', to: on('launch'), known: f => f.s.launch >= 20 },
   { id: 'mix', lv: 2, say: 'Always the same punch? He *evades* that more often. Mix it up!', to: on('payback'), known: f => f.s.payback >= 10 },

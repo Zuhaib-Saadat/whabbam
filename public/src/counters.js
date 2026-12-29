@@ -75,11 +75,11 @@ const CAPE = () => { const m = toy([paint(tube(.2, .62, 1.42, 22), '#8a2be2', [0
 function free() { if (H?.F.toy) H.F.toy.visible = false; H = null; }
 
 // ---------------------------------------------------------------- you
-// F.lurch: t since the punch went past him, m how much of the stumble shows (nothing at all while you lean), spin the turn a hook has you do, flail a punch you tried meanwhile
+// F.lurch: t since the punch went past him, m how much of the stumble shows (nothing at all while you lean), spin the turn a hook has you do, flail a punch you tried meanwhile, hit: not a miss but a blow of his, see stagger.js
 const TURN = .46, D = new THREE.Vector3(), M = new THREE.Matrix4();
 export function reel(F, sim, dt, P) { // before stand(): where his body goes. Says whether his arms and legs are busy with it.
-  const L = F.lurch, p = sim.p, B = F.body; if (!L) return false; if (p.hurt || p.dead || p.special || !p.off && L.m < .03) { F.lurch = null; return false; }
-  L.t += dt; L.flail = max(0, L.flail - dt); const t = L.t, s = L.s, K = L.kind, lean = !!p.lean; if (lean) L.cut = true; L.m = lean || !p.off ? L.m * exp(-dt * (lean ? 48 : 16)) : L.m + (1 - L.m) * min(1, dt * 9);
+  const L = F.lurch, p = sim.p, B = F.body; if (!L) return false; if (p.hurt && !L.hit || p.dead || p.special || !p.off && L.m < .03) { F.lurch = null; return false; }
+  L.t += dt; L.flail = max(0, L.flail - dt); const t = L.t, s = L.s, K = L.kind, lean = !!p.lean; if (lean) L.cut = !L.hit; L.m = lean || !p.off ? L.m * exp(-dt * (lean ? 48 : 16)) : L.m + ((L.top || 1) - L.m) * min(1, dt * 9);
   const e = L.e = ease(clamp(t / .09)) * (1 - ease(clamp((t - .2) / .24))) * L.m, r = L.r = ease(clamp((t - .2) / .14)) * mix(1, .55, clamp((t - .45) / .5)) * L.m, w = sin((t - .2) * 12.5), f = sin(clamp(L.flail / .3) * PI) * L.m;
   if (K === 'hook') { const to = L.cut ? 0 : s * 2 * PI * ease(clamp((t - .03) / TURN)); if (L.cut) { L.spin = Math.atan2(sin(L.spin), cos(L.spin)) * exp(-dt * 40); } else L.spin = to; } // all the way round, unless a dodge calls him back
   const tip = { jab: -.62, hook: -.1, body: -.8, upper: .34 }[K] * e + (.26 * w + (K === 'upper' ? .06 : -.03)) * r - .16 * f; B.rotation.set(tip, L.spin, { jab: s * .16, hook: s * .2, body: s * .34, upper: -s * .14 }[K] * e + .15 * r * sin((t - .2) * 8.3)); B.position.y = K === 'upper' ? .36 * sin(clamp(t / .34) * PI) * L.m : K === 'hook' ? .05 * e : 0;

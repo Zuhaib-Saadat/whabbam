@@ -65,8 +65,8 @@ export const hud = {
       const free = Math.min(innerWidth, 620) - (el.hud.classList.contains('pumped') ? 326 : 240), k = Math.min(.62, free / (em(el.score.textContent) * 46)); el.scoreBox.style.setProperty('--k', k.toFixed(2)); el.hud.classList.add('tuned'); el.tune.className = 'on';
     }
     if (!tune) return;
-    if (!c) { if (!tuneOut) { tuneOut = .75; const all = f.why === 'tired' && f.state === 'stun'; el.tune.className = all ? 'on all' : f.state === 'gloat' ? 'on bad' : 'cut'; /* a WHABBAM! knocks the whole strip off its nail */ if (all) marks.forEach(m => m.className = 'in'); else if (f.state === 'gloat') marks[Math.min(tune.i, 9)].className = 'bad'; } else if ((tuneOut -= dt) <= 0) this.untune(); return; }
-    if (last.at !== c.i) { last.at = c.i; marks.forEach((m, i) => { m.className = (i < c.i ? 'in' : i === c.i ? 'next' : '') + (c.beats[i]?.fake ? ' fake' : ''); }); }
+    if (!c) { if (!tuneOut) { tuneOut = .75; const all = f.why === 'tired' && f.state === 'stun'; el.tune.className = all ? 'on all' : f.state === 'gloat' ? 'on bad' : f.state === 'recover' ? 'on' /* danced to the end, but not without a hit */ : 'cut'; /* a WHABBAM! knocks the whole strip off its nail */ if (all) marks.forEach(m => m.className = 'in'); else if (f.state === 'gloat' || f.state === 'recover') marks.forEach((m, i) => m.className = (tune.hit.includes(i) || f.state === 'gloat' && i === tune.i ? 'bad' : i < tune.i || f.state === 'recover' ? 'in' : '') + (tune.beats[i]?.fake ? ' fake' : '')); } else if ((tuneOut -= dt) <= 0) this.untune(); return; }
+    if (last.at !== c.i) { last.at = c.i; marks.forEach((m, i) => { m.className = (c.hit.includes(i) ? 'bad' : i < c.i ? 'in' : i === c.i ? 'next' : '') + (c.beats[i]?.fake ? ' fake' : ''); }); }
     const u = Math.max(0, Math.min(1, (c.t - t0) / (t1 - t0))); line.lastChild.style.transform = `translateX(${(u * wide).toFixed(1)}px)`; line.firstChild.style.transform = `scaleX(${u.toFixed(4)})`;
   },
   // His counter: the edge of the screen glows while it is on its way. Dodged, the way is free, and the target shuts together with the chance.
@@ -80,7 +80,7 @@ export const hud = {
   show(on) { el.hud.hidden = !on; }, touch(on) { el.hud.classList.toggle('bytouch', on); },
   reset(sim) { rules = sim; popT = -9; this.top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--st')) || 0; const timed = !!sim.mode.clock; el.clock.hidden = !timed; el.clock.className = ''; shown = 0; last = {}; lag = 1; Object.assign(fly, { air: null, shot: null, sayT: 0, hold: 0 }); anim?.cancel(); chipAnim?.cancel(); el.pops.textContent = ''; flash = 0; this.untune(); this.prompt(null); },
   calm: false, hold: 0 /* seconds the next K.O. waits for the word before it */, top: 0 /* pixels under a notch */, get roof() { return el.hud.classList.contains('lesson') ? el.teach.offsetTop + el.teach.offsetHeight + 8 : 168 + this.top; }, /* nothing that pops up may stand above this */ bump(n = 1) { bump = Math.min(1.5, bump + n); }, multUp() { mb = 1; }, lost() { lost = 1; },
-  hurt() { this.flash('#ff2a2a', 1); }, heal() { this.flash('#3ddbb4', .6); }, // the hearts themselves are drawn in hearts.js
+  hurt(v = 1) { this.flash('#ff2a2a', v); }, heal() { this.flash('#3ddbb4', .6); }, // the hearts themselves are drawn in hearts.js
   lesson(tut, good) { const on = !!tut && !tut.done; el.hud.classList.toggle('lesson', on); el.teach.hidden = el.skip.hidden = !on; if (!on) return; const s = tut.step; el.teach.children[0].textContent = s.say; el.teach.children[1].textContent = s.sub; el.teachDots.innerHTML = tut.steps.map((_, i) => `<i class="${i < tut.i ? 'on' : ''}"></i>`).join(''); el.teach.className = good ? 'good' : ''; },
   flash(c, v) { if (hud.calm) v *= .3; el.flash.style.setProperty('--c', c); flash = v; },
   // points: kept inside the screen however long they are, below the score (only the clock's own stand beside it) and above the timing display

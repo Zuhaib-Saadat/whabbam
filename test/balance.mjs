@@ -21,8 +21,9 @@ if (process.argv[1].endsWith('balance.mjs')) { const part = process.argv[2] || '
     assert.ok(fights(WHO.hammer, 8, { gear: BEST[0] }).rate < base.good, 'no glove makes up for hammering');
   }
   if (does('ladder')) {
-    // what these players won before the third round (a Turnaround needs a perfect slip, rows need a pause, big moves are locked while seeing stars), measured with 240 fights each; the limits leave room for chance on top of the 8 points allowed
-    for (const [who, rung, was] of [['average', 8, .84], ['average', 9, .84], ['average', 10, .21], ['beginner', 4, .77], ['beginner', 7, .48]]) { const w = wins(WHO[who], rung); console.log(`${who} against boxer ${rung + 1}: wins ${pc(w)}, before ${pc(was)}`); near(w, was - .13, was + .13, who + ' ' + rung); }
+    // what these players won before the third round (a Turnaround needs a perfect slip, rows need a pause, big moves are locked while seeing stars), measured with 240 fights each; the limits leave room for chance on top of the 8 points allowed.
+    // Since a combo goes on after a hit (STAGGER) it is harder for whoever gets hit a lot, on the owner's wish. Measured again with 320 fights each, before and after: 82 and 78%, 74 and 68%, 12 and 4%, 73 and 57%, 44 and 28%. The limits are as narrow as they were
+    for (const [who, rung, was] of [['average', 8, .78], ['average', 9, .68], ['average', 10, .04], ['beginner', 4, .57], ['beginner', 7, .28]]) { const w = wins(WHO[who], rung); console.log(`${who} against boxer ${rung + 1}: wins ${pc(w)}, before ${pc(was)}`); near(w, Math.max(.01, was - .13), was + .13, who + ' ' + rung); }
     // before the third round a beginner came to round 6.2 of the gauntlet and an average player to 11.3
     for (const [who, a, b] of [['beginner', 5.6, 8.5], ['average', 8.7, 14]]) { const x = runs(WHO[who]); console.log(`${who} in the gauntlet: round ${x.rounds.toFixed(1)}, ${pc(x.stars)} of the runs end seeing stars, ${pc(x.up)} of the stars are survived`); near(x.rounds, a, b, who + ' in the gauntlet'); near(x.stars, 0, .5, 'the stars are not what ends most runs'); near(x.early, 0, .45, 'the first three boxers seldom counter'); }
   }
