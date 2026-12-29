@@ -92,10 +92,10 @@ const BROWS = {
 // small things that tell a story, the same in every mood; the last one only shows with his teeth
 const MARKS = {
   none: () => [],
-  bags: (l, mood) => l.eyes === 'heavy' ? pair(s => [on(ball(1, 12, 8), shade(l.skin, -.2), s * .165, -.095, [.07, .02, .012], s * .12)]) : pair(s => [on(ball(1, 14, 9), shade(l.skin, -.3), s * .155, -.052, [.088, .036, .02], s * .08), P(ring(R * 1.02, .0085, 1.7, 14), shade(l.skin, -.45), [s * X, Y - .052, Z - .012], [1.02, .8, 1], [0, 0, Math.PI + (Math.PI - 1.7) / 2])]),
-  scar: l => { const c = mixed(l.skin, '#d11f4a', .62), n = [.25, -.1]; return [on(ball(1, 12, 8), c, ...n, [.015, .085, .016], .35), ...[-.036, 0, .036].map(d => on(ball(1, 8, 6), c, n[0] - d * .37, n[1] + d, [.036, .011, .016], .35))]; },
+  bags: (l, mood) => l.eyes === 'heavy' ? pair(s => [on(ball(1, 12, 8), shade(l.skin, -.2), s * .165, -.095, [.07, .02, .012], s * .12)]) : pair(s => [on(ball(1, 14, 9), shade(l.skin, -.36), s * .155, -.052, [.088, .036, .02], s * .08), P(ring(R * 1.02, .0085, 1.7, 14), shade(l.skin, -.45), [s * X, Y - .052, Z - .012], [1.02, .8, 1], [0, 0, Math.PI + (Math.PI - 1.7) / 2])]),
+  scar: l => { const c = mixed(l.skin, '#c01040', .74), n = [.25, -.1]; return [on(ball(1, 12, 8), c, ...n, [.015, .085, .016], .35), ...[-.036, 0, .036].map(d => on(ball(1, 8, 6), c, n[0] - d * .37, n[1] + d, [.036, .011, .016], .35))]; },
   plaster: l => [P(strand([[-.135, -.035, .374], [-.07, -.02, .444], [0, -.014, .478], [.07, -.02, .444], [.135, -.035, .374]], () => .036, () => .013, { out: p => [p.x * .9, 0, p.z - .3], n: 16, m: 10 }), '#ffbe6e'), P(strand([[-.036, -.014, .474], [0, -.012, .486], [.036, -.014, .474]], () => .03, () => .013, { out: p => [p.x * .9, 0, p.z - .3], n: 5, m: 10 }), '#fffdf5'), ...pair(s => [0, -.03].map(d => P(ball(.007, 6, 5), '#c2723a', [s * .085, d - .008, .439])))],
-  shiner: (l, mood) => { const c = mixed(l.skin, '#5b2a8c', .62), k = mood === 'shock' ? 1.15 : 1; return [P(ball(R, 16, 12), c, [X + .004, Y - .024, Z - .026], [1.5 * k, 1.52 * k, .52]), P(ball(R, 14, 10), mixed(l.skin, '#3a1a5c', .72), [X + .012, Y - .05, Z - .012], [1.12, .92, .42])]; },
+  shiner: (l, mood) => { const c = mixed(l.skin, '#4b1f86', .74), k = mood === 'shock' ? 1.15 : 1; return [P(ball(R, 16, 12), c, [X + .004, Y - .024, Z - .026], [1.5 * k, 1.52 * k, .52]), P(ball(R, 14, 10), mixed(l.skin, '#2f1450', .82), [X + .012, Y - .05, Z - .012], [1.12, .92, .42])]; },
   tooth: (l, mood) => { const y = { angry: -.165, glee: -.13 }[mood]; return y === undefined ? [] : [P(box(.05, .05, .034), GOLD, [.034, y, .394 + (FULL.has(l.beard) ? .03 : 0)])]; },
 };
 // what casts.js asks for while it draws the face for every mood
