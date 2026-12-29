@@ -9,6 +9,11 @@ export const XP = { star: 15, belt: 100, trophy: 100, easy: 30, medium: 50, hard
 // A fight: mostly for the time spent boxing, so that no mode is worth more than another, and a little for doing it well. Whoever hardly lands a punch gets nothing. Beyond LONG it counts a bit less.
 const LONG = 120, SLOWER = .6;
 export const fightXp = (t, secs) => { if (t.hits < 10) return 0; const x = 5 + secs / 5 + t.ko * 3 + t.perfect * .5 + t.launch + t.read * 3; return Math.round(x > LONG ? LONG + (x - LONG) * SLOWER : x); };
+// Skill points, for what has to be mastered: a perfect dodge, a counter paid back, any of the four big moves, a flight with all four hits. PER of them are one XP, and all together never more than a part of what the fight itself brought: `most`.
+// Once the four goals of the day are done there is little else left to win, so then they count double, up to `lateMost`. They are counted for good, but they buy nothing and are no score.
+export const SKILL = { perfect: 1, payback: 2, move: 3, full: 5, PER: 5, most: 1 / 3, late: 2, lateMost: 1 / 2 };
+export const skillOf = e => e.type === 'dodge' ? e.perfect ? SKILL.perfect : 0 : e.type === 'combo' ? SKILL.move + (e.payback ? SKILL.payback : 0) : e.type === 'juggle' && e.last ? SKILL.full : 0;
+export const skillXp = (points, fight, late) => Math.min(Math.round(points / SKILL.PER * (late ? SKILL.late : 1)), Math.floor(fight * (late ? SKILL.lateMost : SKILL.most)));
 // Everybody who has played before levels existed starts with something for it, but not further than this, so that there is something left to win.
 export const HEAD = 12;
 export const headStart = ({ stats, paid, stars, belts, gym }) => Math.min(total(HEAD), stats.fights * 20 + stats.ko * 3 + stars * XP.star + paid * 50 + belts * XP.belt + gym.learned * XP.lesson + gym.got * XP.combo);
