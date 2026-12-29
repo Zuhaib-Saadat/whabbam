@@ -106,10 +106,12 @@ export class Club {
     const [kind] = GYM[d.gym]; if (!d.gymDone && (kind === 'any' || spar && (kind === 'spar' || clean)) && ++d.gymAt >= GYM[d.gym][1]) { d.gymDone = true; paid = GYM[d.gym][3]; this.coins += paid; list.push(['Goal: ' + GYM[d.gym][2], XP.gym]); }
     const up = this.gain([...list, ...this.bonus()]); this.save(); return { ...up, paid };
   }
-  // The exercises of the gym. rests: how many milliseconds until this one can be done again; a clock that has been set back makes nobody wait longer than that. workout: it has been finished, with 1 to 3 marks.
-  // Only now is it paid, and it brings XP and nothing else. Returns what gain() says, or null if he has not got the coins or it is resting
+  // The exercises of the gym. rests: how many milliseconds until this one brings XP again; a clock that has been set back makes nobody wait longer than that. Until then it costs nothing either.
+  // enrol: a round begins. 'paid', or 'fun' if it brings nothing, or null if he has not got the coins. refund: something got in the way that was not his fault. workout: a paid round has been finished, with 1 to 3 marks. It brings XP and nothing else; returns what gain() says
   rests(id) { const now = +this.now(), at = this.worked[id]; if (!at) return 0; if (at > now) { this.worked[id] = now; this.save(); } return Math.max(0, this.worked[id] + WORK.hours * 36e5 - now); }
-  workout(id, name, marks) { const xp = WORK.xp[marks - 1]; if (!xp || this.coins < WORK.cost || this.rests(id)) return null; this.coins -= WORK.cost; this.worked[id] = +this.now(); const up = this.gain([['The gym: ' + name, xp]]); this.save(); return up; }
+  enrol(id) { if (this.rests(id)) return 'fun'; if (this.coins < WORK.cost) return null; this.coins -= WORK.cost; this.save(); return 'paid'; }
+  refund() { this.coins += WORK.cost; this.save(); }
+  workout(id, name, marks) { const xp = WORK.xp[marks - 1]; if (!xp || this.rests(id)) return null; this.worked[id] = +this.now(); const up = this.gain([['The gym: ' + name, xp]]); this.save(); return up; }
   // after a fight. extra: coins for new ladder stars. In t may also be secs (how long it took), mode and beat (who was knocked out)
   finish(t, extra = 0) {
     const { secs = 0, mode, beat = [], ...rest } = t; this.today(); const late = this.day.all; /* before this fight */ if (mode && !this.day.modes.includes(mode)) this.day.modes.push(mode); t = { ...rest, fights: 1, modes: Math.max(rest.modes || 0, this.day.modes.length), rival: (rest.rival || 0) + beat.filter(n => n === this.day.rival).length }; const base = coinsFor(t) + extra; this.coins += base; for (const to of [this.stats, this.day.did]) for (const k in t) to[k] = MOST.includes(k) ? Math.max(to[k], t[k]) : to[k] + t[k];

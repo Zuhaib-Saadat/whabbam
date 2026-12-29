@@ -36,7 +36,7 @@ export default {
     if (spot) { const u = clamp(litT / .11), hot = e ? 1.15 + sin(t * 22) * .1 : 1 + (g.set.calm ? 0 : sin(litT * 9) * .05); K.badge.scale.setScalar((u < 1 ? .5 + .8 * u : 1 + .3 * max(0, 1 - (litT - .11) / .1)) * hot); K.badge.rotation.set(-ax, -tw + .28, -az); K.time.scale.setScalar(1 + .5 * (e ? clamp((e.due - t) / BAG.wind) * 2 : w.left)); K.time.material.color.set(!e && w.left < .3 ? '#ff4b4b' : '#fff'); }
     // ---- he himself: the same body as in a fight
     if (p.punch) { p.punch.t += dt; if (p.punch.t >= PUNCH[p.punch.kind].len) p.punch = null; } me.aimX = p.punch?.kind === 'hook' ? (p.punch.hand === 'left' ? -.26 : .26) : 0; me.aimY = 1.72; me.aimLow = 1; const r = me.root; let back = 0;
-    if (sat >= 0) { sat += dt; const u = clamp(sat / .22), up = clamp((sat - 1.5) / .4); back = .16 * ease(u) * (1 - up); me.show(sat < .3 ? 'shock' : 'idle', sat * 3, dt, { mood: 'dizzy' }); me.body.position.y -= .3 * u * (1 - up); me.body.rotation.x = .28 * u * (1 - up); me.body.rotation.z = sin(sat * 5) * .1 * u * (1 - up); if (sat < 1.7) stars = me.world(me.head, V); }
+    if (sat >= 0) { sat += dt; const u = clamp(sat / .22), up = w.out === null ? clamp((sat - 1.5) / .4) : 0; back = .16 * ease(u) * (1 - up); me.show(sat < .3 ? 'shock' : 'idle', sat * 3, dt, { mood: 'dizzy' }); me.body.position.y -= .3 * u * (1 - up); me.body.rotation.x = .28 * u * (1 - up); me.body.rotation.z = sin(sat * 5) * .1 * u * (1 - up); if (up < .5) stars = me.world(me.head, V); }
     else if (end?.back) { me.face = PI + .35; me.show('flex', t - (this.won ||= t), dt); } else { this.won = 0; me.hero(g.sim, dt); } r.position.z = 1.05 + back; return stars;
   },
   hear(g, e, w) {
@@ -50,6 +50,7 @@ export default {
     else if (e.type === 'done') { vx += e.clean ? 4.2 : 1.5; if (e.clean) { feel('dizzy', .7); if (!demo) { g.joy(.6); fx.zoom = .5; } } if (!demo) g.sfx('bagRow', e); }
     else if (e.type === 'windup') { feel('glee', 9); if (!demo) { g.sfx('bagWind', BAG.wind); g.hud.word('IT COMES BACK!', g.touch ? 'SWIPE UP!' : 'PRESS W!', '#ffd23f', 1.35, 'high'); } }
     else if (e.type === 'boom') { end = { boom: 0 }; mood = 'dizzy'; moodT = 99; vt = 9; me.world(me.gloves.right, V); fx.pop(V, 1.2, '#ff4b4b'); fx.wave(V, 2.6, '#fff'); fx.spray(V, 44, ['#ffe9a8', '#ffd23f', '#fff', '#ff4b4b'], 5, 2.6); if (demo) return; fx.shake = 1.1; fx.zoom = 1; g.sfx('bagBoom'); g.buzz([50, 30, 90]); g.joy(1); g.hud.word('KA-BAM!', 'AND ROUND IT GOES', '#ff4b4b', 1.5, 'high'); }
+    else if (e.type === 'miss') { if (!e.last || sat >= 0) return; end = { bonk: true }; mood = 'glee'; vx = -1.7; sat = 0; me.head.kick([0, 1, 4], [12, 0, 6], [3, -3, 2]); fx.shake = .7; if (!demo) { g.sfx('bagBonk'); g.buzz([60, 40, 60]); } } // the last mistake: the bag has had enough of him
     else if (e.type === 'bonk') { end = { bonk: true }; vx = 3; sat = 0; me.head.kick([0, 1, 4], [12, 0, 6], [3, -3, 2]); if (demo) return; fx.shake = .9; g.sfx('bagBonk'); g.buzz([60, 40, 60]); g.hud.word('BONK!', 'ONE POINT FOR THE BAG', '#ffb38a', 1.6, 'high'); }
   },
 };

@@ -23,6 +23,7 @@ export const gymSounds = ({ tone, noise, thump, bell }) => ({
   clockOuch: t => { [0, .05, .1].forEach((d, i) => noise(t + d, .03, .7, 4600 - i * 500, 3000, 5)); tone(t + .1, 420, 980, .13, .24, 'sawtooth'); tone(t + .24, 980, 300, .4, .2, 'sawtooth'); },
   clockBrave: t => [659, 880].forEach((f, i) => tone(t + i * .07, f, f, .16, .12, 'triangle')), clockSlept: t => tone(t, 300, 120, .4, .16, 'triangle'),
   clockPeace: t => { [784, 659, 587, 523].forEach((f, i) => { tone(t + i * .24, f, f, .5, .09, 'sine'); tone(t + i * .24, f * 2, f * 2, .3, .04, 'sine'); }); noise(t + 1, .7, .13, 180, 420, 3); },
+  gymOut: t => { [[0, 311], [.2, 293], [.4, 277]].forEach(([d, f]) => { tone(t + d, f, f * .98, .16, .2, 'sawtooth'); tone(t + d, f / 2, f / 2, .16, .14, 'triangle'); }); tone(t + .6, 262, 185, .75, .22, 'sawtooth'); tone(t + .6, 131, 92, .75, .16, 'triangle'); }, // a sad trombone
   gymCount: (t, n) => { tone(t, n ? 660 : 1320, n ? 660 : 1320, n ? .12 : .4, .18); if (!n) bell(t, .1); }, gymDone: (t, marks) => { [523, 659, 784, 1046, 1318].slice(0, marks + 2).forEach((f, i) => { tone(t + i * .08, f, f, .3, .12); tone(t + i * .08, f * 2, f * 2, .34, .08, 'triangle'); }); },
 });
 export const RING = .232; // seconds

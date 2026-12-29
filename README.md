@@ -105,13 +105,15 @@ In a lesson a move only counts when you really did it. After two misses the less
 
 ## The gym
 
-Short exercises for in between, each about half a minute. One costs 30 coins and brings 12, 16 or 20 XP, depending on how well it went; then that one rests for eight hours. Nobody can fail, and it is paid only once it is finished: stopping halfway, or a phone call, costs nothing. There is no score, no list, no reminder and nothing is sent.
+Short exercises for in between, each about half a minute. A round costs 30 coins, and whoever gets to the end has 12, 16 or 20 XP, depending on how well it went. **The third mistake ends the round**: start again, and pay again. Once finished, that exercise brings no XP for eight hours, but it can be played as often as you like, for nothing and for fun. The coins are taken at START and come back if you stop during 3-2-1, or if a phone call gets in the way. There is no score, no list, no reminder and nothing is sent.
 
 - **Jump rope**: tap when the rope comes down to his feet; the ring on the floor closes at the right moment. Every hop plays the next note of *Pop Goes the Weasel*, and at the POP he jumps high and the rope goes round twice. The second verse is faster, and now and then the rope waits up there to tease you.
 - **Heavy bag**: a spot lights up and says which punch it wants: tap, swipe up, down, left or right, as in a fight. The rows get longer and faster, and in the end the bag comes flying back for an uppercut.
 - **Reaction time**: two alarm clocks are asleep. Tap the side of the one that rings, as fast as you can. A cactus is not to be touched, and in the end both of them ring.
 
-What counts is the moment of the touch, not of the picture after it. `npm test` lets clumsy, average and good players play each exercise 400 times: most of the clumsy ones get 12 XP, most of the average ones 16, most of the good ones 20.
+A mistake is a stumble over the rope (hammering on the screen is one too), the wrong punch or none in time, the wrong side, a tap too early, or the cactus. Two with the same spot or the same clock count as one.
+
+What counts is the moment of the touch, not of the picture after it. `npm test` lets clumsy, average and good players play each exercise 400 times. To the end get 0, 73 and 100 % of them with the rope, 53, 83 and 100 % with the bag, 57, 96 and 100 % with the clocks. Of those, most of the clumsy ones get 12 XP, most of the average ones 16, most of the good ones 20.
 To add an exercise: a class with its rules and a line in `workouts.js`, a file that shows it like `rope.js`, its line with picture and instructions in `gympage.js`, its sounds in `gymsound.js`.
 
 ## Help from the corner

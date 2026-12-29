@@ -93,7 +93,7 @@ const g = {
   get me() { return me; }, get him() { return him; }, get sim() { return sim; }, get lesson() { return lesson; }, get state() { return state; }, fx, hud, arena, net, club, present, store, set, touch, V: new THREE.Vector3(), at, buzz, sfx: (n, v) => audio.sfx(n, v), bubble: bubbles.bubble,
   stop(secs) { freeze = Math.max(freeze, secs); }, slow(secs, to = .3) { slow = secs; slowTo = to; }, joy(v) { joy = Math.max(joy, v); },
   show: (...a) => show(...a), on: (...a) => on(...a), $, face: n => face(n), stars: (...a) => stars(...a), ring: (m, r) => { mode = m; rung = r; fight(); }, title: () => title(), modes: () => modes(), fight: o => fight(o), byTouch: () => byTouch(), leave() { state = 'title'; title(); },
-  enter: v => enter(v), dress: () => dress(), fit: () => fit(), room, choose: () => choose(), idle: () => idle(), tryOn: (k, back) => { idle(); openLocker(back || (listed() ? toList : title), k.split(':')); }, train(...a) { if (!practice) levels.keep(club.train(...a)); }, workout: (...a) => practice ? null : club.workout(...a),
+  enter: v => enter(v), dress: () => dress(), fit: () => fit(), room, choose: () => choose(), idle: () => idle(), tryOn: (k, back) => { idle(); openLocker(back || (listed() ? toList : title), k.split(':')); }, train(...a) { if (!practice) levels.keep(club.train(...a)); }, enrol: id => practice ? 'fun' : club.enrol(id), workout: (...a) => practice ? null : club.workout(...a),
 }, PARTS = [ground, air, calls, counters, stagger, breath, hearts, bubbles, gym, places];
 function react(e) {
   if (state === 'play' && !lesson) { count(tally, e, sim.foe.d); if (e.type === 'ko') beaten.push(sim.foe.name); }

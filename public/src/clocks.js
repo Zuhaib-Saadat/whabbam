@@ -35,10 +35,10 @@ export default {
     }
     K.cactus.visible = K.stop.visible = prick; if (prick) { const x = sign(w.side) * X, t = w.t - w.on, z = 1.15 + .25 * max(0, 1 - t / .12); K.cactus.position.set(x, Y - .02, Z + .05); K.cactus.scale.setScalar(z); K.cactus.rotation.z = sin(t * 5) * .06; K.stop.position.set(x, Y + .12, Z - .22); K.stop.scale.setScalar(1 + .15 * max(0, 1 - t / .12)); }
     if (w.left.size && (bell -= dt) <= 0) { bell += RING; if (!this.demo) g.sfx('clockRing', { both: w.left.size > 1 }); }
-    if (w.on === null && w.i < w.plan.length && w.t > .3) { if ((tick -= dt) <= 0) { tick = .46; tock = !tock; if (!this.demo) g.sfx('clockTick', tock); } } else tick = .3;
+    if (w.on === null && w.out === null && w.i < w.plan.length && w.t > .3) { if ((tick -= dt) <= 0) { tick = .46; tock = !tock; if (!this.demo) g.sfx('clockTick', tock); } } else tick = .3;
     if (p.punch) { p.punch.t += dt; if (p.punch.t >= PUNCH.jab.len + .05) p.punch = null; } me.aimX = side ? sign(side) * X : 0; me.aimY = 1.6; me.aimLow = 1.1;
     if (w.i >= w.plan.length) { nap += dt; if (nap > .35) { me.face = PI; me.show(nap < 1.1 ? 'flex' : 'idle', nap * .6, dt, { mood: nap < 1 ? 'glee' : 'nap' }); if (Math.floor(nap / .5) !== Math.floor((nap - dt) / .5) && nap > 1) { me.world(me.head, V); const [x, y] = g.at(V); g.hud.pop(x + 44, y - 26, 'Z', '#cfe0ff', 26); } return null; } }
-    me.hero(g.sim, dt); return stars;
+    if (w.out !== null && w.t - w.out > .3) { me.show('idle', w.t * 1.4, dt, { mood: 'dizzy' }); return me.world(me.head, V); } me.hero(g.sim, dt); return stars;
   },
   hear(g, e, w) {
     const { fx, me } = g, demo = this.demo, at = s => V.set(sign(s) * X, Y + .1, Z + .3), say = (s, t, c, n = 26, up = 60) => { if (demo) return; const [x, y] = g.at(at(s)); g.hud.pop(x, y - up, t, c, n); }, sfx = (n, v) => { if (!demo) g.sfx(n, v); }, jab = s => { side = s; g.sim.p.punch = { kind: 'jab', hand: s, t: 0, n: 0 }; };
@@ -50,6 +50,7 @@ export default {
     else if (e.type === 'early') { jab(e.side); wake(e.side, 'miffed'); sfx('wobble'); say(e.side, 'TOO SOON!', '#ff9a8a', 27); }
     else if (e.type === 'swing') { jab(e.side); if (!e.wrong) return sfx('punch', 'jab'); wake(e.side, 'miffed'); sfx('wobble'); say(e.side, 'NOT ME!', '#ff9a8a', 27); }
     else if (e.type === 'slept') { for (const s of e.sides) { wake(s, 'sleep'); say(s, 'GAVE UP', '#cfe0ff', 24); } sfx('clockSlept'); }
+    else if (e.type === 'miss') { if (e.last) for (const s of SIDES) wake(s, 'miffed'); }
     else if (e.type === 'peace') { sfx('clockPeace'); if (!demo) { g.hud.word('SHHH...', 'NOW THEY SLEEP', '#cfe0ff', 1.6, 'high'); g.joy(.5); } }
   },
 };
