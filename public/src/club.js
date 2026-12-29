@@ -2,11 +2,12 @@
 import { MOVED, SLOTS, item, clean, DEFAULT, COLOURS, SIZES } from './look.js';
 import { holds } from './belts.js';
 import { FOES } from './foes.js';
-import { XP, COINS, TIER, GYM, REWARDS, levelOf, fightXp, headStart, starsOf, beltsOf } from './levels.js';
+import { XP, COINS, TIER, GYM, REWARDS, levelOf, fightXp, headStart, starsOf, beltsOf, skillOf, skillXp } from './levels.js';
 
 // what one fight adds up to; the names double as lifetime totals
-export const newTally = () => ({ hits: 0, upper: 0, hook: 0, body: 0, dodge: 0, perfect: 0, ko: 0, boss: 0, special: 0, catches: 0, combo: 0, launch: 0, juggle: 0, read: 0, payback: 0, fit: 0, streak: 0, fights: 0, rush: 0, score: 0, rival: 0, modes: 0 });
+export const newTally = () => ({ hits: 0, upper: 0, hook: 0, body: 0, dodge: 0, perfect: 0, ko: 0, boss: 0, special: 0, catches: 0, combo: 0, launch: 0, juggle: 0, read: 0, payback: 0, fit: 0, streak: 0, fights: 0, rush: 0, score: 0, rival: 0, modes: 0, skill: 0 });
 export function count(t, e, foe) {
+  t.skill += skillOf(e);
   if (e.type === 'hit') { t.hits++; if (['upper', 'hook', 'body'].includes(e.kind) && !e.special) t[e.kind]++; }
   else if (e.type === 'dodge') { t.dodge++; if (e.perfect) t.perfect++; }
   else if (e.type === 'ko') { t.ko++; if (foe?.boss) t.boss++; if (e.fit) t.fit++; }
@@ -106,9 +107,9 @@ export class Club {
   }
   // after a fight. extra: coins for new ladder stars. In t may also be secs (how long it took), mode and beat (who was knocked out)
   finish(t, extra = 0) {
-    const { secs = 0, mode, beat = [], ...rest } = t; this.today(); if (mode && !this.day.modes.includes(mode)) this.day.modes.push(mode); t = { ...rest, fights: 1, modes: Math.max(rest.modes || 0, this.day.modes.length), rival: (rest.rival || 0) + beat.filter(n => n === this.day.rival).length }; const base = coinsFor(t) + extra; this.coins += base; for (const to of [this.stats, this.day.did]) for (const k in t) to[k] = MOST.includes(k) ? Math.max(to[k], t[k]) : to[k] + t[k];
+    const { secs = 0, mode, beat = [], ...rest } = t; this.today(); const late = this.day.all; /* before this fight */ if (mode && !this.day.modes.includes(mode)) this.day.modes.push(mode); t = { ...rest, fights: 1, modes: Math.max(rest.modes || 0, this.day.modes.length), rival: (rest.rival || 0) + beat.filter(n => n === this.day.rival).length }; const base = coinsFor(t) + extra; this.coins += base; for (const to of [this.stats, this.day.did]) for (const k in t) to[k] = MOST.includes(k) ? Math.max(to[k], t[k]) : to[k] + t[k];
     const goals = this.today().filter(g => !g.done && g.at >= g.need); for (const g of goals) { this.day.paid.push(g.i); this.coins += g.coins; }
     const prizes = this.prizes(), trophies = this.trophies(), stars = starsOf(this.store, this.wins()), belts = beltsOf(this.store).filter(b => !this.belted.includes(b)), won = Math.max(0, stars - this.starred); this.starred = Math.max(stars, this.starred); this.belted.push(...belts);
-    const up = this.gain([['The fight', fightXp(t, secs)], [won > 1 ? won + ' new stars' : 'A new star', won * XP.star], ...belts.map(() => ['A new belt', XP.belt]), ...goals.map(g => ['Goal: ' + g.text, XP[g.tier]]), ...trophies.map(x => ['Trophy: ' + x.name, XP.trophy]), ...this.bonus()]); this.save(); return { up, base, goals, prizes, trophies, total: up.coins + base + goals.reduce((a, g) => a + g.coins, 0) + trophies.reduce((a, x) => a + (x.coins || 0), 0) };
+    const own = fightXp(t, secs), skill = { points: t.skill || 0, late, xp: skillXp(t.skill || 0, own, late) }, up = this.gain([['The fight', own], ['Skill points: ' + skill.points, skill.xp], [won > 1 ? won + ' new stars' : 'A new star', won * XP.star], ...belts.map(() => ['A new belt', XP.belt]), ...goals.map(g => ['Goal: ' + g.text, XP[g.tier]]), ...trophies.map(x => ['Trophy: ' + x.name, XP.trophy]), ...this.bonus()]); this.save(); return { up, skill, base, goals, prizes, trophies, total: up.coins + base + goals.reduce((a, g) => a + g.coins, 0) + trophies.reduce((a, x) => a + (x.coins || 0), 0) };
   }
 }
