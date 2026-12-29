@@ -1,5 +1,5 @@
 // The player's club card: coins, what he owns, daily goals and trophies. No drawing here. Nothing can be bought with real money.
-import { SLOTS, item, clean, DEFAULT, COLOURS, SIZES } from './look.js';
+import { MOVED, SLOTS, item, clean, DEFAULT, COLOURS, SIZES } from './look.js';
 import { holds } from './belts.js';
 
 // what one fight adds up to; the names double as lifetime totals
@@ -47,7 +47,7 @@ export class Club {
   // store: get(key, default) and set(key, value). wins(): the ladder results
   constructor(store, wins, now = () => new Date()) {
     this.store = store; this.wins = wins; this.now = now; const s = store.get('club', {}) || {}, n = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
-    this.coins = s.coins === undefined ? GIFT : n(s.coins); this.owned = new Set(Array.isArray(s.owned) ? s.owned.filter(k => typeof k === 'string') : []); this.fresh = new Set(Array.isArray(s.fresh) ? s.fresh : []);
+    this.coins = s.coins === undefined ? GIFT : n(s.coins); this.owned = new Set(Array.isArray(s.owned) ? s.owned.filter(k => typeof k === 'string').map(k => MOVED[k] || k) : []); this.fresh = new Set(Array.isArray(s.fresh) ? s.fresh.map(k => MOVED[k] || k) : []);
     this.stats = newTally(); for (const k in this.stats) this.stats[k] = n(s.stats?.[k]); this.paid = new Set(Array.isArray(s.paid) ? s.paid : []);
     this.day = typeof s.day?.date === 'string' ? { date: s.day.date, did: { ...newTally(), ...s.day.did }, paid: Array.isArray(s.day.paid) ? s.day.paid : [], goals: this.fits(s.day.goals) ? s.day.goals : goalsFor(s.day.date, BEFORE) } : null;
     this.known = new Set(Array.isArray(s.known) ? s.known : []); this.row = Math.min(3, n(s.row)); this.look = clean(s.look); for (const k in SLOTS) if (!this.has(k, this.look[k])) this.look[k] = DEFAULT[k];
@@ -64,7 +64,7 @@ export class Club {
   }
   // The dice only play with looks: the gloves he relies on and whatever is in the corner stay, the gloves only change colour.
   random(rand = Math.random) { const pick = a => a[Math.floor(rand() * a.length)], { gloves, kit } = this.look, o = {}; for (const s in SLOTS) o[s] = pick(SLOTS[s].items.filter(i => this.has(s, i.id))).id; for (const c in COLOURS) o[c] = pick(COLOURS[c]); for (const z in SIZES) o[z] = rand(); o.kind = this.look.kind; /* chance never turns him into something else */
-    for (const s of ['beard', 'lashes', 'makeup', 'marks', 'face']) if (rand() < .4) o[s] = 'none'; if (o.beard !== 'none') rand() < .5 ? o.beard = 'none' : o.lashes = o.makeup = 'none'; /* a face with everything on it at once is for those who choose it */ return { ...o, gloves, kit }; }
+    for (const s of ['beard', 'tash', 'lashes', 'makeup', 'marks', 'face']) if (rand() < .4) o[s] = 'none'; if (o.beard !== 'none' || o.tash !== 'none') rand() < .5 ? o.beard = o.tash = 'none' : o.lashes = o.makeup = 'none'; /* a face with everything on it at once is for those who choose it */ return { ...o, gloves, kit }; }
   today() { const date = dayOf(this.now()); if (this.day?.date !== date) this.day = { date, did: newTally(), paid: [], goals: goalsFor(date, GOALS.length) }; return this.day.goals.map(i => { const [key, need, text, coins] = GOALS[i]; return { i, text, need, coins, at: Math.min(need, this.day.did[key]), done: this.day.paid.includes(i) }; }); }
   trophies() { // pays out every trophy that has been reached; returns the new ones
     const got = []; for (const t of TROPHIES) if (!this.paid.has(t.id) && this.total(t.key) >= t.need) { this.paid.add(t.id); this.coins += t.coins || 0; if (t.item) this.fresh.add(t.slot + ':' + t.item); got.push(t); } return got;

@@ -48,16 +48,21 @@ const full = (c, big = 1) => pelt((a, y) => { const chin = soft(-y, .12, .27), m
 export const BEARD = {
   none: () => [],
   stubble: (c, l) => [pelt((a, y) => Math.min(.0055, (cheek(a) - y) * .6, side(a) * .3), (a, y) => mixed(l.skin, c, .5 - .12 * soft(y, -.1, .06)), JAW)],
-  broom: c => broom(c),
-  goatee: c => [...whisk(c, [[-.01, -.08, .3], [.06, -.085, .302], [.125, -.115, .276], [.142, -.17, .25], [.125, -.215, .228]], u => .021 - .003 * u, 16), pelt((a, y) => Math.min(.05, (.112 - Math.hypot(Math.sin(a) * .26, y + .262)) * 1.1), () => c, { ...JAW, from: -.7, to: .7, top: 1.9, n: 18, m: 12 }), P(cone(.066, .12, 10), c, [0, -.29, .235], [1.05, 1, .8], [Math.PI - .5, 0, 0])],
-  full: c => [full(c), ...broom(shade(c, -.12), .018)],
+  goatee: (c, l) => [...(l.tash !== 'none' ? [] : whisk(c, [[-.01, -.08, .3], [.06, -.085, .302], [.125, -.115, .276], [.142, -.17, .25], [.125, -.215, .228]], u => .021 - .003 * u, 16)), pelt((a, y) => Math.min(.05, (.112 - Math.hypot(Math.sin(a) * .26, y + .262)) * 1.1), () => c, { ...JAW, from: -.7, to: .7, top: 1.9, n: 18, m: 12 }), P(cone(.066, .12, 10), c, [0, -.29, .235], [1.05, 1, .8], [Math.PI - .5, 0, 0])],
+  full: (c, l) => [full(c), ...(l.tash !== 'none' ? [] : broom(shade(c, -.12), .018))],
   chops: c => pair(s => [pelt((a, y) => { const q = s * a; return Math.min(.04 + .007 * Math.cos(y * 60), (q - 1.02 + .42 * soft(-y, .02, .15)) * .22, (1.42 - q) * .22, (y + .2) * .8, (.1 - y) * .8); }, () => c, { from: s > 0 ? .4 : -1.6, to: s > 0 ? 1.6 : -.4, top: 1.1, low: 2.5, n: 22, m: 18 })]),
-  curl: c => [...whisk(c, [[-.012, -.084, .308], [.06, -.098, .312], [.135, -.118, .286], [.208, -.1, .25], [.226, -.05, .245], [.19, -.034, .27]], u => .036 * (1 - .74 * u), 20), ...whisk(lit(c), [[.015, -.074, .335], [.07, -.084, .336], [.12, -.102, .312]], u => .009, 8)],
-  big: (c, l) => [full(c, 1.2), ...broom(shade(c, -.12), .018), P(strand([[0, -.24, .2], [0, -.33, .275], [0, -.43, .315], [0, -.545, .32]], u => .15 - .055 * u - .03 * Math.sin(u * 3), u => .06 - .014 * u, { out: [0, 0, 1], n: 12, m: 20, ridge: .13, k: 7 }), c), P(ring(.07, .026, Math.PI * 2, 18), l.tieCol, [0, -.545, .32], [1.12, .75, 1], [Q, 0, 0]), P(cone(.088, .15, 10), c, [0, -.62, .32], [1.05, 1, .62], [Math.PI, 0, 0])],
+  big: (c, l) => [full(c, 1.2), ...(l.tash !== 'none' ? [] : broom(shade(c, -.12), .018)), P(strand([[0, -.24, .2], [0, -.33, .275], [0, -.43, .315], [0, -.545, .32]], u => .15 - .055 * u - .03 * Math.sin(u * 3), u => .06 - .014 * u, { out: [0, 0, 1], n: 12, m: 20, ridge: .13, k: 7 }), c), P(ring(.07, .026, Math.PI * 2, 18), l.tieCol, [0, -.545, .32], [1.12, .75, 1], [Q, 0, 0]), P(cone(.088, .15, 10), c, [0, -.62, .32], [1.05, 1, .62], [Math.PI, 0, 0])],
+};
+// Moustaches. z: how much further out they sit, on top of a beard. With one of these on, a beard leaves its own out
+export const TASH = {
+  none: () => [], broom,
+  curl: (c, z = 0) => [...whisk(c, [[-.012, -.084, .308 + z], [.06, -.098, .312 + z], [.135, -.118, .286 + z], [.208, -.1, .25 + z], [.226, -.05, .245 + z], [.19, -.034, .27 + z]], u => .036 * (1 - .74 * u), 20), ...whisk(lit(c), [[.015, -.074, .335 + z], [.07, -.084, .336 + z], [.12, -.102, .312 + z]], u => .009, 8)],
+  stache: (c, z = 0) => pair(s => [P(ball(.085, 14, 10), c, [s * .085, -.105, .285 + z], [1.25, .6, .6], [0, 0, s * -.25]), P(ring(.04, .022, 4.6, 12), c, [s * .195, -.075, .255 + z], 1, [0, 0, s > 0 ? -2.2 : .75])]),
 };
 export const TIED = new Set(['rows', 'topbun']), FULL = new Set(['full', 'big']);
-// what of it can be seen: nothing under a scarf or a mask, and only one moustache at a time
-export const beard = l => { if (l.beard === 'none' || l.hat === 'hijab' || l.face === 'ninja') return []; if (l.face === 'stache') { if (['broom', 'curl'].includes(l.beard)) return []; if (l.beard === 'full') return [full(l.hairCol)]; } return BEARD[l.beard](l.hairCol, l); };
+// what of it can be seen: nothing under a scarf or a mask. On top of a beard the moustache is a little darker, so that both can be told apart
+export const beard = l => l.beard === 'none' || l.hat === 'hijab' || l.face === 'ninja' ? [] : BEARD[l.beard](l.hairCol, l);
+export const tash = l => { if (l.tash === 'none' || l.hat === 'hijab' || l.face === 'ninja') return []; const on = FULL.has(l.beard), t = TASH[l.tash](on ? shade(l.hairCol, -.12) : l.hairCol, on ? .018 : 0); return l.kind === 'beast' ? move(t, [0, -.01, .105]) : t; }; // on a snout it sits further out
 
 // ---------------------------------------------------------------- headwear
 export const HAT = {

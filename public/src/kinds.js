@@ -6,7 +6,7 @@ export const KIND = {
   human: { col: 'skin' }, zombie: { col: 'deadCol', bit: 'deadBit' }, alien: { col: 'alienCol', bit: 'alienBit', no: { face: ['hoops'] } },
   skeleton: { col: 'boneCol', bit: 'boneBit', no: { face: ['hoops'], makeup: but(MAKEUP, PAINT), marks: but(MARKS, ['tooth']) } },
   robot: { col: 'robotCol', bit: 'robotBit', no: { face: ['hoops'], makeup: but(MAKEUP, PAINT), marks: but(MARKS, ['plaster', 'tooth']) } },
-  beast: { col: 'beastCol', bit: 'beastBit', no: { face: ['hoops'], makeup: but(MAKEUP, PAINT), marks: but(MARKS, ['scar', 'plaster', 'tooth']), beard: ['broom', 'goatee', 'curl', 'full', 'big'] } },
+  beast: { col: 'beastCol', bit: 'beastBit', no: { face: ['hoops'], makeup: but(MAKEUP, PAINT), marks: but(MARKS, ['scar', 'plaster', 'tooth']), beard: ['goatee', 'full', 'big'], tash: ['broom', 'curl'] } },
 };
 export const kindOf = l => KIND[l.kind] || KIND.human;
 export const fits = (l, slot, id) => !kindOf(l).no?.[slot]?.includes(id);

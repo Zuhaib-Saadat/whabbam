@@ -26,7 +26,7 @@ let built = 0; const ODD = '#8fdc7a'; // a skin no cloth has
   for (const g of ['bells', 'globes']) for (const skin of SKINS) assert(skinned(parts.glove(look({ gloves: g, skin }))(1), skin) > 100, 'no hand holds the ' + g);
 }
 { // everything else once, on a whole boxer
-  for (const s of ['hair', 'hat', 'face', 'back', 'kit', 'beard', 'eyes', 'lashes', 'brows', 'makeup', 'marks']) for (const id of ids(s)) { const c = heroCast(look({ [s]: id })); for (const o of [c.head, c.torso, c.tail, ...Object.values(c.faces)]) if (o) sound(o, s + ' ' + id); built++; }
+  for (const s of ['hair', 'hat', 'face', 'back', 'kit', 'beard', 'tash', 'eyes', 'lashes', 'brows', 'makeup', 'marks']) for (const id of ids(s)) { const c = heroCast(look({ [s]: id })); for (const o of [c.head, c.torso, c.tail, ...Object.values(c.faces)]) if (o) sound(o, s + ' ' + id); built++; }
 }
 { // saves from before: whoever wore or kept the bare chest has the ring shirt with the same trunks and colours, everything else is as it was, and trousers are as the outfit comes
   const was = { skin: '#a9714b', top: 'trunks', topCol: '#3ddbb4', shorts: '#8a4bff', hair: 'fade', gloves: 'classic', height: .7 }, d = box({ club: { coins: 5, look: was }, designs: [{ name: 'Old Joe', look: was }, { name: 'Suit', look: { top: 'star', shorts: '#ff4b4b' } }] }), c = new Club(d, () => ({})), D = new Designs(c);

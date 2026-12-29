@@ -7,7 +7,7 @@ import { shade, mixed, strand, move, on, LOW, HOOD } from './salon.js';
 import * as barber from './barber.js';
 const INK = '#1c0f2e', GOLD = '#ffd23f', CREAM = '#fff4dc', STEEL = '#c9d2e6', DARK = '#1d1638', Q = Math.PI / 2, soft = (x, a, b) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
 const SHUT = new Set(['nap', 'glee', 'ouch']), CLOTH = new Set(['hijab', 'hood']); // moods without open eyes; hats that cover the ears
-const chin = l => l.beard === 'none' && l.face !== 'ninja' && l.hat !== 'hijab'; // his jaw can be seen: only then it may be another shape than the one all beards and masks are made for
+const chin = l => l.beard === 'none' && !['broom', 'curl'].includes(l.tash) && l.face !== 'ninja' && l.hat !== 'hijab'; // his jaw can be seen: only then it may be another shape than the one all beards and masks are made for
 const head = (l, f) => { const g = P(ball(.3, 30, 22), l.skin, [0, 0, 0], [1, .95, .97]), p = g.attributes.position; if (f && chin(l)) for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < 0) p.setXYZ(i, ...f(p.getX(i), y, p.getZ(i))); } return g; };
 const nose = l => P(ball(.05, 12, 9), shade(l.skin, -.13), [0, -.03, .3]);
 // a place on the head: a around it (0 is the front), y high, up off it, and something flat that lies there
@@ -47,8 +47,8 @@ export const skull = l => ({
   beast: () => { const mask = l.face === 'ninja', hood = CLOTH.has(l.hat) || l.hat === 'helmet' || l.hat === 'shark'; return [head(l), ...(mask ? [] : [P(ball(1, 18, 13), pale(l), [0, -.105, .245], [.13, .093, .13]), P(ball(.045, 14, 10), '#2a1830', [0, -.048, .362], [1.2, .85, .85])]),
     ...(mask || l.hat === 'hijab' || l.beard !== 'none' ? [] : pair(s => [-.05, -.115, -.17].map((y, i) => P(cone(.045, .13, 7), i % 2 ? pale(l) : l.skin, [s * (.295 - i * .032), y - .02, .07], [1, 1, .6], [0, 0, s * (-1.95 - i * .28)])))), ...(hood || ((LOW.has(l.hat) || ['bunny', 'cat'].includes(l.hat)) && l.bit !== 'flop') ? [] : EARS[l.bit](l))]; },
 }[l.kind || 'human'])().concat(l.kind !== 'beast' && BITS[l.bit] ? BITS[l.bit](l) : []);
-// glasses, noses and moustaches sit further out on a snout
-export const worn = (l, list) => l.kind === 'beast' && ['stache', 'clown'].includes(l.face) ? move(list, [0, l.face === 'clown' ? -.015 : -.01, l.face === 'clown' ? .06 : .105]) : list;
+// glasses and noses sit further out on a snout
+export const worn = (l, list) => l.kind === 'beast' && l.face === 'clown' ? move(list, [0, -.015, .06]) : list;
 
 // ---------------------------------------------------------------- the face
 const round = (s, look, big) => [P(ball(.1 * big, 16, 12), '#fff', [s * .15, .06, .355], [1, 1.2, .5]), P(ball(.052, 12, 8), INK, [s * .129, .06 + look, .397], [1, 1.2, .5])]; // the same as in casts.js

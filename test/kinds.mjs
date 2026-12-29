@@ -12,7 +12,7 @@ const sound = (o, what) => { o.traverse(m => { if (m.isMesh) for (const a of [m.
   for (const kind of OTHERS) assert.deepEqual(gear(look({ kind, gloves: 'pans', kit: 'tape' })), gear(look({ gloves: 'pans', kit: 'tape' }))); // only looks
 }
 { // everybody with everything on his head, and each detail with every hat
-  for (const kind of OTHERS) { for (const s of ['hair', 'hat', 'face', 'beard', 'eyes', 'lashes', 'brows', 'makeup', 'marks']) for (const id of ids(s)) { const h = sound(parts.head(look({ kind, [s]: id })), `${kind} with ${s} ${id}`); for (const f of Object.values(h.faces)) sound(f, `${kind} with ${s} ${id}`); built++; }
+  for (const kind of OTHERS) { for (const s of ['hair', 'hat', 'face', 'beard', 'tash', 'eyes', 'lashes', 'brows', 'makeup', 'marks']) for (const id of ids(s)) { const h = sound(parts.head(look({ kind, [s]: id })), `${kind} with ${s} ${id}`); for (const f of Object.values(h.faces)) sound(f, `${kind} with ${s} ${id}`); built++; }
     for (const bit of ids(KIND[kind].bit)) for (const hat of ids('hat')) { const o = { hat, hair: 'bald', [KIND[kind].bit]: bit }, h = parts.head(look({ kind, ...o })); built++; if (LOW.has(hat) || HOOD.has(hat)) assert(top(h) <= top(parts.head(look(o))) + .012, `${kind} ${bit} comes through the ${hat}`); }
     for (const t of ids('top')) for (const back of ['none', 'cape']) { sound(parts.torso(look({ kind, top: t, back, robotBit: 'key' })), `${kind} in ${t}`); built++; } for (const g of ids('gloves')) sound(parts.glove(look({ kind, gloves: g }))(1), kind + ' ' + g); heroCast(look({ kind })); }
 }

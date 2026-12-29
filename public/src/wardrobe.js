@@ -56,7 +56,6 @@ const HAT = {
 // ---- on the face; the eyes sit at x .11, y .045, z .27
 const FACE = {
   none: () => [], shades: () => [...pair(s => [P(ball(.1, 16, 12), INK, [s * .115, .045, .28], [1.05, .8, .5]), P(ball(.02, 8, 6), '#fff', [s * .115 - .035, .075, .326]), P(box(.02, .03, .3), INK, [s * .285, .06, .13], 1, [0, s * .12, 0])]), P(box(.1, .03, .04), INK, [0, .07, .31])],
-  stache: () => pair(s => [P(ball(.085, 14, 10), '#4a2a1a', [s * .085, -.105, .285], [1.25, .6, .6], [0, 0, s * -.25]), P(ring(.04, .022, 4.6, 12), '#4a2a1a', [s * .195, -.075, .255], 1, [0, 0, s > 0 ? -2.2 : .75])]),
   patch: () => [P(ball(.085, 14, 10), INK, [-.112, .045, .275], [1, 1.05, .5]), P(ring(.305, .014), INK, [0, .06, -.005], [1.01, 1, 1], [Q - .1, .22, 0])],
   clown: () => [P(ball(.085, 16, 12), '#ff3b3b', [0, -.03, .325]), P(ball(.02, 8, 6), '#fff', [-.028, .005, .395])],
   hearts: () => [...pair(s => [P(flat(heartShape(), .1), '#ff4b8b', [s * .12, .04, .285], [.46, .46, .5], [0, s * .2, 0]), P(box(.02, .025, .3), '#ff4b8b', [s * .29, .06, .14], 1, [0, s * .12, 0])]), P(box(.08, .025, .03), '#ff4b8b', [0, .06, .33])],
@@ -162,9 +161,9 @@ const sized = (list, l) => tailor.straight(list, l.top).map(g => g.applyMatrix4(
 export const parts = {
   head(l) { l = suit(l);
     const [low, high] = HAIR[l.hair](l.hairCol, l), hood = HOOD.has(l.hat);
-    const h = toy([...heads.skull(l), ...(hood ? [] : low), ...(LOW.has(l.hat) || hood ? [] : high), ...HAT[l.hat](l.hatCol, l), ...heads.worn(l, FACE[l.face](l)), ...barber.beard(l)]);
+    const h = toy([...heads.skull(l), ...(hood ? [] : low), ...(LOW.has(l.hat) || hood ? [] : high), ...HAT[l.hat](l.hatCol, l), ...heads.worn(l, FACE[l.face](l)), ...barber.beard(l), ...barber.tash(l)]);
     if (l.hat === 'propeller') { h.spin = toy([P(ball(.13, 14, 8), '#ff4b4b', [.13, 0, 0], [1, .12, .35]), P(ball(.13, 14, 8), '#4fb6ff', [-.13, 0, 0], [1, .12, .35]), P(ball(.035, 10, 8), GOLD, [0, .01, 0])], { ink: .012 }); h.spin.position.set(0, .53, -.02); h.add(h.spin); }
-    const c = faces({ brow: LOW.has(l.hat) && !barber.BROWED.has(l.hat) ? 'none' /* they would poke through the hat */ : l.hair === 'bald' && l.beard === 'none' ? '#5a3a2a' : l.hair === 'flame' ? '#ff4b1f' : l.hairCol, x: .15, y: .06, z: .355, r: .1, low: .05, lip: barber.FULL.has(l.beard) && barber.beard(l).length ? [-.24, .03] : undefined, ...heads.face(l) }); for (const f of Object.values(c)) f.scale.setScalar(.74); h.faces = c; return h;
+    const c = faces({ brow: LOW.has(l.hat) && !barber.BROWED.has(l.hat) ? 'none' /* they would poke through the hat */ : l.hair === 'bald' && l.beard === 'none' && l.tash === 'none' ? '#5a3a2a' : l.hair === 'flame' ? '#ff4b1f' : l.hairCol, x: .15, y: .06, z: .355, r: .1, low: .05, lip: barber.FULL.has(l.beard) && barber.beard(l).length ? [-.24, .03] : undefined, ...heads.face(l) }); for (const f of Object.values(c)) f.scale.setScalar(.74); h.faces = c; return h;
   },
   tail(l) { l = suit(l); // swings at the back of his head: the ends of the headband, a ponytail, long hair or a scarf
     const t = [], hair = HOOD.has(l.hat) ? [] : HAIR[l.hair](l.hairCol, l)[2] || [], long = l.hat === 'hijab' ? salon.SCARF(l.hatCol, l) : hair, tilt = m => m.rotateX(.5) /* the hinge leans in by that much */;
