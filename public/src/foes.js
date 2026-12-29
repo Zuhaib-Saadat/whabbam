@@ -119,7 +119,7 @@ export const FOES = {
   },
   // ---- the bosses who are only met on the way (modes.js says when). Each has one rule he or she never breaks, and whoever finds it out always knows what comes next.
   bins: { // recycles: every row and every combo comes back in the opposite order, so after the middle you know the rest
-    title: 'LADY LANDFILL', line: 'REDUCE, REUSE, RE-BRUISE!', rage: 'YOU ARE SO BINNED!', boss: true, hp: 46, dizzyAt: 17, dizzyFor: 2.4, gap: [.8, 1.2],
+    title: 'LADY LANDFILL', line: 'REUSE, RE-BRUISE!', rage: 'YOU ARE SO BINNED!', boss: true, hp: 46, dizzyAt: 17, dizzyFor: 2.4, gap: [.8, 1.2],
     counter: { kind: 'straight', often: 1.1 },
     combos: [ // the same forwards and backwards, and so are the tunes
       c('BOTTLE BANK', 'sL .6 oR 1.8 oR .6 sL', '12 7 7 12'), // clink-clank... clank-clink
@@ -129,7 +129,7 @@ export const FOES = {
     moves: [[p('overhead', .85, 'left'), p('hook', .75, 'right'), p('overhead', .75, 'left')], [p('upper', .8, 'right'), p('straight', .7, 'left'), p('upper', .75, 'right')], [p('straight', .75, 'right'), p('overhead', .75, 'left'), p('straight', .7, 'right')], [p('hook', .85, 'left'), p('upper', .75, 'right'), p('upper', .7, 'right'), p('hook', .75, 'left')], [p('straight', .7, 'left'), p('hook', .7, 'right'), p('overhead', .8, 'left'), p('hook', .7, 'right'), p('straight', .7, 'left')]],
   },
   tide: { // two waves, then he lies in the sun, and the splash after that is always a hook. Three punches wake him early
-    title: 'TIDAL DAVE', line: 'SURF FIRST, SUN LATER!', rage: 'OW! MY SUNBURN!', boss: true, hp: 57, dizzyAt: 19, dizzyFor: 2.4, gap: [.8, 1.2],
+    title: 'TIDAL DAVE', line: 'SURF FIRST, SUN LATER!', rage: 'OW! MY SUNBURN!', boss: true, hp: 53, dizzyAt: 18, dizzyFor: 2.4, gap: [.8, 1.2],
     counter: { kind: 'upper', often: 1.1 },
     combos: [ // the sea: it draws back, and then it comes
       c('HIGH TIDE', 'hL 1.6 oR .6 oL 1.6 hR', '0 7 12 0'), // swell... crash, splash... swell
@@ -139,7 +139,7 @@ export const FOES = {
     moves: [[p('overhead', .85, 'left'), p('overhead', .75, 'right'), nap(1.9, 3), p('hook', .65, 'left')], [p('overhead', .85, 'right'), p('overhead', .75, 'left'), nap(1.9, 3), p('hook', .65, 'right')], [p('upper', .8, 'left'), p('upper', .75, 'right'), nap(1.9, 3), p('hook', .65)], [p('straight', .75, 'right'), p('straight', .7, 'left'), nap(1.9, 3), p('hook', .65)]],
   },
   express: { // runs like a train: the first cars come quickly, and the last one is always late
-    title: 'MISS CONNECTION', line: 'MIND THE GAP!', rage: 'NOW I AM STEAMING!', boss: true, hp: 52, dizzyAt: 19, dizzyFor: 2.4, gap: [1, 1],
+    title: 'MISS CONNECTION', line: 'MIND THE GAP!', rage: 'NOW I AM STEAMING!', boss: true, hp: 55, dizzyAt: 19, dizzyFor: 2.4, gap: [1, 1],
     counter: { kind: 'hook', fake: 'straight', often: 1.1 }, // one goes by, the next one is yours
     combos: [ // on the rails, and then you wait
       c('CLICKETY CLACK', 'sL .6 sR .9 sL .6 sR 2.1 hL', '0 4 0 4 12'), // wheels over the joints of the rails... brakes

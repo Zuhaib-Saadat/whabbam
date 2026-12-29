@@ -2,8 +2,9 @@
 import { FOES } from './foes.js';
 const REGULARS = Object.keys(FOES).filter(n => !FOES[n].boss);
 export const BOSSES = ['bins', 'tide', 'express', 'champ']; // from the easiest to the hardest
-// They take turns: one of the two easiest who have not been here yet, and the champ when all the others have. Then it starts over.
-const boss = sim => { let left = BOSSES.filter(n => !sim.faced?.includes(n)); if (!left.length) { left = BOSSES; sim.faced = null; } const n = left[Math.floor(sim.rand() * Math.min(2, Math.max(1, left.length - 1)))]; (sim.faced ||= []).push(n); return n; };
+// They take turns: one of the two easiest who have not been here yet, and the champ when all the others have. Then it starts over. nextBoss can be asked at any time, so that a place can be ready for them.
+export const nextBoss = sim => { if (sim.due) return sim.due; let left = BOSSES.filter(n => !sim.faced?.includes(n)); if (!left.length) { left = BOSSES; sim.faced = null; } return sim.due = left[Math.floor(sim.rand() * Math.min(2, Math.max(1, left.length - 1)))]; };
+const boss = sim => { const n = nextBoss(sim); sim.due = null; (sim.faced ||= []).push(n); return n; };
 const shuffled = sim => { // the chef first, a boss every fifth round, nobody twice in a row
   if (sim.round === 1) return REGULARS[0]; if (sim.round % 5 === 0) return boss(sim);
   if (!sim.bag?.length) { sim.bag = REGULARS.filter(n => n !== sim.foe?.name); for (let i = sim.bag.length - 1; i > 0; i--) { const j = Math.floor(sim.rand() * (i + 1)); [sim.bag[i], sim.bag[j]] = [sim.bag[j], sim.bag[i]]; } }
