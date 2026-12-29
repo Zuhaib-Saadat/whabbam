@@ -41,7 +41,7 @@ Object.assign(PUNCH, { spin: { hit: .27, len: .56, pts: 0, dmg: 0, zone: 'high' 
 export const CALL = .8, MIN_GAP = .46, ARMOR = .5, READ = { pts: 200, tired: 2.3 };
 // ---- breath. Every punch costs some (nothing while he is helpless), and it comes back slowly after a short rest: about seven seconds from empty to full, so dodging one attack does not fill it. With enough of it nothing changes; below LOW punches get slower, below MISS
 // they can go wide as well. The timed moves, the juggling and the specials never do either, and he never runs out completely.
-export const BREATH = { cost: { jab: .11, body: .12, hook: .14, upper: .17 }, helpless: 0, REST: .7, FILL: .155, dodge: .05, perfect: .14, move: .12, hurt: .7, LOW: .3, MISS: .15, slow: .35, wide: .4, OK: .45 };
+export const BREATH = { cost: { jab: .11, body: .12, hook: .14, upper: .17 }, helpless: 0, REST: .7, FILL: .165, dodge: .05, perfect: .14, move: .12, hurt: .7, LOW: .3, MISS: .15, slow: .35, wide: .4, OK: .45 };
 // ---- gear. It only does something for somebody who is out of breath: below LOW and MISS better gloves are slowed down less and go wide less often. With enough breath
 // all gloves are the same, harm and points always are, and the big moves need no help. acc and speed: by rating, 1 (free) to 4. kit: one thing for the corner.
 export const GEAR = {
