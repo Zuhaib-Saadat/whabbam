@@ -27,7 +27,7 @@ const all = Object.entries(SLOTS).flatMap(([s, v]) => v.items.map(i => ({ s, ...
 }
 { // goals: three a day, the same all day, paid once, new ones tomorrow with nothing carried over or taken away
   let now = new Date(2027, 0, 5, 9); const c = new Club(box(), () => ({}), () => now), first = c.today().map(g => g.i); assert.equal(new Set(first).size, 3); const big = Object.fromEntries(Object.keys(newTally()).map(k => [k, 50000]));
-  const r = c.finish(big); assert.equal(r.goals.length, 3); assert.equal(c.finish(big).goals.length, 0); assert.ok(c.today().every(g => g.done)); assert.equal(c.coins, GIFT + r.total + coinsFor({ ...big }));
+  const r = c.finish(big); assert.equal(r.goals.length, 3); const r2 = c.finish(big); assert.equal(r2.goals.length, 0); assert.ok(c.today().every(g => g.done)); assert.equal(c.coins, GIFT + r.total + r2.total); assert.equal(r2.total, coinsFor({ ...big }) + r2.up.coins); /* new levels pay as well */
   const coins = c.coins; now = new Date(2027, 0, 9, 9); assert.ok(c.today().every(g => !g.done && g.at === 0)); assert.equal(c.coins, coins); const seen = new Set(); for (let d = 1; d < 60; d++) { now = new Date(2027, 1, d); c.today().forEach(g => seen.add(g.i)); } assert.equal(seen.size, GOALS.length); for (const [key] of GOALS) assert.ok(key in newTally(), key);
 }
 { // a save from before the combos existed: today's goals stay as they were, a finished one is not lost and not paid again, and the new totals start at nothing

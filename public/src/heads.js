@@ -5,8 +5,9 @@ import { paint as P, ball, tube, ring, box, cone } from './toy.js';
 import { pair, taper, dots } from './casts.js';
 import { shade, mixed, strand, move, on, LOW, HOOD } from './salon.js';
 import * as barber from './barber.js';
+import { bits } from './prizes.js';
 const INK = '#1c0f2e', GOLD = '#ffd23f', CREAM = '#fff4dc', STEEL = '#c9d2e6', DARK = '#1d1638', Q = Math.PI / 2, soft = (x, a, b) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
-const SHUT = new Set(['nap', 'glee', 'ouch']), CLOTH = new Set(['hijab', 'hood']); // moods without open eyes; hats that cover the ears
+const SHUT = new Set(['nap', 'glee', 'ouch']), CLOTH = new Set(['hijab', 'hood', 'ghost', 'guard']); // moods without open eyes; hats that cover the ears
 const chin = l => l.beard === 'none' && !['broom', 'curl'].includes(l.tash) && l.face !== 'ninja' && l.hat !== 'hijab'; // his jaw can be seen: only then it may be another shape than the one all beards and masks are made for
 const head = (l, f) => { const g = P(ball(.3, 30, 22), l.skin, [0, 0, 0], [1, .95, .97]), p = g.attributes.position; if (f && chin(l)) for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < 0) p.setXYZ(i, ...f(p.getX(i), y, p.getZ(i))); } return g; };
 const nose = l => P(ball(.05, 12, 9), shade(l.skin, -.13), [0, -.03, .3]);
@@ -30,6 +31,7 @@ const FLAT = {
   spots: l => [[-.62, .2, .035], [.75, .13, .045], [.95, .03, .028], [-1.0, .06, .04], [-.85, -.05, .024], [2.3, .02, .05], [-2.5, .08, .055], [3.0, -.08, .04]].map(([a, y, r]) => dab(a, y, shade(l.skin, -.28), r)),
   rust: () => [[-.5, .225, .05, .004], [-.24, .245, .026, .004], [-1.05, -.11, .05, .03], [-.86, -.165, .03, .035], [1.1, -.1, .04, .03], [2.2, .05, .07, .004], [2.5, -.02, .04, .004], [-2.4, .1, .05, .004]].map(([a, y, r, up], i) => { const [x, h, z] = at(a, y), [X, H, Z] = at(a, y, up); return dab(a, y, i % 2 ? '#8f4a22' : '#c9682f', r, .006).translate(X - x, H - h, Z - z); }),
 };
+const won = bits(at, dab); Object.assign(BITS, won.BITS); Object.assign(FLAT, won.FLAT);
 const pale = l => mixed(l.skin, '#fff4dc', .62), pink = l => mixed(l.skin, '#ff8fa8', .6);
 const EARS = { // of a beast. Under a hat that sits low only the floppy ones can be seen, and there is no room for a second pair
   point: l => pair(s => move([P(cone(.1, .24, 14), l.skin, [0, .09, 0], [1, 1, .55]), P(cone(.06, .17, 12), pink(l), [0, .075, .035], [1, 1, .4])], [s * .2, .25, -.02], [-.05, s * .25, s * -.38])),
@@ -45,7 +47,7 @@ export const skull = l => ({
   alien: () => [head(l, (x, y, z) => { const k = 1 - .3 * soft(-y, .02, .24); return [x * k, y, z * (1 - .1 * soft(-y, .08, .26))]; })],
   robot: () => [head(l, (x, y, z) => { const k = 1 + .15 * soft(-y, .02, .14) * Math.abs(Math.sin(2 * Math.atan2(x, z))); return [x * k, Math.max(y, -.25), z * k]; }), shell(shade(l.skin, .4), 1.022, 1.12, .84, 1.86), shell(DARK, 1.034, 1.02, .93, 1.77), P(ball(.034, 12, 9), '#ff5a4d', [0, -.052, .298]), ...(CLOTH.has(l.hat) ? [] : pair(s => [P(tube(.07, .07, .05, 18), shade(l.skin, -.28), [s * .305, -.03, 0], 1, [0, 0, Q]), P(tube(.04, .04, .04, 6), GOLD, [s * .335, -.03, 0], 1, [0, 0, Q])]))],
   beast: () => { const mask = l.face === 'ninja', hood = CLOTH.has(l.hat) || l.hat === 'helmet' || l.hat === 'shark'; return [head(l), ...(mask ? [] : [P(ball(1, 18, 13), pale(l), [0, -.105, .245], [.13, .093, .13]), P(ball(.045, 14, 10), '#2a1830', [0, -.048, .362], [1.2, .85, .85])]),
-    ...(mask || l.hat === 'hijab' || l.beard !== 'none' ? [] : pair(s => [-.05, -.115, -.17].map((y, i) => P(cone(.045, .13, 7), i % 2 ? pale(l) : l.skin, [s * (.295 - i * .032), y - .02, .07], [1, 1, .6], [0, 0, s * (-1.95 - i * .28)])))), ...(hood || ((LOW.has(l.hat) || ['bunny', 'cat'].includes(l.hat)) && l.bit !== 'flop') ? [] : EARS[l.bit](l))]; },
+    ...(mask || l.hat === 'hijab' || l.beard !== 'none' ? [] : pair(s => [-.05, -.115, -.17].map((y, i) => P(cone(.045, .13, 7), i % 2 ? pale(l) : l.skin, [s * (.295 - i * .032), y - .02, .07], [1, 1, .6], [0, 0, s * (-1.95 - i * .28)])))), ...(hood || ((LOW.has(l.hat) || ['bunny', 'cat'].includes(l.hat)) && l.bit !== 'flop') ? [] : (EARS[l.bit] || EARS.round)(l)), ...(l.bit === 'mane' ? BITS.mane(l) : [])]; },
 }[l.kind || 'human'])().concat(l.kind !== 'beast' && BITS[l.bit] ? BITS[l.bit](l) : []);
 // glasses and noses sit further out on a snout
 export const worn = (l, list) => l.kind === 'beast' && l.face === 'clown' ? move(list, [0, -.015, .06]) : list;
