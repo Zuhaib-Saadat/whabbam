@@ -32,7 +32,7 @@ export const tell = () => { const up = told; told = null; return up ? earned(up,
 export function level(g) {
   const { club } = g, late = club.today() && club.day.all, { level: n, at, need } = levelOf(club.xp), next = REWARDS.filter(r => r.level > n).slice(0, 3);
   g.show(`<h2>YOUR LEVEL</h2><div class="rungs"><div class="mylevel">${shield(n, 'big')}<div><p><b>Level ${n}</b><small>${num(need - at)} XP to level ${n + 1}</small></p>${bar(at, need, `${num(at)} / ${num(need)}`)}</div></div><p class="note">Fights, goals and the gym all give XP.</p>
-    <p class="note">Skill points give a little more: for perfect dodges, counters, big moves and all four hits in the air. ${late ? 'Today they count double, because your four goals are done.' : 'They count double once the four goals of the day are done.'}${club.stats.skill ? ` So far you have made <b>${num(club.stats.skill)}</b>.` : ''}</p>
+    <p class="note">${club.stats.skill ? `<b>${num(club.stats.skill)} skill points</b> so far, from` : 'Skill points come from'} perfect dodges, counters and big moves. ${late ? 'They count double today!' : 'Double once the four goals are done.'}</p>
     ${club.log.length ? `<h3>Last earned</h3><ul class="gains">${club.log.slice(0, 3).map(l => `<li><span>${l.what}</span><b>+${l.xp}</b></li>`).join('')}</ul>` : ''}
     ${next.length ? `<h3>Coming up</h3><div class="wons">${next.map(r => thing(r, 'Level ' + r.level)).join('')}</div>` : ''}<p class="note">Every level also brings ${coin}50.</p></div><button class="btn" id="back">Back</button>`, true);
   g.on('back', g.title); pictures(g, () => level(g));
