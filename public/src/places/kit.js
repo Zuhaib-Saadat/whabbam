@@ -23,7 +23,8 @@ let M = null; const mats = () => M ||= {
 };
 const flag = (g, v) => { g.setAttribute('live', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(v), 1)); return g; };
 const round = geo => { // for the outline: corners pushed out as one, or a box would come apart at its edges
-  const g = geo.clone(), p = g.attributes.position, n = g.attributes.normal, sum = new Map(), key = i => `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`, keys = [];
+  if (/Sphere|Torus/.test(geo.type)) return geo; // no edges to begin with
+  const g = geo.clone(), p = g.attributes.position, n = g.attributes.normal, sum = new Map(), key = i => (Math.round(p.getX(i) * 1e3) * 1e5 + Math.round(p.getY(i) * 1e3)) * 1e5 + Math.round(p.getZ(i) * 1e3), keys = [];
   for (let i = 0; i < p.count; i++) { const k = keys[i] = key(i), s = sum.get(k) || [0, 0, 0]; s[0] += n.getX(i); s[1] += n.getY(i); s[2] += n.getZ(i); sum.set(k, s); }
   for (let i = 0; i < p.count; i++) { const s = sum.get(keys[i]); if (Math.abs(s[0]) + Math.abs(s[1]) + Math.abs(s[2]) > .01) n.setXYZ(i, ...s); } return g;
 };
