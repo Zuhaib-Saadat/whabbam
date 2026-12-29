@@ -1,5 +1,5 @@
 // "Enemy Combo!" stands there exactly as long as a combo of his goes on, whatever ends it, and the switch for the hints takes away words only, never a sign that is needed to play.
-import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict'; import { existsSync, readFileSync } from 'node:fs';
 import { Sim, STEP } from '../public/src/sim.js'; import { FOES } from '../public/src/foes.js'; import { MODES } from '../public/src/modes.js'; import { running, step, apply } from '../public/src/hints.js';
 const REACT = .43, names = Object.keys(FOES), read = f => readFileSync(new URL('../public/' + f, import.meta.url), 'utf8'), body = new Set();
 globalThis.document = { createElement: () => ({ className: '' }), body: { classList: { toggle: (k, v) => v ? body.add(k) : body.delete(k) } } };
@@ -19,6 +19,6 @@ let n = 0; for (const foe of names) FOES[foe].combos.forEach((c, k) => { n++; co
 }
 { // the switch: on unless somebody has switched it off, also for those who saved their settings before there was one
   apply({ hints: true }); assert.ok(!body.has('nohints')); apply({ hints: false }); assert.ok(body.has('nohints')); const main = read('src/main.js'); assert.ok(main.indexOf('hints: true') > 0 && main.indexOf('hints: true') < main.indexOf("...store.get('set', {})"));
-  const css = read('hints.css').split('\n').filter(l => l.startsWith('.nohints')); assert.equal(css.length, 1); assert.ok(css[0].includes(':not(.lesson)'), 'lessons keep their words'); for (const id of ['#enemyCombo', '#cueWord', '.t-up', '.t-spin', '.t-beat', '.say']) assert.ok(css[0].includes(id), id); for (const id of ['cue-', '#tune', 't-air', '.aim', '#meter', '#hearts', '#word']) assert.ok(!css[0].includes(id), id + ' has to stay');
+  if (existsSync(new URL('../public/hints.css', import.meta.url))) { /* npm run report tries the tests on a copy without the style files */ const css = read('hints.css').split('\n').filter(l => l.startsWith('.nohints')); assert.equal(css.length, 1); assert.ok(css[0].includes(':not(.lesson)'), 'lessons keep their words'); for (const id of ['#enemyCombo', '#cueWord', '.t-up', '.t-spin', '.t-beat', '.say']) assert.ok(css[0].includes(id), id); for (const id of ['cue-', '#tune', 't-air', '.aim', '#meter', '#hearts', '#word']) assert.ok(!css[0].includes(id), id + ' has to stay'); }
 }
 console.log(`hints ok: the sign is right for ${n} combos`);
