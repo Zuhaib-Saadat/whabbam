@@ -126,5 +126,5 @@ export class Clocks extends Workout {
 }
 
 // ---------------------------------------------------------------- what the page needs to know. A new exercise is a class above, a file that shows it, and a line here (its picture and its look are in gympage.js)
-export const WORKOUTS = { rope: { name: 'Jump rope', does: 'Hop to the tune', make: Rope }, bag: { name: 'Heavy bag', does: 'Hit what lights up', make: Bag }, clocks: { name: 'Reaction time', does: 'Whack the clock that rings', make: Clocks } };
+export const WORKOUTS = { rope: { name: 'Jump rope', does: 'Hop to the tune', make: Rope }, bag: { name: 'Heavy bag', does: 'Hit what lights up', make: Bag }, clocks: { name: 'Reaction time', does: 'Whack what rings', make: Clocks } };
 export const PRAISE = ['', 'GOOD WORK!', 'STRONG!', 'FLAWLESS!']; // for 1, 2 and 3 marks

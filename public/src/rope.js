@@ -27,7 +27,7 @@ export default {
   close() { if (kit) { kit.group.removeFromParent(); kit.group.visible = false; } },
   start() { squash = 0; tease = false; this.from2 = 0; this.was = 0; this.how = 'round'; soft = 0; },
   // low: 1 while something stands on the lower part of the screen, free: how much of its height is left above that
-  view(g, at, to, low, free) { const c = g.fx.camera, k = Math.tan(c.fov * PI / 360), feet = mix(.8, free - .035, low), d = max((top + .3) / ((feet - mix(.08, .16, low)) * 2 * k), .88 / (k * c.aspect)), h = 2 * k * d; to.set(0, (feet - .5) * h, 1.05); at.set(0, to.y + .8, 1.05 + d); },
+  view(g, at, to, low, free) { const c = g.fx.camera, k = Math.tan(c.fov * PI / 360), feet = mix(.8, free - .035, low), d = max((top + .3) / ((feet - mix(.08, .13, low)) * 2 * k), .88 / (k * c.aspect)), h = 2 * k * d; to.set(0, (feet - .5) * h, 1.05); at.set(0, to.y + .8, 1.05 + d); },
   step(g, w, dt) {
     const me = g.me, B = me.body, h = w.height, j = w.jump, big = j?.big && h > 0, a = w.turn * 2 * PI, whirl = this.from2 > 0 && w.t - this.from2 < ROPE.whirl ? (w.t - this.from2) / ROPE.whirl : -1, rest = (w.over || w.wait > 0) && h <= 0 && whirl < 0, down = w.down !== null ? w.t - w.down : -1, S = me.S; let mood = 'calm';
     me.t += dt; me.trip = null; for (const s of ['left', 'right']) { const q = me.gloves[s]; q.k = 420; q.damp = 27; q.obj.skin.color.setRGB(1, 1, 1); q.obj.skin.emissive.setRGB(0, 0, 0); } me.turn(dt); B.position.set(0, h, 0); B.rotation.set(0, 0, 0); squash = max(0, squash - dt * 6); if (!h && this.was > 0) { squash = 1; me.torso.kick([0, -1.2, 0], [0, 0, 0], [2, -3, 2]); } this.was = h;
