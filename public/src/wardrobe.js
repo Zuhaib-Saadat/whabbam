@@ -4,7 +4,7 @@ import { clamp } from './motion.js';
 import { paint as P, ball, tube, ring, box, cone, toy, toon } from './toy.js';
 import { shoe, faces, heartShape, dots, pair, taper, joeyHead, joeyEyes } from './casts.js';
 import * as salon from './salon.js';
-import { flat, star, shade, deep, strand, bow, move, LOW, HOOD } from './salon.js';
+import { flat, star, shade, deep, strand, bow, move, sit, LOW, HOOD } from './salon.js';
 import * as barber from './barber.js';
 import * as tailor from './tailor.js';
 import * as threads from './threads.js';
@@ -162,7 +162,7 @@ const sized = (list, l) => tailor.straight(list, l.top).map(g => g.applyMatrix4(
 export const parts = {
   head(l) { l = suit(l);
     const [low, high] = HAIR[l.hair](l.hairCol, l), hood = HOOD.has(l.hat);
-    const h = toy([...heads.skull(l), ...(hood ? [] : low), ...(LOW.has(l.hat) || hood ? [] : high), ...HAT[l.hat](l.hatCol, l), ...heads.worn(l, FACE[l.face](l)), ...barber.beard(l), ...barber.tash(l)]);
+    const h = toy([...heads.skull(l), ...(hood ? [] : low), ...(LOW.has(l.hat) || hood ? [] : high), ...sit(l, HAT[l.hat](l.hatCol, l)), ...heads.worn(l, FACE[l.face](l)), ...barber.beard(l), ...barber.tash(l)]);
     if (l.hat === 'propeller') { h.spin = toy([P(ball(.13, 14, 8), '#ff4b4b', [.13, 0, 0], [1, .12, .35]), P(ball(.13, 14, 8), '#4fb6ff', [-.13, 0, 0], [1, .12, .35]), P(ball(.035, 10, 8), GOLD, [0, .01, 0])], { ink: .012 }); h.spin.position.set(0, .53, -.02); h.add(h.spin); }
     const c = faces({ brow: LOW.has(l.hat) && !barber.BROWED.has(l.hat) ? 'none' /* they would poke through the hat */ : l.hair === 'bald' && l.beard === 'none' && l.tash === 'none' ? '#5a3a2a' : l.hair === 'flame' ? '#ff4b1f' : l.hairCol, x: .15, y: .06, z: .355, r: .1, low: .05, lip: barber.FULL.has(l.beard) && barber.beard(l).length ? [-.24, .03] : undefined, ...heads.face(l) }); for (const f of Object.values(c)) f.scale.setScalar(.74); h.faces = c; return h;
   },

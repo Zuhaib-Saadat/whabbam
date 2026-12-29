@@ -54,6 +54,19 @@ export const TIED = new Set(['pony', 'bun', 'pigtails', 'braids', 'buns', 'locs'
 export const LOW = new Set(['cap', 'cowboy', 'propeller', 'viking', 'wizard', 'shark', 'chef', 'nightcap', 'beanie', 'helmet', 'tophat', 'crown', 'party', 'hijab', 'bandana', 'flatcap', 'backcap', 'hood', 'guard', 'helm', 'ghost']); // hides the hair on top
 export const HOOD = new Set(['helmet', 'shark', 'hijab', 'hood', 'ghost']); // hides all of it
 const UP = { afro: .2, curls: .09, flat: .1, spikes: .07, flame: .1, mohawk: .03, pixie: .04, bun: .02 }, lift = l => UP[l.hair] || 0; // how much higher than the head the hair is
+// Where that is not enough, or a hat does not ask: [up, to the front, wider] for this hat on this hair, so that it sits on the hair and not in it. test/hats.mjs measures what can be seen
+export const SIT = {
+  tiara: { sidepart: [.02, 0], shag: [.04, 0], slick: [.04, 0], quiff: [0, .08], flat: [0, .06], long: [.02, 0], mullet: [0, .04], waves: [.02, 0], buns: [.02, 0], plait: [.02, 0] },
+  cat: { sidepart: [.02, 0], afro: [.08, 0], fade: [.12, 0], shag: [.12, 0], slick: [.06, 0], curls: [.02, 0], quiff: [.18, 0], flat: [.04, 0], mullet: [.12, 0], waves: [.02, 0], locs: [.06, 0], topbun: [.06, 0], buns: [.03, .07], flame: [.02, 0] },
+  bunny: { afro: [.02, .22], fade: [0, .08], shag: [0, .06], curls: [0, .12], quiff: [.02, .18], flat: [.06, 0], mullet: [0, .14], locs: [0, .08], flame: [0, .04] }, // hardly up: in a fight they would be in front of the other one's face
+  bow: { fade: [.06, 0], shag: [.04, 0], quiff: [.1, 0], mullet: [.04, 0], buns: [.04, 0], bun: [.02, 0] },
+  band: { pixie: [0, 0, 1.08], sidepart: [0, 0, 1.04], afro: [0, 0, 1.08], shag: [0, 0, 1.08], slick: [0, 0, 1.04], curls: [0, 0, 1.12], quiff: [0, 0, 1.04], waves: [0, 0, 1.04] },
+  laurel: { afro: [0, 0, 1.16], shag: [0, 0, 1.04], curls: [0, 0, 1.12] },
+  halo: { afro: [.08, 0] },
+  bandana: { shag: [0, 0, 1.04] },
+};
+export const sit = (l, list) => { const [y, z, w = 1] = SIT[l.hat]?.[l.hair] || []; if (y === undefined) return list;
+  return list.map((g, i) => { const own = !i && ['cat', 'bunny'].includes(l.hat), k = own ? 1 + y / .31 : 1; /* the hairband under the ears only gets longer: its ends, at .06, stay where they are */ return g.applyMatrix4(new THREE.Matrix4().makeScale(w, k, w).setPosition(0, own ? .06 * (1 - k) : y, own ? 0 : z + .03 * (w - 1))); }); };
 const bloom = (c, at, k, turn) => move([...[0, 1, 2, 3, 4].map(i => P(ball(.038, 7, 5), c, [Math.cos(i * 1.2566) * .042, Math.sin(i * 1.2566) * .042, 0], [1, 1, .5])), P(ball(.028, 8, 6), c === GOLD ? CREAM : GOLD, [0, 0, .015])], at, turn, k);
 export const HAT = {
   bow: (c, l) => move(bow(c, 1.55), l.hair === 'afro' ? [-.27, .56, -.04] : [-.13, .37 + lift(l), -.03], [-.12, 0, .22]),

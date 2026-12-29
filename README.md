@@ -151,7 +151,7 @@ The files in `public/src/`:
 | `counting.js` | the one message per fight for the totals of places |
 | `trial.js` | makes test versions harmless: own progress, no scores sent |
 | `designs.js` | saved looks: keeping them, and their page in the locker room |
-| `salon.js` | how the newer hair, hats, eyes and make-up are built |
+| `salon.js` | how the newer hair, hats, eyes and make-up are built, and `SIT`: how far a hat moves so that it sits on a certain hairstyle and not in it (`test/hats.mjs` measures it) |
 | `barber.js`, `tailor.js` | short hair, beards, tougher eyes and brows, scars, caps; the newer outfits |
 | `casts.js`, `look.js`, `wardrobe.js`, `locker.js` | the boxers' looks, the wardrobe as data, how each item is built, the locker room |
 | `kinds.js`, `heads.js` | the types (human, skeleton, zombie, alien, robot, beast): what fits whom, and how their heads and tails are built |
