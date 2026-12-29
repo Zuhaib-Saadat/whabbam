@@ -120,6 +120,7 @@ export const FOE = {
 export function show(e, g) {
   kit = g; const { me, him, fx, V } = g, calm = g.set.calm, belly = () => { him.world(him.torso, V); V.z += .55; return V; };
   if (e.type === 'punch' && e.kind === 'spin') { me.root.getWorldPosition(V); V.x += me.torso.now[0]; V.y = .05; fx.wave(V, .9, COL.spin, true); }
+  if (e.type === 'dodge' && g.sim.p.opening?.id === 'spin') { me.root.getWorldPosition(V); V.x += me.torso.now[0] * .6; V.y = .05; fx.wave(V, 1.25, COL.spin, true); V.y = .9; fx.spray(V, calm ? 5 : 12, [COL.spin, COL.gut, '#fff'], 2.6, 1); } // only a perfect slip winds him up: the ring on the floor comes together with the arrow
   if (e.type === 'hit' && e.kind === 'body' && !e.special) jelly(him, g.sim.p.flow?.seq.length > 1 ? .2 : .09);
   if (e.type === 'flow' && !g.sim.foe.combo) { // each blow of a row shakes him more than the last
     const n = e.n; me.gloves[g.sim.p.last].kick([0, 0, 0], [0, 0, 0], [5 * n, 5 * n, 5 * n]);

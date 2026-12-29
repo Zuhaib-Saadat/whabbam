@@ -2,6 +2,7 @@
 import { paint, ball, tube, ring, box, cone, toy, toon, starShape } from './toy.js';
 import * as THREE from 'three';
 import { clamp } from './motion.js';
+import { BOSSES } from './bosscasts.js';
 const INK = '#1c0f2e';
 export const glove = (col, cuff, r) => side => toy([paint(ball(r), col, [0, 0, 0], [1, .95, 1.12]), paint(ball(r * .42, 14, 10), col, [side * -r * .72, r * .22, r * .3], [1, .9, 1.35]), paint(tube(r * .7, r * .78, r * .55), cuff, [0, -r * .1, -r * 1.05], 1, [Math.PI / 2, 0, 0]), paint(ring(r * .76, r * .1), '#fff4dc', [0, -r * .1, -r * 1.3])], { mat: toon({ emissive: '#000' }) });
 export const shoe = (col, r) => () => toy([paint(ball(r), col, [0, 0, r * .3], [.85, .62, 1.3]), paint(tube(r * .62, r * .7, r * .8), col, [0, r * .5, -r * .2]), paint(ring(r * .6, r * .1), '#fff4dc', [0, r * .85, -r * .2], 1, [Math.PI / 2, 0, 0])]);
@@ -142,6 +143,7 @@ export const CASTS = {
     };
   },
 };
+Object.assign(CASTS, BOSSES); // the ones who are only met on the way
 
 // What the corner man throws in.
 export const heartShape = () => { const h = new THREE.Shape(); h.moveTo(0, -.2); h.bezierCurveTo(-.3, .02, -.24, .24, -.1, .22); h.bezierCurveTo(-.03, .21, 0, .15, 0, .12); h.bezierCurveTo(0, .15, .03, .21, .1, .22); h.bezierCurveTo(.24, .24, .3, .02, 0, -.2); return h; };

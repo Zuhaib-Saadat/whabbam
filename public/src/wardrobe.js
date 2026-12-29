@@ -5,14 +5,13 @@ import { paint as P, ball, tube, ring, box, cone, toy, toon } from './toy.js';
 import { shoe, faces, heartShape, dots, pair, taper, joeyHead, joeyEyes } from './casts.js';
 import * as salon from './salon.js';
 import { flat, star, shade, deep, strand, bow, move, LOW, HOOD } from './salon.js';
+import * as barber from './barber.js';
+import * as tailor from './tailor.js';
+import { ABC, path, boltShape, flare, body, INK_SHORTS } from './tailor.js';
 const INK = '#1c0f2e', GOLD = '#ffd23f', CREAM = '#fff4dc', Q = Math.PI / 2;
 const dome = (r, k = .5) => new THREE.SphereGeometry(r, 22, 10, 0, Math.PI * 2, 0, Math.PI * k);
 const powShape = () => { const s = burst(.13, .62, 9); s.holes = ABC['!'][0].map(q => new THREE.Path(q.getPoints().map(p => new THREE.Vector2((p.x - .13) * .14, (p.y - .5) * .14)))); return s; };
-const boltShape = () => { const s = new THREE.Shape(); [[.03, .14], [-.08, -.02], [-.01, -.02], [-.04, -.14], [.08, .03], [.01, .03]].forEach(([x, y], i) => s[i ? 'lineTo' : 'moveTo'](x, y)); return s; };
 
-const path = (pts, holes = []) => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(...p))); s.holes = holes.map(h => new THREE.Path(h.map(p => new THREE.Vector2(...p)))); return s; };
-// comic letters, one unit high: [shapes, width]
-const ABC = { B: [[path([[0, 0], [0, 1], [.52, 1], [.74, .84], [.74, .62], [.62, .52], [.8, .4], [.8, .15], [.6, 0]], [[[.25, .62], [.47, .62], [.47, .8], [.25, .8]], [[.25, .2], [.52, .2], [.52, .41], [.25, .41]]])], .8], A: [[path([[0, 0], [.27, 1], [.63, 1], [.9, 0], [.63, 0], [.58, .2], [.32, .2], [.27, 0]], [[[.37, .4], [.53, .4], [.45, .74]]])], .9], M: [[path([[0, 0], [0, 1], [.26, 1], [.49, .56], [.72, 1], [.98, 1], [.98, 0], [.73, 0], [.73, .52], [.49, .12], [.25, .52], [.25, 0]])], .98], '!': [[path([[.02, .32], [-.03, 1], [.29, 1], [.24, .32]]), path([[0, 0], [0, .23], [.26, .23], [.26, 0]])], .28] };
 const burst = (r, k = .72, n = 11) => { const s = new THREE.Shape(); for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI + Q, q = i % 2 ? r * k : r * (1 + (i * 7 % 5 - 2) * .05); s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q * 1.18, Math.sin(a) * q); } return s; }; // like the ones in a comic book
 
 // ---- hair: [close to the head, sticking up, hanging down behind]. Hats that sit low hide the second part. The newer ones are in salon.js
@@ -28,7 +27,7 @@ const HAIR = {
   mohawk: c => [[P(ball(.303), shade(c, -.45), [0, .03, -.03], [1, .97, 1])], [-.95, -.55, -.15, .25, .65, 1.05, 1.45].map((a, i) => P(cone(.11, .36 - Math.abs(i - 2) * .025), c, [0, Math.cos(a) * .42, -Math.sin(a) * .42 + .02], [.5, 1, 1.25], [-a, 0, 0]))],
   flat: c => [cap(c), [P(tube(.33, .28, .3, 22), c, [0, .3, -.03])]],
   flame: c => [[P(ball(.31), '#ff4b1f', [0, .05, -.035], [1.02, .95, 1])], [...[[0, .42, -.02, 0, 0, .56], [-.17, .32, 0, 0, .4, .44], [.17, .32, 0, 0, -.4, .44], [0, .3, -.2, -.6, 0, .48], [-.16, .16, -.22, -.9, .4, .38], [.16, .16, -.22, -.9, -.4, .38]].map(([x, y, z, a, b, h]) => P(cone(.17, h), '#ff4b1f', [x, y, z], 1, [a, 0, b])), ...[[0, .42, .07, .1, 0, .4], [-.12, .32, .1, .1, .3, .3], [.12, .32, .1, .1, -.3, .3], [0, .27, -.3, -.8, 0, .3]].map(([x, y, z, a, b, h]) => P(cone(.11, h), GOLD, [x, y, z], 1, [a, 0, b]))]],
-  ...salon.HAIR,
+  ...salon.HAIR, ...barber.HAIR,
 };
 // ---- hats: low: hides the hair on top. spin: a part that turns by itself
 const HAT = {
@@ -48,7 +47,7 @@ const HAT = {
   tophat: c => [P(tube(.44, .44, .04, 28), INK, [0, .2, -.02], 1, [-.08, 0, .06]), P(tube(.285, .245, .44, 24), '#2b2140', [.02, .42, -.03], 1, [-.08, 0, .06]), P(tube(.262, .256, .09, 24), c, [.01, .27, -.02], 1, [-.08, 0, .06])],
   crown: () => [P(tube(.29, .265, .15, 24), '#ffc21f', [0, .28, -.02]), ...[0, 1, 2, 3, 4, 5, 6].map(i => { const a = i / 7 * Math.PI * 2 + Q; return P(cone(.07, .2, 10), '#ffc21f', [Math.cos(a) * .26, .42, Math.sin(a) * .26 - .02]); }), ...dots([[0, .28, .265], [-.19, .28, .19], [.19, .28, .19], [0, .28, -.3]], .04, '#ff4b4b'), P(ball(.24), '#c21f4a', [0, .33, -.02], [1, .55, 1])],
   halo: () => [P(ring(.23, .035, Math.PI * 2, 28), '#ffe98a', [0, .56, -.04], 1, [Q - .2, 0, 0])],
-  ...salon.HAT,
+  ...salon.HAT, ...barber.HAT,
 };
 // ---- on the face; the eyes sit at x .11, y .045, z .27
 const FACE = {
@@ -87,12 +86,9 @@ const TOP = { star: (t, s) => body(t, s, [P(star(.115), GOLD, [0, .12, -.255], 1
   tutu: t => body(t, t, [P(flare(.2, .43, .13, 13, .06), shade(t, .72), [0, -.2, 0], [1, 1, .95]), P(flare(.22, .53, .075, 15, .06), shade(t, .5), [0, -.145, 0], [1, 1, .95]), P(flare(.22, .41, .06, 12, .06), shade(t, .72), [0, -.09, 0], [1, 1, .95]), ...[...Array(11)].map((_, i) => { const a = i / 11 * Math.PI * 2 + .2; return P(star(.03, .012), GOLD, [Math.sin(a) * .42, -.092, Math.cos(a) * .4], 1, [-Q, 0, a]); }), P(ring(.258, .026), GOLD, [0, -.045, 0], [1, .88, 1], [Q, 0, 0]), ...pair(q => [P(ball(.085, 12, 9), shade(t, .5), [q * .225, .235, 0], [1, .7, 1.1])]), ...[.2, .13, .06].flatMap(y => pair(q => [P(box(.13, .018, .018), CREAM, [0, y, -.226 * Math.sqrt(1 - ((y - .04) / .3) ** 2) - .012], 1, [0, 0, q * .5])])), P(flat(heartShape(), .03), GOLD, [0, .16, .225], [.16, .16, 1], [-.25, 0, 0])], true),
   gown: (t, s, l) => body(t, t, [P(flare(.235, .47, .33, 9, .05), t, [0, -.19, 0], [1, 1, .95]), P(flare(.24, .435, .225, 9, .05), shade(t, .35), [0, -.135, -.008], [1.03, 1, 1]), P(flare(.462, .478, .04, 9, .05), CREAM, [0, -.345, 0], [1.01, 1, .96]), ...[...Array(9)].map((_, i) => { const a = (i + .5) / 9 * Math.PI * 2; return P(ball(.03, 9, 7), i % 2 ? CREAM : GOLD, [Math.sin(a) * .425, -.235, Math.cos(a) * .425]); }), P(ring(.255, .036), GOLD, [0, -.035, 0], [1, .88, 1], [Q, 0, 0]), ...pair(q => [P(ball(.125, 16, 11), shade(t, .35), [q * .255, .215, -.01], [1, .92, 1.02]), P(ring(.075, .02, Math.PI * 2, 16), GOLD, [q * .325, .135, -.01], 1, [0, Q, q * -.75])]), ...[...Array(9)].map((_, i) => { const a = i / 9 * Math.PI * 2; return P(ball(.026, 8, 6), CREAM, [Math.sin(a) * .15, .305 - Math.cos(a) * .012, Math.cos(a) * .12]); }), P(ball(.035, 10, 8), GOLD, [0, .2, .225]), ...(['none', 'wings', 'butterfly'].includes(l.back) ? bow(GOLD, 1.3, 1.25).map(g => g.rotateX(-.42).rotateY(Math.PI).translate(0, .015, -.275)) : [])], true),
   mermaid: (t, s, l) => { const top = shade(t, .62), fin = shade(t, .3), low = -.05; return [P(ball(.27), top, [0, .04, 0], [1, 1.08, .86]), P(taper([[0, -.02, 0], [0, -.14, -.02], [0, -.255, -.16], [0, -.315, -.36], [0, -.26, -.56], [0, -.1, -.7], [0, .03, -.75]], u => .27 * (1 - u) ** 1.15 + .04, 22, 18), t), P(ball(.27), t, [0, -.08, 0], [1.02, .62, .9]), ...pair(q => [P(strand([[q * .005, -.07, -.72], [q * .1, .045, -.78], [q * .23, .16, -.83], [q * .38, .23, -.85]], u => .012 + .1 * Math.sin(Math.PI * (.2 + .8 * u)), u => .03 - .015 * u, { out: [0, .35, -1], n: 14, m: 14, ridge: .3, k: 6 }), fin), P(ball(.12, 12, 9), fin, [q * .27, -.13, -.05], [.9, .55, .3], [0, q * .9, q * -.5])]),
-    ...[[-.005, 12, 0], [-.085, 12, .5], [-.16, 10, 0]].flatMap(([y, n, o]) => [...Array(n)].map((_, i) => { const a = (i + o) / n * Math.PI * 2, r = .272 * Math.sqrt(1 - ((y + .08) / .19) ** 2 * .5); return P(ball(.062, 9, 7), (i + (o ? 1 : 0)) % 2 ? fin : shade(t, .14), [Math.sin(a) * r, y, Math.cos(a) * r * .88], [1, .95, .35], [0, a, 0]); })), P(ring(.268, .024), GOLD, [0, .035, 0], [1, .87, 1], [Q, 0, 0]), P(star(.1), GOLD, [0, .16, -.245], 1, [.25, Math.PI, .2]), P(star(.07), GOLD, [0, .15, .225], 1, [-.25, 0, .2]), ...[...Array(9)].map((_, i) => { const a = i / 9 * Math.PI * 2; return P(ball(.03, 8, 6), CREAM, [Math.sin(a) * .16, .3 - Math.cos(a) * .012, Math.cos(a) * .125]); })]; } };
-const INK_SHORTS = '#2b2140'; // shorts nobody has changed: blue cloth looks better there
-// a skirt: a tube that gets wider and falls in n folds, deeper towards the hem
-const flare = (r0, r1, h, n, k, a = 0, arc = Math.PI * 2) => { const g = new THREE.CylinderGeometry(r0, r1, h, Math.round(arc / Math.PI / 2 * n * 4), 2, arc < 6, a, arc), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), q = 1 + k * Math.cos(Math.atan2(x, z) * n) * (.5 - p.getY(i) / h); p.setX(i, x * q); p.setZ(i, z * q); } g.computeVertexNormals(); return g; };
+    ...[[-.005, 12, 0], [-.085, 12, .5], [-.16, 10, 0]].flatMap(([y, n, o]) => [...Array(n)].map((_, i) => { const a = (i + o) / n * Math.PI * 2, r = .272 * Math.sqrt(1 - ((y + .08) / .19) ** 2 * .5); return P(ball(.062, 9, 7), (i + (o ? 1 : 0)) % 2 ? fin : shade(t, .14), [Math.sin(a) * r, y, Math.cos(a) * r * .88], [1, .95, .35], [0, a, 0]); })), P(ring(.268, .024), GOLD, [0, .035, 0], [1, .87, 1], [Q, 0, 0]), P(star(.1), GOLD, [0, .16, -.245], 1, [.25, Math.PI, .2]), P(star(.07), GOLD, [0, .15, .225], 1, [-.25, 0, .2]), ...[...Array(9)].map((_, i) => { const a = i / 9 * Math.PI * 2; return P(ball(.03, 8, 6), CREAM, [Math.sin(a) * .16, .3 - Math.cos(a) * .012, Math.cos(a) * .125]); })]; },
+  ...tailor.TOP };
 const pompom = (c, at) => [P(ball(.08, 10, 8), c, at), ...[...Array(16)].map((_, i) => { const y = 1 - (i + .5) / 8, r = Math.sqrt(1 - y * y), a = i * 2.4; return P(ball(.034, 7, 5), i % 3 ? c : shade(c, .35), [at[0] + Math.cos(a) * r * .078, at[1] + y * .078, at[2] + Math.sin(a) * r * .078]); })];
-const body = (t, s, extra, bare) => [P(ball(.27), t, [0, .04, 0], [1, 1.08, .86]), P(ball(.265), s, [0, -.12, 0], [1.02, .72, .9]), ...(bare ? [] : [P(ring(.262, .03), CREAM, [0, -.04, 0], [1, .88, 1], [Q, 0, 0])]), ...extra];
 const straps = c => pair(q => [P(ring(.2, .025, 3.4, 16), c, [q * .15, .08, .0], [1.12, 1.15, 1], [0, Q, 0])]);
 // things that keep their own size on every body: how far up and out they sit so that they clear the hair, the hats and the back
 const seat = l => { const k = l.height - .5, big = l.hat === 'helmet' || l.hat === 'shark' || (l.hair === 'afro' && !LOW.has(l.hat)); return [.15 + k * .22 - (big ? .08 : 0), -Math.max(big ? .54 : .46, .232 * deep(l) + .2)]; };
@@ -161,13 +157,13 @@ const sized = (list, x, y, z) => list.map(g => g.applyMatrix4(new THREE.Matrix4(
 export const parts = {
   head(l) {
     const [low, high] = HAIR[l.hair](l.hairCol, l), hood = HOOD.has(l.hat);
-    const h = toy([P(ball(.3), l.skin, [0, 0, 0], [1, .95, .97]), ...(l.hat === 'hijab' ? [] : pair(s => [P(ball(.07, 12, 8), l.skin, [s * .3, -.05, 0])])), P(ball(.05, 12, 9), shade(l.skin, -.13), [0, -.03, .3]), ...(hood ? [] : low), ...(LOW.has(l.hat) || hood ? [] : high), ...HAT[l.hat](l.hatCol, l), ...FACE[l.face](l)]);
+    const h = toy([P(ball(.3), l.skin, [0, 0, 0], [1, .95, .97]), ...(l.hat === 'hijab' ? [] : pair(s => [P(ball(.07, 12, 8), l.skin, [s * .3, -.05, 0])])), P(ball(.05, 12, 9), shade(l.skin, -.13), [0, -.03, .3]), ...(hood ? [] : low), ...(LOW.has(l.hat) || hood ? [] : high), ...HAT[l.hat](l.hatCol, l), ...FACE[l.face](l), ...barber.beard(l)]);
     if (l.hat === 'propeller') { h.spin = toy([P(ball(.13, 14, 8), '#ff4b4b', [.13, 0, 0], [1, .12, .35]), P(ball(.13, 14, 8), '#4fb6ff', [-.13, 0, 0], [1, .12, .35]), P(ball(.035, 10, 8), GOLD, [0, .01, 0])], { ink: .012 }); h.spin.position.set(0, .53, -.02); h.add(h.spin); }
-    const c = faces({ brow: LOW.has(l.hat) && !['helmet', 'hijab'].includes(l.hat) ? 'none' /* they would poke through the hat */ : l.hair === 'bald' ? '#5a3a2a' : l.hair === 'flame' ? '#ff4b1f' : l.hairCol, x: .15, y: .06, z: .355, r: .1, low: .05, art: salon.art(l) }); for (const f of Object.values(c)) f.scale.setScalar(.74); h.faces = c; return h;
+    const c = faces({ brow: LOW.has(l.hat) && !barber.BROWED.has(l.hat) ? 'none' /* they would poke through the hat */ : l.hair === 'bald' && l.beard === 'none' ? '#5a3a2a' : l.hair === 'flame' ? '#ff4b1f' : l.hairCol, x: .15, y: .06, z: .355, r: .1, low: .05, lip: barber.FULL.has(l.beard) && barber.beard(l).length ? [-.24, .03] : undefined, art: barber.art(l) }); for (const f of Object.values(c)) f.scale.setScalar(.74); h.faces = c; return h;
   },
   tail(l) { // swings at the back of his head: the ends of the headband, a ponytail, long hair or a scarf
     const t = [], hair = HOOD.has(l.hat) ? [] : HAIR[l.hair](l.hairCol, l)[2] || [], long = l.hat === 'hijab' ? salon.SCARF(l.hatCol, l) : hair, tilt = m => m.rotateX(.5) /* the hinge leans in by that much */;
-    if (l.hat === 'band' && l.hair !== 'ribbon') t.push(...[P(ball(.05, 10, 8), l.hatCol), P(box(.075, .28, .025), l.hatCol, [-.05, -.14, 0], 1, [0, 0, -.3]), P(box(.075, .23, .025), l.hatCol, [.05, -.12, 0], 1, [0, 0, .35])].map(g => long.length ? g.translate(0, .03, -.115) : g));
+    if (['band', 'bandana'].includes(l.hat) && l.hair !== 'ribbon') t.push(...[P(ball(.05, 10, 8), l.hatCol), P(box(.075, .28, .025), l.hatCol, [-.05, -.14, 0], 1, [0, 0, -.3]), P(box(.075, .23, .025), l.hatCol, [.05, -.12, 0], 1, [0, 0, .35])].map(g => long.length ? g.translate(0, .03, -.115) : l.hat === 'bandana' ? tilt(g.translate(0, .01, -.06)) : g));
     if (l.hair === 'pony' && !HOOD.has(l.hat)) t.push(P(ball(.07, 12, 9), l.tieCol, [0, .04, 0]), P(ball(.13, 14, 10), l.hairCol, [0, -.08, -.06], [.85, 1.3, .85]), P(cone(.1, .3), l.hairCol, [0, -.28, -.06], 1, [Math.PI, 0, 0]));
     if (l.back === 'joey' && !long.length) t.forEach((g, i) => g.applyMatrix4(new THREE.Matrix4().makeRotationZ(l.hair === 'pony' ? 1.15 : [0, -.75, .75][i]))); /* out of the joey's face */ if (long.length) { t.push(...long); t.forEach(tilt); } return t.length ? toy(t, { ink: .014 }) : null;
   },

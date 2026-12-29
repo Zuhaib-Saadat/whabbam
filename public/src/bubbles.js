@@ -81,15 +81,21 @@ function tell(e, g) {
       const [w, color] = MOVE[e.id], [x, y] = beside(g, g.him.torso, e.id === 'spin' ? e.hand === 'left' : e.hand !== 'left', 6); hud.hush(); /* the row's own points replace those of its last punch */
       bubble(x, y, w, 'burst', { color, pts, big: !!e.stun }); if (e.stun) hud.word(e.name, '', color, .95, 'high'); break; // a row that did not stun him is worth a small word and no title
     }
-    case 'juggle': { const [w, color] = RISE[e.n - 1], [x, y] = beside(g, g.him.torso, e.hand === 'left', -20); bubble(x, y, w, 'burst', { color, big: e.last, pts: '+' + e.pts }); break; }
+    case 'juggle': { const [w, color] = RISE[e.n - 1], [x, y] = beside(g, g.him.torso, e.hand === 'left', -20); bubble(x, Math.min(y, innerHeight * .56) /* never on the timing bar: the next range is already there */, w, 'burst', { color, big: e.last, pts: '+' + e.pts }); break; }
     case 'drop': { const [x, y] = beside(g, g.him.torso, false); bubble(x, y, e.early ? 'TOO SOON!' : 'TOO LATE!', 'cloud'); break; } // so that the next one is better timed
-    case 'parry': { all.forEach(q => { if (q.style === 'cloud') hide(q); }); g.him.world(g.him.head, g.V); const [x, y] = g.at(g.V), a = g.sim.foe.atk; bubble(x + (a.hand === 'left' ? 1 : -1) * innerWidth * .17, y - 74, 'GOTCHA!', 'shout', { ms: 620, top: true }); break; } // short, always high up, because his arrow is already on its way, and never on the side of the glove that comes back
+    case 'evade': { all.forEach(q => { if (q.style === 'cloud') hide(q); }); g.him.world(g.him.head, g.V); const [x, y] = g.at(g.V), a = g.sim.foe.atk; bubble(x + (a.hand === 'left' ? 1 : -1) * innerWidth * .23, y - 108, 'GOTCHA!', 'shout', { ms: 620, top: true }); break; } // short, always high up, because his arrow is already on its way, above your own fist that flies past him, and never on the side of the glove that comes back
     case 'miss': { const [x, y] = beside(g, g.him.head, e.hand !== 'left', 26); bubble(x, y, 'MISS!', 'cloud', { ms: 520 }); break; }
     case 'winded': { if (g.sim.t < puffT) break; puffT = g.sim.t + 20; /* the bar says it every time, this only now and then */ g.me.world(g.me.head, g.V); const [x, y] = g.at(g.V); bubble(x + Math.min(innerWidth * .29, 170), y - 44, 'PUFF! PUFF!', 'cloud', { ms: 900 }); break; }
-    case 'hit': // the points stand on the side of the glove, so the word goes on the other one
+    case 'guard': if (e.read && e.kind) sign(e, g, 'SEEN IT!', g.him.head, true); break;
+    case 'cue': all.forEach(q => { if (q.text === 'SEEN IT!' || q.text === 'MIX IT UP!') hide(q); }); break; // the arrow comes first
+    case 'hit': if (!e.stale) mixed = true; else if (mixed) { mixed = false; sign(e, g, 'MIX IT UP!', g.him.torso, e.hand !== 'left'); }
+      // the points stand on the side of the glove, so the word goes on the other one
       if (e.special ? e.last : g.sim.t - quietT > REST && !e.armor && (e.counter || e.kind === 'upper' || e.kind === 'hook')) { const [w, color] = e.special ? SPECIAL[e.special] : [pick(CLEAN), paint()], [x, y] = beside(g, g.him.head, e.hand !== 'left'); bubble(x, y, w, 'burst', { color, big: !!e.special }); } break;
     case 'hurt': if (e.extra) break; { g.me.world(g.me.head, g.V); const [x, y] = g.at(g.V), left = e.atk.hand !== 'left'; bubble(x + (left ? -1 : 1) * Math.min(innerWidth * .3, 170), y - 30, e.atk.kind === 'kick' ? 'THUMP!' : pick(OUCH), 'burst', { color: '#b388ff' }); break; }
     case 'ko': all.forEach(q => { if (q.style !== 'whabbam') hide(q); }); break; // the K.O. has its own big star
   }
 }
-export function clear() { all.forEach(hide); quietT = puffT = 0; }
+// The two small signs about repeating yourself: each now and then only, not in lessons, and only with time left before his next punch.
+let mixed = true; const signs = {};
+function sign(e, g, text, part, left) { const f = g.sim.foe, t = g.sim.t; if (g.lesson || f.combo || t < (signs[text] || 0) || f.atk?.cued && (f.state === 'wind' || f.state === 'strike') || f.state === 'idle' && f.wait - f.t < .45) return; signs[text] = t + 14; const [x, y] = beside(g, part, left, 10); bubble(x, y, text, 'cloud', { ms: 750, small: true }); }
+export function clear() { all.forEach(hide); quietT = puffT = 0; mixed = true; for (const k in signs) delete signs[k]; }
