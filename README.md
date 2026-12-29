@@ -101,7 +101,7 @@ In the gym a move only counts when you really did it. After two misses the lesso
 
 Every 10 in a row the corner man throws something in: a heart if you are hurt (at most one every 3 opponents), otherwise a power:
 Iron Gloves (double damage), Fire Fists (through guards), Quick Eyes (he slows down) or Golden Gloves (double points).
-The special meter fills by itself and faster with good moves. Haymaker hits hardest, Rocket leaves him dizzy, Hurricane adds eight to the streak.
+The special meter fills only with punches that land: more with the big ones and with combos. A dodge counts too, but comes in with your next hit. Haymaker hits hardest, Rocket leaves him dizzy, Hurricane adds eight to the streak.
 
 ## Join in
 
