@@ -66,7 +66,7 @@ for (const flick of [.05, .2]) for (const eyes of [0, 1]) { // a quick flick is 
 }
 { // every tenth in a row brings a heart when hurt, or else a power, never the same one twice running
   const s = ready(); s.chain = 9; s.p.hp = 3; s.foe.guard = 'low'; hit(s, 'jab'); assert.equal(got(s, 'item')[0].kind, 'heart'); run(s, 1); assert.equal(s.p.hp, 4);
-  s.p.hp = HP; let last = ''; for (let i = 0; i < 12; i++) { s.chain = 9; s.p.buff = null; s.foe.guard = 'low'; s.foe.hp = s.foe.max; s.foe.state = 'idle'; s.foe.wait = 1e9; s.foe.daze = 0; s.events = []; hit(s, 'jab'); run(s, 1); assert.ok(s.p.buff.kind in BUFFS); assert.notEqual(s.p.buff.kind, last); last = s.p.buff.kind; }
+  s.p.hp = HP; let last = ''; for (let i = 0; i < 12; i++) { s.chain = 9; s.p.buff = null; s.foe.guard = 'low'; s.foe.hp = s.foe.max; s.foe.state = 'idle'; s.foe.wait = 1e9; s.foe.daze = 0; s.events = []; hit(s, 'hook'); run(s, 1); assert.ok(s.p.buff.kind in BUFFS); assert.notEqual(s.p.buff.kind, last); last = s.p.buff.kind; }
   const buffed = (kind, f) => { const s = ready(); s.p.buff = { kind, t: 9 }; f(s); };
   buffed('iron', s => { s.foe.guard = 'low'; const h = s.foe.hp; hit(s, 'jab'); assert.equal(h - s.foe.hp, 2); }); buffed('gold', s => { s.foe.guard = 'low'; hit(s, 'jab'); assert.equal(s.score, 100); }); buffed('fire', s => { s.foe.guard = 'high'; hit(s, 'jab'); assert.equal(got(s, 'hit').length, 1); });
   buffed('eyes', s => { const slow = s.lead; s.p.buff = null; assert.ok(slow > s.lead * 1.3); }); buffed('iron', s => { run(s, 9.1); assert.equal(s.p.buff, null); assert.equal(got(s, 'buffEnd').length, 1); });

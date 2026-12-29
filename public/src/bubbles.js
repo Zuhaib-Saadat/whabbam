@@ -81,7 +81,7 @@ function tell(e, g) {
       const [w, color] = MOVE[e.id], [x, y] = beside(g, g.him.torso, e.id === 'spin' ? e.hand === 'left' : e.hand !== 'left', 6); hud.hush(); /* the row's own points replace those of its last punch */
       bubble(x, y, w, 'burst', { color, pts, big: !!e.stun }); if (e.stun) hud.word(e.name, '', color, .95, 'high'); break; // a row that did not stun him is worth a small word and no title
     }
-    case 'juggle': { const [w, color] = RISE[e.n - 1], [x, y] = beside(g, g.him.torso, e.hand === 'left', -20); bubble(x, y, w, 'burst', { color, big: e.last, pts: '+' + e.pts }); break; }
+    case 'juggle': { const [w, color] = RISE[e.n - 1], [x, y] = beside(g, g.him.torso, e.hand === 'left', -20); bubble(x, Math.min(y, innerHeight * .56) /* never on the timing bar: the next range is already there */, w, 'burst', { color, big: e.last, pts: '+' + e.pts }); break; }
     case 'drop': { const [x, y] = beside(g, g.him.torso, false); bubble(x, y, e.early ? 'TOO SOON!' : 'TOO LATE!', 'cloud'); break; } // so that the next one is better timed
     case 'evade': { all.forEach(q => { if (q.style === 'cloud') hide(q); }); g.him.world(g.him.head, g.V); const [x, y] = g.at(g.V), a = g.sim.foe.atk; bubble(x + (a.hand === 'left' ? 1 : -1) * innerWidth * .23, y - 108, 'GOTCHA!', 'shout', { ms: 620, top: true }); break; } // short, always high up, because his arrow is already on its way, above your own fist that flies past him, and never on the side of the glove that comes back
     case 'miss': { const [x, y] = beside(g, g.him.head, e.hand !== 'left', 26); bubble(x, y, 'MISS!', 'cloud', { ms: 520 }); break; }
