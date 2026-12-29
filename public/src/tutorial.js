@@ -332,7 +332,7 @@ export const wayOf = b => b.fake ? 'trick' : b.kind === 'overhead' ? b.hand : { 
 export const tuneOf = c => { let at = 0; return c.beats.map((b, i) => ({ icon: wayOf(b), at: at += i ? b.gap : 0, state: '' })); };
 export class Spar extends Lesson {
   constructor(foe, k) {
-    super(); const d = FOES[foe], c = d.combos[k], real = new Sim(1, { mode: MODES.ladder, rung: LADDER.includes(foe) ? LADDER.indexOf(foe) : LADDER.length - 2 }); this.foe = foe; this.k = k; this.combo = c; this.name = c.name;
+    super(); const d = FOES[foe], c = d.combos[k], real = new Sim(1, { mode: MODES.ladder, rung: Math.max(0, LADDER.indexOf(foe)) }); this.foe = foe; this.k = k; this.combo = c; this.name = c.name;
     this.speed = real.tempo; this.lead = real.lead; /* as fast as in his fight on the ladder */ this.marks = tuneOf(c); this.fails = 0; this.heard = -.5;
     const n = c.beats.filter(b => !b.fake).length, trick = n < c.beats.length; this.steps = [{ say: c.name, sub: 'Listen to the rhythm...', go: trick ? 'Slowly first. ? is a trick: do nothing' : `Slowly first. Dodge all ${n}` }, ...Array.from({ length: NEED }, () => ({ say: c.name, sub: `Now at fight speed! ${NEED} in a row` }))];
   }
