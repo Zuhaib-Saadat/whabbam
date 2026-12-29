@@ -18,6 +18,8 @@ Three modes, fourteen wacky boxers (a kangaroo among them), a gym to learn in, a
 Fights pay coins, each ladder boxer hands over something of his own when you beat him, and trophies unlock the rest. Four goals a day pay extra: an easy one, a medium one, a hard one and one for the gym. About every fifth fight a present waits on the fight page: a mystery outfit for one fight, partly made of things you do not own yet. It is free and waits as long as you like.
 **Levels**: fights, goals, new stars, belts, trophies and the gym all give XP (table in `levels.js`). A fight pays mostly for the time spent boxing, so every mode is worth about the same for a minute; practising in the gym what is known already counts five times a day. A new level brings 50 coins, and about every second one something to wear that cannot be bought, up to level 50 (the levels go on after it). No reward wins a fight: the gloves among them are no better than the shop's. Whoever played before levels existed starts with up to level 12. Nothing is lost by staying away, and levels stay on the phone: they are never sent. The badge in the menu shows the level, what was earned last and what comes next; today's goals and the trophies are under *Goals*.
 
+**Skill points** come only from what has to be mastered: a perfect dodge gives 1, a counter paid back 2, a GUT BUSTER, ONE-TWO-BOOM, Turnaround or WHABBAM! 3, all four hits on a boxer in the air 5 (`SKILL` in `levels.js`). Five of them are worth 1 XP, at most a third of what the fight itself brings. Once the four goals of the day are done they count double, up to half. They are no score and buy nothing, and lessons give none. The result page shows them, the page about the level has the total.
+
 Under **Type** he can be a human, a skeleton, a zombie, an alien, a robot or a beast, each with skin colours and details of its own. Types only change looks. What does not fit one of them (earrings without ears, a beard on a snout) is hidden and comes back with the next type it fits; the dice and the mystery outfit never change the type. Everybody has the same neutral body: shoulders as wide as the hips, and never bare. What makes a boxer look one way or another is what you put on. Trousers go with every outfit that has none of its own; suits and dresses keep theirs. Dumbbells are held in a real hand of the boxer's skin colour.
 Size and clothes never change a fight. Gloves have an accuracy and a speed from 1 to 4, and one thing from the corner kit comes along (more breath, faster rest, better dodges or fewer misses). They only help when you are tired: with breath left, all gloves are equal.
 Nothing costs real money. Everything is kept in the browser, so clearing its data clears the wardrobe too.
@@ -92,6 +94,8 @@ Until it is over he is in his rhythm: punches still score, but do only half the 
 
 A punch that hits you does not end it. You stagger, and until you have dodged one of his punches you can do nothing but dodge. The first two hits of a combo cost a heart each (3 seconds in the 60-Second Rush), further ones only the streak, and he is not worn out at the end. In the gym a hit still stops him, so that you can read what went wrong.
 
+As long as one goes on, a small "Enemy Combo!" stands next to its name. The unnamed rows of punches in between do not count as combos: those a Turnaround does end.
+
 In the 60-Second Rush either of them adds 3 seconds. The combos get faster with the rounds and with your streak, but always keep their shape.
 The kicks of Jabaroo Jack, the kangaroo, have to be slipped to the left or right; ducking does not help.
 
@@ -118,7 +122,7 @@ Want to add something? Open the repository with Claude Code: it reads [CLAUDE.md
 - To add a place, copy a file in `public/src/places/`, change its id, name, colours, light, `boxers` (who is at home there) and `build(k)`, and add it to the list in `places.js`. `?place=yourid` always fights there. `node test/arenas.mjs` checks draw calls, triangles, homes and that nothing blocks the view. The picture for the chooser makes itself.
 - To add a boxer: besides his looks, `guard` in `foes.js` is his way of defending himself (the numbers are explained in `guard.js`), and `ACT` in `counters.js` is how he evades.
 - `public/faces/` holds the portraits, which are pictures of the game's own 3D models. So is the glove in `icon.png`.
-- The picture gets slightly softer by itself on phones that cannot keep up. Settings has an option for less shaking and flashing.
+- The picture gets slightly softer by itself on phones that cannot keep up. Settings has an option for less shaking and flashing, and one that takes away the words that say what to do in a fight ("Enemy Combo!", DUCK!, UPPERCUT!, HIT LOW! and so on). The arrows, the rhythm strip and the timing bar always stay, and so do the words in lessons.
 - Every push to `main` publishes `public/` to GitHub Pages, and every open pull request under `/try/<number>/`. Tilt needs HTTPS, so it works on the published page but not over plain HTTP.
 - What the browser remembers is stored under names that start with `slipslam.`, from before the game was renamed. Changing that would wipe everybody's progress.
 
@@ -160,6 +164,7 @@ The files in `public/src/`:
 | `kinds.js`, `heads.js` | the types (human, skeleton, zombie, alien, robot, beast): what fits whom, and how their heads and tails are built |
 | `levels.js`, `levelpages.js`, `prizes.js` | XP, how long a level takes and what is in it; the badge, the bar, the page about the level and the Goals page; the things that come with a level |
 | `threads.js`, `fists.js` | the newer outfits and the trousers; dumbbells, paws and claws |
+| `hints.js` | "Enemy Combo!", and the switch for the words that say what to do |
 | `endpage.js` | the page after a fight: the buttons always on the screen, the rest as tight as the phone needs |
 | `club.js`, `net.js` | coins, goals and trophies; the shared scores |
 | `gestures.js`, `tilt.js` | the controls |
