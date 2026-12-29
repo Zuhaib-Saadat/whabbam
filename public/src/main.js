@@ -4,6 +4,7 @@ import { Gestures } from './gestures.js';
 import { Tilt } from './tilt.js';
 import { Fighter } from './fighter.js';
 import { Arena } from './arena.js';
+import * as places from './places.js';
 import { Fx } from './fx.js';
 import { hud, BUFF } from './hud.js';
 import { audio } from './audio.js';
@@ -40,7 +41,7 @@ const buzz = p => { if (touch && set.vibrate) try { navigator.vibrate?.(p); } ca
 
 // ---------------------------------------------------------------- scene
 const gl = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .1, 60);
-const arena = new Arena(scene), fx = new Fx(scene, cam), club = new Club(store, () => store.get('ladder', {})), present = new gift.Present(store, club); // present.look: what he has on right now
+const arena = new Arena(scene, gl), fx = new Fx(scene, cam), club = new Club(store, () => store.get('ladder', {})), present = new gift.Present(store, club); // present.look: what he has on right now
 let me = new Fighter(heroCast(club.look), 1.05, -1); scene.add(me.root); me.root.rotation.y = me.face = Math.PI; fx.dress(club.look.sparks);
 function dress(look = present.look) { const old = me; me = new Fighter(heroCast(look), 1.05, -1); me.root.rotation.y = old.root.rotation.y; me.face = old.face; me.t = old.t; scene.remove(old.root); scrap(old.root); scene.add(me.root); fx.dress(look.sparks); }
 const crew = {}; let him; // every opponent is built once and then waits off stage
@@ -83,11 +84,11 @@ let freeze = 0, slow = 0, slowTo = .3, joy = .2; const words = ['', '', 'NICE!',
 const COL = { jab: '#ffd23f', body: '#3ddbb4', hook: '#ff9f1c', upper: '#ff4b4b' }, SIZE = { jab: .42, body: .55, hook: .7, upper: .9 };
 // The toolbox handed to the files that each look after one mechanic.
 const g = {
-  get me() { return me; }, get him() { return him; }, get sim() { return sim; }, get lesson() { return lesson; }, get state() { return state; }, fx, hud, club, present, store, set, touch, V: new THREE.Vector3(), at, buzz, sfx: (n, v) => audio.sfx(n, v), bubble: bubbles.bubble,
+  get me() { return me; }, get him() { return him; }, get sim() { return sim; }, get lesson() { return lesson; }, get state() { return state; }, fx, hud, arena, club, present, store, set, touch, V: new THREE.Vector3(), at, buzz, sfx: (n, v) => audio.sfx(n, v), bubble: bubbles.bubble,
   stop(secs) { freeze = Math.max(freeze, secs); }, slow(secs, to = .3) { slow = secs; slowTo = to; }, joy(v) { joy = Math.max(joy, v); },
   show: (...a) => show(...a), on: (...a) => on(...a), $, face: n => face(n), title: () => title(), modes: () => modes(), fight: o => fight(o), byTouch: () => byTouch(), leave() { state = 'title'; title(); },
   enter: v => enter(v), dress: () => dress(), fit: () => fit(), room, choose: () => choose(), idle: () => idle(), tryOn: k => { idle(); openLocker(mode.id === 'ladder' ? () => { title(); ladder(); } : title, k.split(':')); },
-}, PARTS = [ground, air, calls, counters, breath, hearts, bubbles, gym];
+}, PARTS = [ground, air, calls, counters, breath, hearts, bubbles, gym, places];
 function react(e) {
   if (state === 'play' && !lesson) count(tally, e, sim.foe.d);
   for (const part of PARTS) part.show(e, g);
@@ -142,7 +143,7 @@ function twinkled(v) { fx.pop(v, 1.1, '#fff'); audio.sfx('twinkle'); }
 const ui = $('ui'), best = () => store.get('best', 0); const show = (html, how) => { ui.className = 'on ' + (how === true ? 'dim' : how || ''); ui.innerHTML = html; ui.scrollTop = 0; }, hide = () => { ui.className = ''; ui.textContent = ''; }; const on = (id, f) => (id.nodeType ? id : $(id))?.addEventListener('click', () => { audio.start(); audio.sfx('ui'); f(); });
 let stage = null;
 function idle() { // back from a fight, whatever comes next
-  state = 'title'; hud.show(false); sim = new Sim(Date.now() % 1e6); sim.events = []; lesson = null; hud.lesson(null); partying = false; bare(); if (view !== 'menu' || !stage) { view = 'menu'; stage = new Stage(cast); } audio.boss = false; audio.heat = 0; if (!audio.menu || !audio.playing) { audio.menu = true; audio.play(true); } net.flush();
+  state = 'title'; hud.show(false); sim = new Sim(Date.now() % 1e6); sim.events = []; lesson = null; hud.lesson(null); partying = false; bare(); places.home(g); if (view !== 'menu' || !stage) { view = 'menu'; stage = new Stage(cast); } audio.boss = false; audio.heat = 0; if (!audio.menu || !audio.playing) { audio.menu = true; audio.play(true); } net.flush();
 }
 function title() {
   idle(); const left = club.today().filter(g => !g.done).length;
@@ -171,7 +172,7 @@ function goals() {
 let mode = MODES.gauntlet, rung = 0;
 // teach: true for the first lesson, or { lesson, sim } from the gym: a lesson object and the options for the rules
 async function fight(teach) {
-  audio.start(); hide(); state = 'wait'; await askTilt(); tilt.reset(); lesson = teach === true ? new Tutorial(touch, !byTouch()) : teach?.lesson || null; lesson || present.spent ? bare() : gift.stow(g); bubbles.clear(); sim = new Sim((Date.now() ^ performance.now() * 1000) >>> 0, teach?.sim ? teach.sim : lesson ? { safe: true, foe: 'chef' } : qs.has('foe') && FOES[qs.get('foe')] ? { foe: qs.get('foe') } : { mode, rung, gear: gear(present.look), streak: mode.id === 'ladder' && !practice ? club.enter() : 0 }); hud.reset(sim); hud.lesson(lesson); release = null; if (flying) { flying.mesh.visible = false; flying = null; } hud.show(true); audio.menu = false; audio.heat = 0; audio.play(true); tally = newTally(); partying = false; me.face = 0; me.root.position.set(0, 0, 1.05); cast.ball(false); queue.length = 0; pulse = null; acc = 0; freeze = slow = 0; me.settle(); state = 'play'; resize();
+  audio.start(); hide(); state = 'wait'; await askTilt(); await places.travel(g, qs.has('foe') && !teach ? { mode: 'one', foe: qs.get('foe') } : { mode: mode.id, foe: LADDER[rung], gym: !!teach }); tilt.reset(); lesson = teach === true ? new Tutorial(touch, !byTouch()) : teach?.lesson || null; lesson || present.spent ? bare() : gift.stow(g); bubbles.clear(); sim = new Sim((Date.now() ^ performance.now() * 1000) >>> 0, teach?.sim ? teach.sim : lesson ? { safe: true, foe: 'chef' } : qs.has('foe') && FOES[qs.get('foe')] ? { foe: qs.get('foe') } : { mode, rung, gear: gear(present.look), streak: mode.id === 'ladder' && !practice ? club.enter() : 0 }); hud.reset(sim); hud.lesson(lesson); release = null; if (flying) { flying.mesh.visible = false; flying = null; } hud.show(true); audio.menu = false; audio.heat = 0; audio.play(true); tally = newTally(); partying = false; me.face = 0; me.root.position.set(0, 0, 1.05); cast.ball(false); queue.length = 0; pulse = null; acc = 0; freeze = slow = 0; me.settle(); state = 'play'; resize();
 }
 const cast = { me: () => me, him: () => him, sim: () => sim, look: () => present.look, fx, meet, hide: () => { if (him) him.root.visible = false; }, sfx: (n, v) => audio.sfx(n, v), joy: v => { joy = Math.max(joy, v); }, ball(on, u = 0, k = 0) { const m = toys.gold ||= scene.add(ITEMS.gold()) && scene.children.at(-1); if (flying) return; m.visible = on; if (on) { m.position.set([-.5, .5, 0][k] * (1 - u), 1.35 - u * .25, 4.2 - u * 3.6); m.rotation.set(u * 6, 0, 0); m.scale.setScalar(.9); } } };
 function pause() { if (state !== 'play') return; state = 'pause'; audio.suspend(); hands.clear(); const D = touch ? [['TAP', 'jab'], ['SWIPE UP', 'uppercut'], ['SWIPE SIDE', 'hook'], ['SWIPE DOWN', 'body blow'], byTouch() ? ['STRIP: SIDE', 'slip'] : ['TILT SIDE', 'slip'], byTouch() ? ['STRIP: DOWN', 'duck'] : ['TIP FORWARD', 'duck']] : [['A  D', 'jab'], ['W', 'uppercut'], ['Q  E', 'hook'], ['S', 'body blow'], ['LEFT RIGHT', 'slip'], ['DOWN', 'duck']];
@@ -193,8 +194,8 @@ const choose = () => { on('m-gauntlet', () => { mode = MODES.gauntlet; fight(); 
 function modes() {
   if (present.on) return gift.page(g); // dressed up already: only the fight is missing
   const w = wins(), got = Object.values(w).reduce((a, x) => a + x.stars, 0), card = (id, c, img, t, s) => `<button class="mode" id="m-${id}" style="--c:${c}"><img src="${face(img)}" alt=""><span>${t}<small>${s}</small></span></button>`, b = id => bestOf(id) ? 'Best: ' + num(bestOf(id)) : '';
-  show(`<h2>PICK A FIGHT</h2>${gift.card(g)}${card('gauntlet', '#ff4b4b', 'chef', 'Gauntlet', b('gauntlet') || 'How many can you knock out?')}${card('ladder', '#3d6bff', 'champ', 'Title Ladder', club.row > 1 ? pump() : got ? `${open()} of ${LADDER.length} beaten, ${got} stars` : 'Eleven boxers between you and the belt')}${card('rush', '#1fa98f', 'disco', '60-Second Rush', b('rush') || 'Knockouts win you more time')}${gym.nudge(g)}<div class="pair"><button class="btn" id="back">Back</button><button class="btn" id="learn">The gym</button></div>`, true); on('learn', () => gym.openGym(g));
-  choose(); gift.wire(g); on('back', title);
+  show(`<h2>PICK A FIGHT</h2>${gift.card(g)}${card('gauntlet', '#ff4b4b', 'chef', 'Gauntlet', b('gauntlet') || 'How many can you knock out?')}${card('ladder', '#3d6bff', 'champ', 'Title Ladder', club.row > 1 ? pump() : got ? `${open()} of ${LADDER.length} beaten, ${got} stars` : 'Eleven boxers between you and the belt')}${card('rush', '#1fa98f', 'disco', '60-Second Rush', b('rush') || 'Knockouts win you more time')}${places.card(g)}${gym.nudge(g)}<div class="pair"><button class="btn" id="back">Back</button><button class="btn" id="learn">The gym</button></div>`, true); on('learn', () => gym.openGym(g));
+  choose(); gift.wire(g); places.wire(g); on('back', title);
 }
 function ladder() {
   const w = wins(), n = open(); if (state !== 'title') { state = 'title'; hud.show(false); }
@@ -251,7 +252,7 @@ function tick(real) {
   if (flying) { const q = flying; q.t += dt; const u = Math.min(1, q.t / .8), e = u * u * (3 - 2 * u); me.world(me.head, V); q.mesh.position.set(-2.4 * (1 - e) + V.x * e, .9 + Math.sin(u * Math.PI) * 1.3 + (V.y + .25 - .9) * e, 2.2 * (1 - e) + (V.z + .1) * e); q.mesh.rotation.set(0, q.t * 7, (1 - u) * 1.5); q.mesh.scale.setScalar(.9 + Math.sin(u * Math.PI) * .7); if (u >= 1) { q.mesh.visible = false; flying = null; } }
   if (sim.foe.state === 'nap' && dt && (zz -= dt) <= 0) { zz = .5; him.world(him.head, V); const [x, y] = at(V); hud.pop(x + 50 + Math.random() * 20, y - 30, 'Z', '#cfe0ff', 24 + Math.random() * 16); }
   if (sim.has('fire') && dt && Math.random() < .5) { me.world(me.gloves[Math.random() < .5 ? 'left' : 'right'], V); fx.spray(V, 1, ['#ff7a3d', '#ffd23f'], .6, 1.6); }
-  joy += (.15 + sim.heat * .1 - joy) * Math.min(1, real * .8); arena.step(T, real, joy); fx.step(dt || 0); if (state === 'play') { hud.step(sim, real, tilt, true); breath.step(g, dt); hearts.step(g, dt); }
+  joy += (.15 + sim.heat * .1 - joy) * Math.min(1, real * .8); places.step(g); arena.step(T, real, joy); fx.step(dt || 0); if (state === 'play') { hud.step(sim, real, tilt, true); breath.step(g, dt); hearts.step(g, dt); }
   // camera: drifts with the lean, jumps on hits
   camX += (me.head.now[0] * .3 - camX) * Math.min(1, real * 7); const s = fx.shake * fx.shake * (set.calm ? .015 : .09), menu = state === 'title' || state === 'wait'; menuA += ((menu ? 1 : 0) - menuA) * Math.min(1, real * 3.5);
   const rise = air.camera(g, real); // the view follows a boxer who is sent up
@@ -266,4 +267,4 @@ function tick(real) {
 store.get('best.rush', 0) > club.stats.rush && (club.stats.rush = store.get('best.rush', 0)); club.prizes(); club.trophies(); club.save(); // things already earned before there was a locker room
 meet('chef'); him.root.visible = false; hud.calm = set.calm; document.body.classList.toggle('calm', set.calm); resize(); applyDodge(); title(); requestAnimationFrame(frame);
 Object.keys(FOES).forEach((n, i) => setTimeout(() => { crew[n] ||= recruit(n); }, 500 + i * 180)); // build the others while the menu is up
-if (qs.has('debug')) window.game = { react, g, fight, modes, present, get him() { return him; }, get lesson() { return lesson; },  cam, scene, club, locker, dress, get stage() { return stage; }, get sim() { return sim; }, tilt, gl, get me() { return me; }, tick, get state() { return state; } };
+if (qs.has('debug')) window.game = { react, g, arena, fight, modes, present, get him() { return him; }, get lesson() { return lesson; },  cam, scene, club, locker, dress, get stage() { return stage; }, get sim() { return sim; }, tilt, gl, get me() { return me; }, tick, get state() { return state; } };
