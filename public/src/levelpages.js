@@ -16,7 +16,7 @@ export function earned(up, cls = '') {
   return `<div class="gained ${cls}${big ? ' up' : ''}" data-from="${from.at / from.need}" data-to="${to.at / to.need}" data-ups="${ups}" data-level="${from.level}">${shield(big && calm() ? to.level : from.level)}<div><p><b>+${num(up.xp)} XP</b><small>${num(to.need - to.at)} to level ${to.level + 1}</small></p>${bar(...calm() ? [to.at, to.need] : [from.at, from.need])}</div></div>${big ? `<div class="lvlup"><h3>LEVEL ${to.level}!<span>${coin}+${up.coins}</span></h3>${items.length ? `<div class="wons">${items.slice(-3).map(r => thing(r, 'NEW')).join('')}</div>` : ''}</div>` : ''}`;
 }
 // one line under it: what the skill points of this fight were worth
-export const skill = s => s?.xp ? `<li class="skill"><span>Skill: ${num(s.points)} point${s.points > 1 ? 's' : ''}${s.late ? ', doubled' : ''}</span><span>+${s.xp} XP</span></li>` : '';
+export const skill = s => s?.xp ? `<li class="skill"><span>Skill: ${num(s.points)}<i> point${s.points > 1 ? 's' : ''}</i>${s.late ? ', doubled' : ''}</span><span>+${s.xp} XP</span></li>` : '';
 // The bar fills up to where it is now, through every new level. Called once the page is there; again: where to go back to
 export function run(g, again) {
   pictures(g, again); for (const e of document.querySelectorAll('.gained')) {

@@ -13,4 +13,6 @@
 .t2 .loans canvas { max-width: 44px; } .t2 .prize:not(.panel) { padding: 3px 10px; font-size: 16px; } .t2 .prize .belt { width: 60px; } .t2 .acts .btn { margin-top: 6px; padding: 7px 4px; font-size: 17px; } .t2 .acts .btn.main { padding: 7px; font-size: 27px; }
 /* third step: the four numbers go, they are the least of the news */
 .t3 .stats { display: none; } .t3 .note:not(#rank):not(.open) { font-size: 13px; } .t3 .tale > .face { width: 48px !important; height: 48px; } .t3 .tale .big { font-size: 38px; } .t3 h2 { font-size: 29px; } .t3 .acts:has(#go:not(.main)) { display: flex; flex-wrap: wrap; gap: 0 7px; } .t3 .acts:has(#go:not(.main)) .pair { display: contents; } .t3 .acts:has(#go:not(.main)) .btn { flex: 1; width: auto; padding: 8px 2px; font-size: 15px; } .t3 .acts:has(#go:not(.main)) .btn.main { flex: 0 0 100%; padding: 7px; font-size: 27px; }
+/* fourth step: the line about the skill points goes, the page about the level has it as well */
+.skill i { font-style: normal; } .t3 .skill i, .t4 .spoils .skill { display: none; }
 @media (max-height: 450px) { .end:has(.name:focus-within) .acts { display: none; } } /* the keyboard is up: the field needs the room */
