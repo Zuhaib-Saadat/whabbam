@@ -51,8 +51,8 @@ export const HAIR = {
 export const TIED = new Set(['pony', 'bun', 'pigtails', 'braids', 'buns', 'locs', 'ribbon', 'plait']); // hair with something of the colour tieCol in it
 
 // ---------------------------------------------------------------- headwear
-export const LOW = new Set(['cap', 'cowboy', 'propeller', 'viking', 'wizard', 'shark', 'chef', 'nightcap', 'beanie', 'helmet', 'tophat', 'crown', 'party', 'hijab', 'bandana', 'flatcap', 'backcap']); // hides the hair on top
-export const HOOD = new Set(['helmet', 'shark', 'hijab']); // hides all of it
+export const LOW = new Set(['cap', 'cowboy', 'propeller', 'viking', 'wizard', 'shark', 'chef', 'nightcap', 'beanie', 'helmet', 'tophat', 'crown', 'party', 'hijab', 'bandana', 'flatcap', 'backcap', 'hood']); // hides the hair on top
+export const HOOD = new Set(['helmet', 'shark', 'hijab', 'hood']); // hides all of it
 const UP = { afro: .2, curls: .09, flat: .1, spikes: .07, flame: .1, mohawk: .03, pixie: .04, bun: .02 }, lift = l => UP[l.hair] || 0; // how much higher than the head the hair is
 const bloom = (c, at, k, turn) => move([...[0, 1, 2, 3, 4].map(i => P(ball(.038, 7, 5), c, [Math.cos(i * 1.2566) * .042, Math.sin(i * 1.2566) * .042, 0], [1, 1, .5])), P(ball(.028, 8, 6), c === GOLD ? CREAM : GOLD, [0, 0, .015])], at, turn, k);
 export const HAT = {

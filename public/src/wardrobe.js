@@ -9,6 +9,8 @@ import * as barber from './barber.js';
 import * as tailor from './tailor.js';
 import * as threads from './threads.js';
 import * as fists from './fists.js';
+import * as heads from './heads.js';
+import { suit } from './kinds.js';
 import { ABC, path, boltShape, flare, body, INK_SHORTS } from './tailor.js';
 const INK = '#1c0f2e', GOLD = '#ffd23f', CREAM = '#fff4dc', Q = Math.PI / 2;
 const dome = (r, k = .5) => new THREE.SphereGeometry(r, 22, 10, 0, Math.PI * 2, 0, Math.PI * k);
@@ -49,7 +51,7 @@ const HAT = {
   tophat: c => [P(tube(.44, .44, .04, 28), INK, [0, .2, -.02], 1, [-.08, 0, .06]), P(tube(.285, .245, .44, 24), '#2b2140', [.02, .42, -.03], 1, [-.08, 0, .06]), P(tube(.262, .256, .09, 24), c, [.01, .27, -.02], 1, [-.08, 0, .06])],
   crown: () => [P(tube(.29, .265, .15, 24), '#ffc21f', [0, .28, -.02]), ...[0, 1, 2, 3, 4, 5, 6].map(i => { const a = i / 7 * Math.PI * 2 + Q; return P(cone(.07, .2, 10), '#ffc21f', [Math.cos(a) * .26, .42, Math.sin(a) * .26 - .02]); }), ...dots([[0, .28, .265], [-.19, .28, .19], [.19, .28, .19], [0, .28, -.3]], .04, '#ff4b4b'), P(ball(.24), '#c21f4a', [0, .33, -.02], [1, .55, 1])],
   halo: () => [P(ring(.23, .035, Math.PI * 2, 28), '#ffe98a', [0, .56, -.04], 1, [Q - .2, 0, 0])],
-  ...salon.HAT, ...barber.HAT,
+  ...salon.HAT, ...barber.HAT, ...threads.HOODS,
 };
 // ---- on the face; the eyes sit at x .11, y .045, z .27
 const FACE = {
@@ -158,20 +160,20 @@ const taped = l => { const [r, a, b, y = -.019] = WRIST[l.gloves] || [.168, -.16
 
 const sized = (list, l) => tailor.straight(list, l.top).map(g => g.applyMatrix4(new THREE.Matrix4().makeScale(1 + (l.build - .4) * .75, 1 + (l.height - .5) * .5, deep(l)))); // the neutral frame first, then his own size
 export const parts = {
-  head(l) {
+  head(l) { l = suit(l);
     const [low, high] = HAIR[l.hair](l.hairCol, l), hood = HOOD.has(l.hat);
-    const h = toy([P(ball(.3), l.skin, [0, 0, 0], [1, .95, .97]), ...(l.hat === 'hijab' ? [] : pair(s => [P(ball(.07, 12, 8), l.skin, [s * .3, -.05, 0])])), P(ball(.05, 12, 9), shade(l.skin, -.13), [0, -.03, .3]), ...(hood ? [] : low), ...(LOW.has(l.hat) || hood ? [] : high), ...HAT[l.hat](l.hatCol, l), ...FACE[l.face](l), ...barber.beard(l)]);
+    const h = toy([...heads.skull(l), ...(hood ? [] : low), ...(LOW.has(l.hat) || hood ? [] : high), ...HAT[l.hat](l.hatCol, l), ...heads.worn(l, FACE[l.face](l)), ...barber.beard(l)]);
     if (l.hat === 'propeller') { h.spin = toy([P(ball(.13, 14, 8), '#ff4b4b', [.13, 0, 0], [1, .12, .35]), P(ball(.13, 14, 8), '#4fb6ff', [-.13, 0, 0], [1, .12, .35]), P(ball(.035, 10, 8), GOLD, [0, .01, 0])], { ink: .012 }); h.spin.position.set(0, .53, -.02); h.add(h.spin); }
-    const c = faces({ brow: LOW.has(l.hat) && !barber.BROWED.has(l.hat) ? 'none' /* they would poke through the hat */ : l.hair === 'bald' && l.beard === 'none' ? '#5a3a2a' : l.hair === 'flame' ? '#ff4b1f' : l.hairCol, x: .15, y: .06, z: .355, r: .1, low: .05, lip: barber.FULL.has(l.beard) && barber.beard(l).length ? [-.24, .03] : undefined, art: barber.art(l) }); for (const f of Object.values(c)) f.scale.setScalar(.74); h.faces = c; return h;
+    const c = faces({ brow: LOW.has(l.hat) && !barber.BROWED.has(l.hat) ? 'none' /* they would poke through the hat */ : l.hair === 'bald' && l.beard === 'none' ? '#5a3a2a' : l.hair === 'flame' ? '#ff4b1f' : l.hairCol, x: .15, y: .06, z: .355, r: .1, low: .05, lip: barber.FULL.has(l.beard) && barber.beard(l).length ? [-.24, .03] : undefined, ...heads.face(l) }); for (const f of Object.values(c)) f.scale.setScalar(.74); h.faces = c; return h;
   },
-  tail(l) { // swings at the back of his head: the ends of the headband, a ponytail, long hair or a scarf
+  tail(l) { l = suit(l); // swings at the back of his head: the ends of the headband, a ponytail, long hair or a scarf
     const t = [], hair = HOOD.has(l.hat) ? [] : HAIR[l.hair](l.hairCol, l)[2] || [], long = l.hat === 'hijab' ? salon.SCARF(l.hatCol, l) : hair, tilt = m => m.rotateX(.5) /* the hinge leans in by that much */;
     if (['band', 'bandana'].includes(l.hat) && l.hair !== 'ribbon') t.push(...[P(ball(.05, 10, 8), l.hatCol), P(box(.075, .28, .025), l.hatCol, [-.05, -.14, 0], 1, [0, 0, -.3]), P(box(.075, .23, .025), l.hatCol, [.05, -.12, 0], 1, [0, 0, .35])].map(g => long.length ? g.translate(0, .03, -.115) : l.hat === 'bandana' ? tilt(g.translate(0, .01, -.06)) : g));
     if (l.hair === 'pony' && !HOOD.has(l.hat)) t.push(P(ball(.07, 12, 9), l.tieCol, [0, .04, 0]), P(ball(.13, 14, 10), l.hairCol, [0, -.08, -.06], [.85, 1.3, .85]), P(cone(.1, .3), l.hairCol, [0, -.28, -.06], 1, [Math.PI, 0, 0]));
     if (l.back === 'joey' && !long.length) t.forEach((g, i) => g.applyMatrix4(new THREE.Matrix4().makeRotationZ(l.hair === 'pony' ? 1.15 : [0, -.75, .75][i]))); /* out of the joey's face */ if (long.length) { t.push(...long); t.forEach(tilt); } return t.length ? toy(t, { ink: .014 }) : null;
   },
-  torso(l) { const h = 1 + (l.height - .5) * .5, t = toy([...sized([...threads.dressed(TOP, l), ...(BACK[l.back]?.(l.backCol) || [])], l), ...(RIGID[l.back]?.(l) || []), ...(KIT[l.kit]?.(l) || [])]); t.flaps = (FLAP[l.back]?.(l.backCol, l) || []).map(([m, [x, y, z], s, live, own]) => { m.position.set(x, own ? y : y * h, own ? z : z * deep(l)); t.add(m); return [m, s, live]; }); return t; },
-  glove: l => side => toy([...GLOVE[l.gloves](l.gloveCol, l)(side), ...(l.kit === 'tape' ? taped(l) : [])], { mat: toon({ emissive: '#000' }) }), // each has its own colours, for the powers and specials
+  torso(l) { l = suit(l); const h = 1 + (l.height - .5) * .5, t = toy([...sized([...threads.dressed(TOP, l), ...(BACK[l.back]?.(l.backCol) || []), ...heads.behind(l)], l), ...(RIGID[l.back]?.(l) || []), ...(KIT[l.kit]?.(l) || [])]); t.flaps = (FLAP[l.back]?.(l.backCol, l) || []).map(([m, [x, y, z], s, live, own]) => { m.position.set(x, own ? y : y * h, own ? z : z * deep(l)); t.add(m); return [m, s, live]; }); return t; },
+  glove: l => side => toy([...GLOVE[l.gloves](l.gloveCol, suit(l))(side), ...(l.kit === 'tape' ? taped(l) : [])], { mat: toon({ emissive: '#000' }) }), // each has its own colours, for the powers and specials
   kit: id => toy(TOY[id]()), foot: l => shoe(l.shoes, .12),
 };
 export function heroCast(l) { // only how he looks: what gloves and corner kit do for a tired boxer is up to sim.js
