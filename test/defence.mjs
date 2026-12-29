@@ -1,4 +1,4 @@
-// Two things that belong together: tapping is worth little after the second tap, and the boxers cover the spot that a player keeps hitting. node test/defence.mjs rules | points | ladder
+// Two things that belong together: tapping is worth little after the second tap, and the boxers cover the spot that a player keeps hitting. node test/defence.mjs rules | styles | points | ladder
 import assert from 'node:assert/strict';
 import { Sim, STEP, PUNCH, COMBOS, METER, SPECIAL } from '../public/src/sim.js';
 import { TAPS as TAP, GUARD, ease } from '../public/src/guard.js';
@@ -9,10 +9,11 @@ import { fights, wins } from './balance.mjs';
 const part = process.argv[2] || '', does = p => !part || part === p, all = Object.entries(TAPS), pc = v => Math.round(v * 100) + '%';
 const run = (s, secs, inp) => { for (let t = 0; t < secs - 1e-9; t += STEP) s.step(STEP, inp); }, got = (s, type) => s.events.filter(e => e.type === type);
 // a boxer who just stands there. round 12: nobody is shy any more
+const plain = f => { const was = Object.entries(FOES).map(([n, d]) => [d, d.guard]); for (const [d] of was) delete d.guard; try { return f(); } finally { for (const [d, g] of was) if (g) d.guard = g; } }; // everybody with the same guard
 const ready = ({ round = 12, foe = 'chef', guard = 'low', ...opts } = {}) => { const s = new Sim(3, { foe, ...opts }); run(s, 1.35); s.round = round; s.calm = 1e9; s.foe.hp = s.foe.max = 900; s.foe.wait = 1e9; s.foe.guard = guard; s.events = []; return s; };
 const hit = (s, kind, hand = 'left', gap = .8) => { s.p.breath = 1; s.foe.daze = 0; const n = s.events.length; s.step(STEP, { punch: { kind, hand } }); run(s, gap - STEP); return s.events.slice(n).find(e => ['hit', 'block', 'combo', 'juggle'].includes(e.type)); };
 const off = f => { const was = [TAP.full, GUARD.wits, GUARD.late, TAP.soft]; TAP.full = GUARD.wits = Infinity; GUARD.late = -9; try { return f(); } finally { [TAP.full, GUARD.wits, GUARD.late, TAP.soft] = was; } };
-if (does('rules')) {
+if (does('rules')) plain(() => {
   { // the third tap in a row is worth less, and says so; it still hurts, and costs nobody their streak
     const s = ready(); const tap = () => { s.foe.guard = 'low'; s.foe.guardHits = 0; s.foe.tight = 0; s.foe.mind = null; return hit(s, 'jab'); }, full = PUNCH.jab.pts, less = full * TAP.worth;
     s.chain = 0; let e = tap(); assert.deepEqual([e.pts, e.stale, s.chain], [full, false, 1]); e = tap(); assert.deepEqual([e.pts, e.stale, s.chain], [full, false, 2]);
@@ -53,6 +54,22 @@ if (does('rules')) {
   { // never a wall: whoever looks where he is open, .3 s late like a person, is never stopped three times without a clean hit for long, and gets most of his punches in
     let hits = 0, blocks = 0, most = 0; for (let seed = 1; seed <= 24; seed++) { let gone = 0; const s = new Sim(seed * 7, { mode: MODES.ladder, rung: seed % 11, seed }); play(s, { ...WHO.average, eyes: .3, secs: 90, each: x => { for (const e of x.events) if (e.type === 'block') { blocks++; most = Math.max(most, ++gone); } else if (e.type === 'hit' || e.type === 'combo') { hits++; gone = 0; } } }); } console.log(`somebody who looks: ${pc(blocks / (hits + blocks))} caught, at most ${most} in a row`); assert.ok(blocks / (hits + blocks) < .1); assert.ok(most <= 6, 'in a row: ' + most);
   }
+});
+if (does('styles')) {
+  // He stands there for a second and a half at a time, and one player after another throws a punch every so often. Returns how many of a hundred punches he catches, or how often he reads the player in a hundred punches.
+  const caught = (foe, think, gap = .45, reads = false) => { let n = 0, bl = 0, rd = 0; for (let seed = 1; seed <= 12; seed++) { const s = new Sim(seed, { foe }), m = { i: 0, last: '', at: 0, sees: [] }, g = typeof gap === 'function' ? gap : () => gap; run(s, 1.35); s.round = 12; let next = s.t; while (s.t < 40) { s.calm = 9; s.p.breath = 1; s.foe.hp = s.foe.max; s.foe.daze = s.foe.blocked = 0; s.p.flow = null; s.p.thrown = s.t; s.foe.wait = 1.5; if (s.foe.state === 'idle' && s.foe.t > 1.45) { s.go('recover', { len: .6 }); next = s.t + .75; }
+      m.sees.push(s.foe.guard); const inp = {}; if (s.t >= next && s.foe.state === 'idle') { const kind = think(m.sees.at(-31) /* a quarter of a second late, like a person */, m, s); next = s.t + g(m.i); if (kind) { inp.punch = { kind, hand: m.i++ % 2 ? 'left' : 'right' }; m.last = kind; } } s.step(STEP, inp); for (const e of s.events) if (e.type === 'guard' && e.read && e.kind) rd++; else if (s.foe.state === 'idle' && ['hit', 'block'].includes(e.type)) { n++; if (e.type === 'block') { bl++; m.hit = false; } else m.hit = true; } s.events = []; } } return Math.round(100 * (reads ? rd : bl) / n); };
+  const eyes = (seen, m) => seen === 'high' ? 'body' : ['hook', 'jab', 'upper'][m.i % 3], same = k => () => k, sees = k => seen => seen === 'high' ? 'body' : k, uneven = i => [.35, .62, .44, .75][i % 4], names = Object.keys(FOES), HAB = { 'only jabs': [same('jab')], 'only hooks': [same('hook')], 'hooks, unevenly': [same('hook'), uneven], 'three in turn, evenly': [(_, m) => ['hook', 'jab', 'upper'][m.i % 3]], 'only the body': [same('body')], 'high and low in turns': [(_, m) => m.i % 2 ? 'body' : 'hook'], 'looks for the gap': [eyes], 'and hurries': [eyes, .25] };
+  const mark = Object.fromEntries(names.map(n => [n, Object.values(HAB).map(h => caught(n, ...h))])); console.log('caught of 100: ' + Object.keys(HAB).join(' | ')); for (const n of names) console.log(n.padEnd(8), mark[n].join(' '));
+  const own = names.filter(n => FOES[n].guard); for (const a of own) for (const b of own) if (a < b) { const d = Math.max(...mark[a].map((v, i) => Math.abs(v - mark[b][i]))); assert.ok(d >= 10, `${a} and ${b} feel the same: ${d}`); }
+  // the weakness of each: what a player who has found it out does, and what he does better than. Both without looking at anything else
+  const nth = (secs, f) => (seen, m, s) => s.foe.t > secs ? f(seen, m) : null, bad = [], WEAK = {
+    chef: [[same('hook')], [same('body')]], disco: [[(_, m, s) => Math.floor((s.foe.t + .12) / .6) % 2 ? 'hook' : 'body'], [same('hook')]], snooze: [[(seen, m) => m.last && m.hit ? m.last : eyes(seen, m)], [same('hook')]], magic: [[nth(.65, eyes)], [eyes]], lumber: [[sees('jab'), .45, true], [sees('hook'), .45, true]],
+    nana: [[sees('hook'), 1.3, true], [sees('hook'), .45, true]], fizz: [[sees('hook'), uneven, true], [sees('hook'), .45, true]], maestro: [[eyes, .45, true], [sees('hook'), .45, true]], roo: [[(_, m) => m.i % 2 ? 'body' : 'hook'], [same('hook')]], champ: [[same('body')], [same('hook')]],
+    bins: [[(_, m, s) => s.foe.t < .6 ? 'hook' : 'body'], [same('hook')]], tide: [[sees('hook')], [(_, m) => m.i % 2 ? 'body' : 'hook']], express: [[sees('upper'), .45, true], [sees('hook'), .45, true]] };
+  for (const [n, [knows, not]] of Object.entries(WEAK)) { const a = caught(n, ...knows), b = caught(n, ...not); console.log(`${n}: ${a} of 100 punches ${knows[2] ? 'read' : 'caught'} for who knows his weakness, ${b} for who does not`); bad.push(...a < b * .8 ? [] : [n]); } assert.deepEqual(bad, [], 'knowing it does not help');
+  { const s = ready({ foe: 'orbit' }); s.foe.tight = STEP / 2; s.foe.mind = null; run(s, STEP); assert.equal(s.foe.guard, 'high'); run(s, .3); hit(s, 'upper'); assert.equal(got(s, 'hit').length, 1, 'the gap is still there while his gloves float over'); hit(s, 'upper'); assert.equal(got(s, 'block').length, 1); }
+  for (const n of names) assert.ok(mark[n].at(-2) <= 25, `${n} is a wall even to somebody who looks: ${mark[n].at(-2)}`);
 }
 if (does('points')) { // together, against the same players without either of them
   const rate = how => fights(how, 14).rate, avg = rate(WHO.average); console.log(`average: ${Math.round(avg)} points a second`);

@@ -1,7 +1,7 @@
 // A beach promenade in the late sun: planks, palms, a big wheel, and a gull that is only here for the chips.
 import { THREE, box, tube, ball, text } from './kit.js';
 export default {
-  id: 'beach', name: 'BEACH WALK', boxers: ['snooze'], sky: ['#4f8fc0', '#8fbccb .35', '#e6c9a0 .56', '#5f9fae'], haze: '#5f93a8', dull: .16, fanMix: .4,
+  id: 'beach', name: 'BEACH WALK', boxers: ['snooze', 'tide'], sky: ['#4f8fc0', '#8fbccb .35', '#e6c9a0 .56', '#5f9fae'], haze: '#5f93a8', dull: .16, fanMix: .4,
   light: { sky: '#fffaf0', ground: '#6a9ac0', power: 2, sun: '#fff0c8', sunPower: 2.2, from: [-3, 7, 4] },
   build(k) {
     k.floor('#b08a62', { pool: '#c99f70', size: 6, edge: '#a08a70' }); for (let i = 0; i < 13; i++) k.line(0, -4.3 + i * .62, 60, .045, '#8a6448'); for (let i = 0; i < 40; i++) k.line((i * .618 % 1 - .5) * 16, -4 + (i % 13) * .62 + .01, .04, .56, '#8a6448');
