@@ -104,6 +104,11 @@ const real = (c, p, n = 1) => { let l = null; for (let i = 0; i < n; i++) { l = 
 }
 { // things that have not been shown come first: nothing for the ring comes back before all of it has been out, and the hats and outfits take turns
   const b = box({ club: { stats: { fights: 9 } } }), c = new Club(b, () => ({})), p = new Present(b, c, rng(3)), ring = [], top = []; for (let i = 0; i < 60; i++) { p.n = 9; p.wear(); const l = p.fought(); ring.push(...l.filter(k => /^(gloves|kit)/.test(k))); if (i < 8) top.push(...l.filter(k => /^(top|hat)/.test(k))); p.off(); }
-  assert.equal(new Set(ring.slice(0, 12)).size, 12); assert.equal(new Set(top).size, top.length); for (let i = 1; i < ring.length; i++) assert.notEqual(ring[i], ring[i - 1]); assert.ok(p.seen.length < 90);
+  assert.equal(new Set(ring.slice(0, 12)).size, 12); assert.equal(new Set(top).size, top.length); for (let i = 1; i < ring.length; i++) assert.notEqual(ring[i], ring[i - 1]); assert.equal(new Set(p.seen).size, p.seen.length); /* it never grows past the catalogue */
+}
+{ // everything that can be lent has a name of its own; beards and marks belong to his face, so they are never lent; every price is one the shop already knows
+  for (const [s, k] of [['top', 'HOW'], ['hair', 'WHAT'], ['hat', 'WHAT']]) { const plain = { top: 'plain', hat: 'none', face: 'none', back: 'none', hair: 'bald', gloves: 'classic', kit: 'none' }, none = title({ ...DEFAULT, ...plain }); for (const i of all.filter(i => i.s === s && (i.cost || i.foe || i.trophy))) assert.notEqual(title({ ...DEFAULT, ...plain, [s]: i.id }), none, k + ' ' + i.id); }
+  const c = new Club(box({ club: { look: { beard: 'full', marks: 'scar' } } }), () => ({})), r = rng(5); assert.equal(c.look.beard, 'full'); for (let i = 0; i < 200; i++) { const { look, news } = mix(c, [], r); assert.equal(look.beard, 'full'); assert.equal(look.marks, 'scar'); assert.ok(!news.some(k => /^(beard|marks)/.test(k))); }
+  let both = 0, beards = 0; for (let i = 0; i < 400; i++) { const o = c.random(r); assert.ok(c.wear(o)); beards += o.beard !== 'none'; both += o.beard !== 'none' && (o.lashes !== 'none' || o.makeup !== 'none'); } assert.equal(both, 0); assert.ok(beards > 60 && beards < 200, beards); // the dice
 }
 const price = all.reduce((a, i) => a + (i.cost || 0), 0); console.log(`club ok: ${all.length} items, ${price} coins for everything on sale`);
