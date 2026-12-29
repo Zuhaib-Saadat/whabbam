@@ -7,6 +7,7 @@ import { Arena } from './arena.js';
 import { Fx } from './fx.js';
 import { hud, BUFF } from './hud.js';
 import { audio } from './audio.js';
+import { sound } from './sound.js';
 import { net, cleanName, NAME_MAX } from './net.js';
 import { Tutorial } from './tutorial.js';
 import { ITEMS } from './casts.js';
@@ -29,10 +30,12 @@ import * as gym from './gym.js';
 import * as gift from './present.js';
 import * as tips from './tips.js';
 import { NAME, logo } from './brand.js';
+import { SAVES } from './trial.js';
 
 const $ = id => document.getElementById(id), qs = new URLSearchParams(location.search);
-const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('slipslam.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('slipslam.' + k, JSON.stringify(v)); } catch {} } };
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(SAVES + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(SAVES + k, JSON.stringify(v)); } catch {} } };
 const set = { dodge: 'tilt', need: 12, swipe: 26, music: .7, sfx: .8, vibrate: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, ...store.get('set', {}) }, touch = matchMedia('(pointer:coarse)').matches || qs.has('touch');
+sound(set, store, audio);
 const buzz = p => { if (touch && set.vibrate) try { navigator.vibrate?.(p); } catch {} };
 
 // ---------------------------------------------------------------- scene
@@ -52,7 +55,7 @@ const at = v => { W.copy(v).project(cam); return [(W.x + 1) / 2 * innerWidth, (1
 
 // ---------------------------------------------------------------- input
 let tally = newTally(), partying = false, state = 'title', sim = new Sim(1), punch = null, pulse = null, release = null, lesson = null, wantTilt = false, sensorAt = 0, askedAt = 0; const tilt = new Tilt(set.need), keys = new Set(), queue = [];
-const hands = new Gestures(e => { if (state !== 'play') return; if (e.dodge) pulse = { dir: e.dodge, t: .5 }; else if (e.release) release = e.release; else queue.push({ kind: e.punch, hand: e.hand }); }, { swipe: set.swipe, ready: () => state === 'play' && (sim.p.meter >= 1 || !!sim.p.charge) });
+const hands = new Gestures(e => { if (state !== 'play') return; if (e.dodge) pulse = { dir: e.dodge, t: .5 }; else if (e.release) release = e.release; else queue.push({ kind: e.punch, hand: e.hand }); }, { swipe: set.swipe, ready: () => state === 'play' && (sim.p.meter >= 1 || !!sim.p.charge), dodging: () => !!sim.foe.atk?.cued && ['wind', 'strike'].includes(sim.foe.state) });
 const byTouch = () => touch && (set.dodge === 'touch' || (wantTilt === false && set.dodge === 'tilt' && askedAt > 0));
 function applyDodge() { const t = byTouch(); hands.o.strip = t ? .17 : 0; hands.o.swipe = set.swipe; tilt.need = set.need; hud.touch(t || !touch); $('strip').hidden = !touch; }
 function onTilt(e) { if (e.beta == null) return; sensorAt = performance.now(); if (!wantTilt && set.dodge === 'tilt') { wantTilt = true; tilt.reset(); applyDodge(); } /* a sensor that woke up late */ if (state === 'play') tilt.feed(e.alpha, e.beta, e.gamma, sensorAt / 1000); }
@@ -64,7 +67,7 @@ async function askTilt() {
   applyDodge(); if (!ok) hud.word('NO TILT', 'SWIPE THE BOTTOM STRIP TO DODGE', '#fff4dc', 2.6);
 }
 let grip = null; // turning your boxer round with a finger, or poking him
-document.addEventListener('pointerdown', e => { if (state === 'title') { audio.start(); if (!audio.playing) { audio.menu = true; audio.heat = 0; audio.play(true); } if (e.target === $('view')) grip = { x: e.clientX, y: e.clientY, far: 0 }; } if (state === 'play' && !e.target.closest('button')) { hands.down(e.pointerId, e.clientX, e.clientY, e.timeStamp / 1000); } });
+document.addEventListener('pointerdown', e => { if (state === 'title') { if (e.target === $('view')) grip = { x: e.clientX, y: e.clientY, far: 0 }; } if (state === 'play' && !e.target.closest('button')) { hands.down(e.pointerId, e.clientX, e.clientY, e.timeStamp / 1000); } });
 document.addEventListener('pointermove', e => { if (grip) { const d = e.clientX - grip.x; grip.x = e.clientX; grip.far += Math.abs(d); if (view === 'locker') locker.yaw += d * .012; } for (const q of e.getCoalescedEvents?.() || []) hands.move(e.pointerId, q.clientX, q.clientY); hands.move(e.pointerId, e.clientX, e.clientY); });
 document.addEventListener('pointerup', e => { if (grip && grip.far < 8 && state === 'title') { const y = grip.y / innerHeight; if (view === 'menu' ? y > .28 && y < .8 : y < .5) view === 'menu' ? stage.poke() : (bounce(), burst()); } grip = null; }); document.addEventListener('pointercancel', () => { grip = null; });
 document.addEventListener('pointerup', e => hands.up(e.pointerId, e.clientX, e.clientY)); document.addEventListener('pointercancel', e => hands.cancel(e.pointerId));
@@ -139,7 +142,7 @@ function twinkled(v) { fx.pop(v, 1.1, '#fff'); audio.sfx('twinkle'); }
 const ui = $('ui'), best = () => store.get('best', 0); const show = (html, how) => { ui.className = 'on ' + (how === true ? 'dim' : how || ''); ui.innerHTML = html; ui.scrollTop = 0; }, hide = () => { ui.className = ''; ui.textContent = ''; }; const on = (id, f) => (id.nodeType ? id : $(id))?.addEventListener('click', () => { audio.start(); audio.sfx('ui'); f(); });
 let stage = null;
 function idle() { // back from a fight, whatever comes next
-  state = 'title'; hud.show(false); sim = new Sim(Date.now() % 1e6); sim.events = []; lesson = null; hud.lesson(null); partying = false; bare(); if (view !== 'menu' || !stage) { view = 'menu'; stage = new Stage(cast); } audio.menu = true; audio.boss = false; audio.heat = 0; audio.play(true); net.flush();
+  state = 'title'; hud.show(false); sim = new Sim(Date.now() % 1e6); sim.events = []; lesson = null; hud.lesson(null); partying = false; bare(); if (view !== 'menu' || !stage) { view = 'menu'; stage = new Stage(cast); } audio.boss = false; audio.heat = 0; if (!audio.menu || !audio.playing) { audio.menu = true; audio.play(true); } net.flush();
 }
 function title() {
   idle(); const left = club.today().filter(g => !g.done).length;
@@ -224,7 +227,7 @@ function over() {
   if (!run || practice) return; const tell = () => { const r = $('rank'); if (r && net.state === 'sent' && net.rank) r.textContent = `World rank ${net.rank}` + (id === 'ladder' ? ' on the ladder' : top ? '' : `. Your best: ${num(bestOf(id))}`); };
   const sent = net.submit(run); if (net.name) sent.then(tell); else askName(() => net.flush().then(tell));
 }
-$('skip').addEventListener('click', () => { if (!lesson?.end) store.set('taught', true); leaveLesson(); }); document.addEventListener('visibilitychange', () => { if (state === 'pause') return; if (document.hidden) audio.suspend(); else audio.resume(); });
+$('skip').addEventListener('click', () => { if (!lesson?.end) store.set('taught', true); leaveLesson(); }); audio.listen(document);
 $('pause').addEventListener('click', pause); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('resize', resize); window.gameBusy = () => state === 'play' || state === 'pause';
 
 // ---------------------------------------------------------------- loop
