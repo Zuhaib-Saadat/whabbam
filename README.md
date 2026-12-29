@@ -4,9 +4,9 @@ A 3D arcade boxing game for phones, played with taps, swipes and tilting the pho
 
 **Play it: https://zuhaib-saadat.github.io/whabbam/** (the old address, `/slip-slam/`, forwards here; the small repository `slip-slam` does that)
 
-Three modes, eleven wacky boxers (a kangaroo among them), a gym to learn in, and a scoreboard for each mode:
+Three modes, fourteen wacky boxers (a kangaroo among them), a gym to learn in, and a scoreboard for each mode:
 
-- **Gauntlet**: boxers in a random order, a boss every fifth round, five hearts for the whole run.
+- **Gauntlet**: boxers in a random order, a boss every fifth round, five hearts for the whole run. Lady Landfill, Tidal Dave and Miss Connection take turns, and the Grand Champ comes when you have met all three. Each keeps to one rule: Lady Landfill throws everything back in the opposite order, Tidal Dave lies down after two waves and always wakes with a hook, and Miss Connection's last car is always late.
 - **Title Ladder**: every boxer in order, full hearts each time. No hits taken earns three stars, one or two hits earn two. Your ladder score is the sum of your best fights.
 - **60-Second Rush**: no hearts, only time. Being hit costs 3 seconds, a knockout wins 5 (10 for the boss), getting through an opponent's combo or breaking it wins 3.
 
@@ -88,7 +88,7 @@ Until it is over he is in his rhythm: punches still score, but do only half the 
 In the 60-Second Rush either of them adds 3 seconds. The combos get faster with the rounds and with your streak, but always keep their shape.
 The kicks of Jabaroo Jack, the kangaroo, have to be slipped to the left or right; ducking does not help.
 
-**The gym** is under PICK A FIGHT: eight lessons in one path, four for staying on your feet (breath, paying back a counter, seeing stars, being pumped) and four big moves, and sparring against every combo of the boxers you have met, without losing hearts.
+**The gym** is under PICK A FIGHT: eight lessons in one path, four for staying on your feet (breath, paying back a counter, seeing stars, being pumped) and four big moves, and sparring against every combo of the boxers you have met, without losing hearts. Bosses join the sparring once you have met them.
 After a lost fight it offers the lesson for what went wrong, or else the combo that hit you last. On the main menu your boxer gives small tips: tap one for the next, or SHOW ME for the lesson.
 In the gym a move only counts when you really did it. After two misses the lesson helps with slow motion or beeps, then you do it without.
 
@@ -124,6 +124,7 @@ The files in `public/src/`:
 | `guard.js` | how a boxer defends himself, and what a tap is worth |
 | `foes.js` | the opponents as data: attacks, counters, guards, combos and their rhythm |
 | `modes.js` | the game modes |
+| `bosses.js`, `bosscasts.js` | the three Gauntlet bosses: how they announce, evade and get angry; how they look |
 | `fighter.js` | how a boxer stands, punches and gets hit; `motion.js` has the small sums it shares with the files below |
 | `ground.js` | Gut Buster, One-Two-Boom and Turnaround: how they look |
 | `air.js` | WHABBAM! and juggling: flying, falling, and the camera that follows |
