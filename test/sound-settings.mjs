@@ -5,12 +5,12 @@ const param = v => { const p = { events: [], now: v, get value() { return p.now;
   at(t) { return p.events.filter(e => e.t <= t).sort((a, b) => a.t - b.t).at(-1)?.x ?? p.now; } }; return p; }; // at: where the level has settled by then
 const node = () => ({ gain: param(1), frequency: param(0), Q: param(0), pan: param(0), connect: x => x, start() {}, stop() {} });
 globalThis.window = { AudioContext: class { constructor() { Object.assign(this, { sampleRate: 100, destination: {}, createGain() { const g = node(); made.push(g); return g; }, createOscillator: node, createBiquadFilter: node, createBufferSource: node, createStereoPanner: node, createDynamicsCompressor: node, createBuffer: () => ({ getChannelData: () => new Float32Array(100) }), resume() {}, suspend() {} }); } get currentTime() { return ctx.currentTime; } get state() { return ctx.state; } } };
-const saved = new Map(); let heard = []; globalThis.localStorage = { getItem: k => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, String(v)) }; globalThis.addEventListener = (n, f) => { if (n === 'storage') heard.push(f); };
+globalThis.location = { pathname: '/' }; const { SAVES } = await import('../public/src/trial.js'); const saved = new Map(); let heard = []; globalThis.localStorage = { getItem: k => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, String(v)) }; globalThis.addEventListener = (n, f) => { if (n === 'storage') heard.push(f); };
 // The lines of main.js that read the saved settings, as they stand there, so that forgetting to pass them on is noticed too.
 const lines = src('main').split('\n').filter(l => /^(const (store|set) = |sound\()/.test(l)).join('\n'), sound = await import('../public/src/sound.js').then(m => m.sound, () => null); let n = 0;
 async function open(value) { // a page that has just been opened, with this in the store
   if (value !== undefined) saved.set('slipslam.set', value); made.length = 0; heard = []; const { audio } = await import('../public/src/audio.js?' + n++);
-  const set = new Function('audio', 'sound', 'matchMedia', 'qs', 'document', lines + '\nreturn { set, store };')(audio, sound, () => ({ matches: false }), new URLSearchParams(), {}); audio.start(); audio.play(true); const [, music, fx] = made;
+  const set = new Function('SAVES', 'audio', 'sound', 'matchMedia', 'qs', 'document', lines + '\nreturn { set, store };')(SAVES, audio, sound, () => ({ matches: false }), new URLSearchParams(), {}); audio.start(); audio.play(true); const [, music, fx] = made;
   return { audio, ...set, level: (t = ctx.currentTime + 60) => [music.gain.at(t), fx.gain.at(t)], close: () => audio.play(false), tap(k, v) { set.set[k] = v; set.store.set('set', set.set); audio.volume(set.set); } };
 }
 const near = (got, music, sfx, why) => { assert.ok(Math.abs(got[0] - .6 * music) < 1e-9, `${why}: music ${got[0]} instead of ${.6 * music}`); assert.ok(Math.abs(got[1] - 1.3 * sfx) < 1e-9, `${why}: sounds ${got[1]} instead of ${1.3 * sfx}`); };
