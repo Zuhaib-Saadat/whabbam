@@ -157,6 +157,7 @@ The files in `public/src/`:
 | `kinds.js`, `heads.js` | the types (human, skeleton, zombie, alien, robot, beast): what fits whom, and how their heads and tails are built |
 | `levels.js`, `levelpages.js`, `prizes.js` | XP, how long a level takes and what is in it; the badge, the bar, the page about the level and the Goals page; the things that come with a level |
 | `threads.js`, `fists.js` | the newer outfits and the trousers; dumbbells, paws and claws |
+| `endpage.js` | the page after a fight: the buttons always on the screen, the rest as tight as the phone needs |
 | `club.js`, `net.js` | coins, goals and trophies; the shared scores |
 | `gestures.js`, `tilt.js` | the controls |
 | `toy.js`, `icons.js` | simple shapes with dark outlines; the small drawings on the buttons |

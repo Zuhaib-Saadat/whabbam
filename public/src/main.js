@@ -32,6 +32,7 @@ import * as gift from './present.js';
 import * as levels from './levelpages.js';
 import * as tips from './tips.js';
 import * as belts from './beltpages.js';
+import * as endpage from './endpage.js';
 import { NAME, logo } from './brand.js';
 import { SAVES } from './trial.js';
 
@@ -53,7 +54,7 @@ const toys = {}; let flying = null;
 let sharp = 2; const eye = new THREE.Vector3(0, 2.95, 4.85), look = new THREE.Vector3(0, 1.5, -.3), V = new THREE.Vector3(), W = new THREE.Vector3(); let camX = 0, menuA = 1, view = 'menu'; const shot = { d: 9, y: 2.2, shift: 0 }, room = { d: 3.5, shift: 0, y: .74 };
 // your boxer fills the space between the name of the game and the FIGHT button, whatever the screen
 function fit() { const a = ui.querySelector('h1, .who'), b = ui.querySelector('.sill') || $('go'); if (!a || !b) return; const top = (a.offsetTop + a.offsetHeight) / innerHeight - .03, low = b.offsetTop / innerHeight; const tall = Math.max(1.55, me.root.scale.y * me.S.head[1] + new THREE.Box3().setFromObject(me.head.obj).max.y - me.world(me.head, V).y + .1); /* with his hat on */ room.y = (tall - .07) / 2; room.d = Math.max(3.1, Math.min(8, (tall + .07) / Math.max(.15, low - top) / (2 * Math.tan(cam.fov * Math.PI / 360)))); room.shift = .5 - (top + low) / 2; }
-function resize() { const w = innerWidth, h = innerHeight; gl.setPixelRatio(Math.min(sharp, devicePixelRatio || 1)); gl.setSize(w, h, false); cam.aspect = w / h; cam.fov = Math.max(46, Math.atan(Math.tan(13.2 * Math.PI / 180) / cam.aspect) * 360 / Math.PI); cam.updateProjectionMatrix(); fit(); Object.assign(hands.o, { w, h }); const side = touch && w > h && h < 500 && document.activeElement?.tagName !== 'INPUT'; /* a keyboard can make an upright phone look wide */ document.body.classList.toggle('sideways', side); if (side && state === 'play') pause(); }
+function resize() { const w = innerWidth, h = innerHeight; gl.setPixelRatio(Math.min(sharp, devicePixelRatio || 1)); gl.setSize(w, h, false); cam.aspect = w / h; cam.fov = Math.max(46, Math.atan(Math.tan(13.2 * Math.PI / 180) / cam.aspect) * 360 / Math.PI); cam.updateProjectionMatrix(); fit(); endpage.fit(ui); Object.assign(hands.o, { w, h }); const side = touch && w > h && h < 500 && document.activeElement?.tagName !== 'INPUT'; /* a keyboard can make an upright phone look wide */ document.body.classList.toggle('sideways', side); if (side && state === 'play') pause(); }
 const at = v => { W.copy(v).project(cam); return [(W.x + 1) / 2 * innerWidth, (1 - W.y) / 2 * innerHeight]; };
 
 // ---------------------------------------------------------------- input
@@ -223,7 +224,7 @@ function over() {
     const was = bestOf(id); top = sim.score > was; if (top) store.set(id === 'rush' ? 'best.rush' : 'best', sim.score); if (sim.score) run = { mode: id, score: sim.score, kos: sim.kos, streak: sim.bestChain, secs: Math.ceil(sim.t) };
     html = `<h2>${top ? 'NEW BEST!' : id === 'rush' ? 'TIME IS UP' : 'KNOCKED OUT'}</h2><div class="big">${num(sim.score)}</div><p class="note" id="rank">${top ? '' : 'Your best: ' + num(bestOf(id))}</p>${hearts.why()}${spoils()}${run && !net.name ? nameForm : ''}${lent?.length ? '' : statBox()}<button class="btn main" id="go">AGAIN!</button>${loans()}${drill}<div class="pair">${closet()}<button class="btn" id="quit">Main menu</button></div>`;
   }
-  partying = sim.won || top; show(html, true); countUp(); levels.run(g); gift.wireLoans(g); gift.wire(g, idle); on('closet', () => { const want = lent && gift.wish(g, lent); idle(); openLocker(listed() ? toList : title, want?.split(':')); }); on('drill', () => { title(); gym.openGym(g, tip); }); on('go', () => fight()); on('next', () => step(rung + 1)); belts.wireEnd(g, mode.belt || 'title', toList); on('quit', listed() ? toList : title);
+  partying = sim.won || top; show(html, true); endpage.settle(ui); countUp(); levels.run(g); gift.wireLoans(g); gift.wire(g, idle); on('closet', () => { const want = lent && gift.wish(g, lent); idle(); openLocker(listed() ? toList : title, want?.split(':')); }); on('drill', () => { title(); gym.openGym(g, tip); }); on('go', () => fight()); on('next', () => step(rung + 1)); belts.wireEnd(g, mode.belt || 'title', toList); on('quit', listed() ? toList : title);
   if (!run || practice) return; const tell = () => { const r = $('rank'); if (r && net.state === 'sent' && net.rank) r.textContent = `World rank ${net.rank}` + (id === 'ladder' ? ' on the ladder' : top ? '' : `. Your best: ${num(bestOf(id))}`); };
   const sent = net.submit(run); if (net.name) sent.then(tell); else askName(() => net.flush().then(tell));
 }
