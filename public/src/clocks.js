@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import { toy, paint as P, ball, tube, box, ring, cone, starShape } from './toy.js';
 import { PUNCH } from './sim.js';
 import { clamp, mix, ease } from './motion.js';
-import { CLOCKS } from './workouts.js';
+import { CLOCKS } from './workouts.js'; import { RING } from './gymsound.js';
 const { PI, sin, max, min } = Math, X = .7, Y = 1.36, Z = -.55, V = new THREE.Vector3(), INK = '#1c0f2e', SIDES = ['left', 'right'], sign = s => s === 'left' ? -1 : 1;
-let kit = null, side = null, tick = 0, tock = false, nap = 0;
+let kit = null, side = null, bell = 0, tick = 0, tock = false, nap = 0;
 function build() {
   const group = new THREE.Group(), C = '#fff4dc', wood = '#a8764a', dark = '#7a5236', tables = toy(SIDES.flatMap(s => { const x = sign(s) * X; return [P(box(.74, .07, .52), wood, [x, .95, Z]), P(box(.62, .42, .44), dark, [x, .71, Z]), P(box(.52, .15, .03), wood, [x, .8, Z + .225]), P(box(.52, .15, .03), wood, [x, .61, Z + .225]), P(ball(.03, 8, 6), '#ffd23f', [x, .8, Z + .25]), P(ball(.03, 8, 6), '#ffd23f', [x, .61, Z + .25]), ...[-1, 1].map(k => P(tube(.035, .025, .5, 8), dark, [x + k * .25, .25, Z]))]; })); group.add(tables);
   const eyes = (awake, x = .1) => [-1, 1].flatMap(s => awake ? [P(ball(.062, 12, 9), '#fff', [s * x, .05, .15], [1, 1.25, .4]), P(ball(.028, 8, 6), INK, [s * x, .045, .178], [1, 1.2, .4])] : [P(ring(.055, .014, PI, 10), INK, [s * x, .06, .155], [1, .6, 1], [0, 0, PI])]);
@@ -24,7 +24,7 @@ export default {
   face: 0,
   open(g) { kit ||= build(); g.me.root.parent.add(kit.group); kit.group.visible = true; }, close() { if (kit) { kit.group.removeFromParent(); kit.group.visible = false; } },
   start(g) { side = null; tick = 0; nap = 0; g.sim.p.punch = null; for (const s of SIDES) Object.assign(kit.both[s], { t: 9, state: 'sleep' }); },
-  view(g, at, to, low) { const c = g.fx.camera, k = Math.tan(c.fov * PI / 360) * min(1, c.aspect), d = max(4.3, 1.13 / k + .4); at.set(0, mix(2.75, 2.9, low), Z + d + mix(0, .6, low)); to.set(0, mix(1.3, .62, low), Z + .4); },
+  view(g, at, to, low, free) { const c = g.fx.camera, k = Math.tan(c.fov * PI / 360) * min(1, c.aspect), d = max(4.3, 1.13 / k + .4); at.set(0, mix(2.75, 2.9, low), Z + d + mix(0, .6, low)); to.set(0, mix(1.3, .62 + (free - .64) * 2 * Math.tan(c.fov * PI / 360) * d, low), Z + .4); },
   step(g, w, dt) {
     const me = g.me, p = g.sim.p, K = kit, prick = w.on !== null && w.what === 'cactus'; let stars = null;
     for (const [i, s] of SIDES.entries()) {
@@ -34,6 +34,7 @@ export default {
       if (!ringing && !hide && Math.floor((w.t + i * .8) / 1.6) !== Math.floor((w.t - dt + i * .8) / 1.6) && c.t > .8) { const [x, y] = g.at(V.set(sign(s) * X + .18, Y + .45, Z)); g.hud.pop(x, y, 'Z', '#cfe0ff', 19); }
     }
     K.cactus.visible = K.stop.visible = prick; if (prick) { const x = sign(w.side) * X, t = w.t - w.on, z = 1.15 + .25 * max(0, 1 - t / .12); K.cactus.position.set(x, Y - .02, Z + .05); K.cactus.scale.setScalar(z); K.cactus.rotation.z = sin(t * 5) * .06; K.stop.position.set(x, Y + .12, Z - .22); K.stop.scale.setScalar(1 + .15 * max(0, 1 - t / .12)); }
+    if (w.left.size && (bell -= dt) <= 0) { bell += RING; if (!this.demo) g.sfx('clockRing', { both: w.left.size > 1 }); }
     if (w.on === null && w.i < w.plan.length && w.t > .3) { if ((tick -= dt) <= 0) { tick = .46; tock = !tock; if (!this.demo) g.sfx('clockTick', tock); } } else tick = .3;
     if (p.punch) { p.punch.t += dt; if (p.punch.t >= PUNCH.jab.len + .05) p.punch = null; } me.aimX = side ? sign(side) * X : 0; me.aimY = 1.6; me.aimLow = 1.1;
     if (w.i >= w.plan.length) { nap += dt; if (nap > .35) { me.face = PI; me.show(nap < 1.1 ? 'flex' : 'idle', nap * .6, dt, { mood: nap < 1 ? 'glee' : 'nap' }); if (Math.floor(nap / .5) !== Math.floor((nap - dt) / .5) && nap > 1) { me.world(me.head, V); const [x, y] = g.at(V); g.hud.pop(x + 44, y - 26, 'Z', '#cfe0ff', 26); } return null; } }
@@ -41,7 +42,7 @@ export default {
   },
   hear(g, e, w) {
     const { fx, me } = g, demo = this.demo, at = s => V.set(sign(s) * X, Y + .1, Z + .3), say = (s, t, c, n = 26, up = 60) => { if (demo) return; const [x, y] = g.at(at(s)); g.hud.pop(x, y - up, t, c, n); }, sfx = (n, v) => { if (!demo) g.sfx(n, v); }, jab = s => { side = s; g.sim.p.punch = { kind: 'jab', hand: s, t: 0, n: 0 }; };
-    if (e.type === 'ring') { for (const s of e.both ? SIDES : [e.side]) wake(s, 'ring'); sfx('clockRing', e); if (e.both && !demo) g.hud.word('BOTH!', '', '#ffd23f', .9, 'high'); }
+    if (e.type === 'ring') { for (const s of e.both ? SIDES : [e.side]) wake(s, 'ring'); bell = 0; if (e.both && !demo) g.hud.word('BOTH!', '', '#ffd23f', .9, 'high'); }
     else if (e.type === 'snooze') { jab(e.side); wake(e.side, 'off'); at(e.side); fx.pop(V, .5, '#ffd23f'); fx.spray(V, 12, ['#ffd23f', '#fff', '#c9c9d6'], 3); const fast = e.secs <= CLOCKS.fast[0]; if (fast) fx.wave(V, .9, '#3ddbb4'); sfx('clockOff', { fast, more: e.more }); if (!demo) { fx.shake = max(fx.shake, .22); g.buzz(18); } if (!e.more) say(e.side, e.secs.toFixed(2) + ' s', fast ? '#3ddbb4' : '#fff4dc', fast ? 32 : 26); }
     else if (e.type === 'cactus') sfx('clockCactus');
     else if (e.type === 'ouch') { jab(e.side); at(e.side); fx.pop(V, .5, '#ff4b4b'); fx.spray(V, 18, ['#fff4dc', '#3f9a5a', '#ff5fae'], 3.4); me.head.kick([0, 1.6, 1.5], [6, 0, 5], [2, -2, 2]); sfx('clockOuch'); if (!demo) { fx.shake = .5; g.buzz([30, 30, 60]); } say(e.side, 'OUCH!', '#ff9a8a', 38); }

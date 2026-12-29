@@ -5,7 +5,7 @@ import { PUNCH } from './sim.js';
 import { ease, clamp, mix } from './motion.js';
 import { BAG } from './workouts.js';
 const { PI, sin, cos, max, min, exp } = Math, HIGH = 5.2, Z = -.75, V = new THREE.Vector3(), COL = { jab: '#ffd23f', body: '#3ddbb4', hook: '#ff9f1c', upper: '#ff4b4b' }, INK = '#1c0f2e';
-const AT = { jab: [0, 1.74, .47], upper: [0, 1.42, .5], body: [0, 1, .5], hookL: [-.36, 1.7, .36], hookR: [.36, 1.7, .36] }, TURN = { upper: 0, body: PI, hookL: -PI / 2, hookR: PI / 2 };
+const AT = { jab: [0, 1.74, .47], upper: [0, 1.42, .5], body: [0, 1, .5], hookL: [.36, 1.7, .36], hookR: [-.36, 1.7, .36] }, TURN = { upper: 0, body: PI, hookL: PI / 2, hookR: -PI / 2 };
 let kit = null, ax = 0, az = 0, vx = 0, vz = 0, tw = 0, vt = 0, mood = 'smug', moodT = 0, end = null, sat = -1, lit = null, litT = 0, rain = 0;
 const basic = () => new THREE.MeshBasicMaterial({ vertexColors: true });
 function build() {
@@ -22,7 +22,7 @@ export default {
   face: 0,
   open(g) { kit ||= build(); g.me.root.parent.add(kit.group); kit.group.visible = true; }, close() { if (kit) { kit.group.removeFromParent(); kit.group.visible = false; } },
   start(g) { ax = az = vx = vz = tw = vt = 0; mood = 'smug'; moodT = 0; end = null; sat = -1; lit = null; rain = 0; g.sim.p.punch = null; kit.badge.visible = false; },
-  view(g, at, to, low) { const c = g.fx.camera, wide = max(0, min(1, c.aspect - .5)); at.set(mix(1.6, 2.4, wide), mix(2.3, 2.2, low), mix(4.3, 5.6, low)); to.set(mix(-.07, 0, low), mix(1.32, .72, low), -.1); },
+  view(g, at, to, low, free) { const c = g.fx.camera, wide = max(0, min(1, c.aspect - .5)); at.set(mix(1.6, 2.4, wide), mix(2.3, 2.2, low), mix(4.3, 5.6, low)); to.set(mix(-.07, 0, low), mix(1.32, .72 + (free - .64) * 5.7, low), -.1); },
   step(g, w, dt) {
     const me = g.me, p = g.sim.p, e = w.end, K = kit, t = w.t; let stars = null;
     // ---- the bag (ax above 0: away from him): a pendulum with a lot of friction, or on its way back at him
@@ -45,7 +45,7 @@ export default {
     else if (e.type === 'land') {
       const s = e.hand === 'left' ? 1 : -1, big = { jab: .7, body: 1, hook: 1.1, upper: 1.2 }[e.kind]; vx += { jab: 1.1, body: 1.7, hook: .5, upper: 1 }[e.kind]; if (e.kind === 'hook') { vz += s * 1.6; vt += s * 5; } feel('ouch', .3); here(); fx.pop(V, .34 * big + .1, COL[e.kind]); fx.spray(V, 5 + big * 6, [COL[e.kind], '#fff'], 2.8); if (e.quick) fx.wave(V, .7, '#fff'); if (demo) return;
       fx.shake = max(fx.shake, .16 * big); g.sfx('bagHit', e); g.buzz(18); }
-    else if (e.type === 'wrong') { vt += e.hand === 'left' ? 3 : -3; feel('smug', .7); if (demo) return; g.sfx('bagWrong'); const [x, y] = g.at(here()); g.hud.pop(x, y - 34, { jab: 'JUST A TAP!', body: 'SWIPE DOWN!', upper: 'SWIPE UP!', hookL: 'SWIPE RIGHT!', hookR: 'SWIPE LEFT!' }[e.spot] && g.touch ? { jab: 'JUST TAP!', body: 'SWIPE DOWN!', upper: 'SWIPE UP!', hookL: 'SWIPE RIGHT!', hookR: 'SWIPE LEFT!' }[e.spot] : 'OTHER ONE!', '#ff9a8a', 27); }
+    else if (e.type === 'wrong') { vt += e.hand === 'left' ? 3 : -3; feel('smug', .7); if (demo) return; g.sfx('bagWrong'); const [x, y] = g.at(here()); g.hud.pop(x, y - 34, g.touch ? { jab: 'JUST TAP!', body: 'SWIPE DOWN!', upper: 'SWIPE UP!', hookL: 'SWIPE LEFT!', hookR: 'SWIPE RIGHT!' }[e.spot] : 'OTHER ONE!', '#ff9a8a', 27); }
     else if (e.type === 'slow') { feel('glee', .8); if (!demo) { g.sfx('buffEnd'); const [x, y] = g.at(here()); g.hud.pop(x, y - 20, 'TOO SLOW!', '#ff9a8a', 26); } }
     else if (e.type === 'done') { vx += e.clean ? 4.2 : 1.5; if (e.clean) { feel('dizzy', .7); if (!demo) { g.joy(.6); fx.zoom = .5; } } if (!demo) g.sfx('bagRow', e); }
     else if (e.type === 'windup') { feel('glee', 9); if (!demo) { g.sfx('bagWind', BAG.wind); g.hud.word('IT COMES BACK!', g.touch ? 'SWIPE UP!' : 'PRESS W!', '#ffd23f', 1.35, 'high'); } }

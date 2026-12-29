@@ -14,7 +14,7 @@ import rope from './rope.js'; import bag from './bag.js'; import clocks from './
 const svg = d => `<svg viewBox="0 0 100 100" aria-hidden="true">${d}</svg>`, BELL = '<path class="g" d="M50 27 A32 32 0 1 1 49.9 27 Z M20 32 A15 15 0 0 1 42 16 Z M80 32 A15 15 0 0 0 58 16 Z"/>';
 const LOOK = {
   rope: { look: rope, c: '#e0359f', pic: svg('<path class="s" d="M22 40 C-6 104 106 104 78 40"/><path class="g" d="M15 12 H30 V44 H15 Z M70 12 H85 V44 H70 Z"/>'), how: t => [t ? 'TAP as the rope comes down to his feet.' : 'Press SPACE as the rope comes down to his feet.', 'The ring on the floor closes at the right moment.'] },
-  bag: { look: bag, c: '#d8433f', pic: svg('<path class="s" d="M50 4 V22"/><path class="g" d="M30 22 H70 Q78 22 78 32 V80 Q78 95 50 95 Q22 95 22 80 V32 Q22 22 30 22 Z"/><path class="k" d="M36 46 L46 56 M46 46 L36 56 M56 46 L66 56 M66 46 L56 56 M40 72 H60"/>'), how: t => ['Hit the bag where it lights up:', ''], keys: ['jab', 'upper', 'body', 'hookL', 'hookR'] },
+  bag: { look: bag, c: '#d8433f', pic: svg('<path class="s" d="M50 4 V22"/><path class="g" d="M30 22 H70 Q78 22 78 32 V80 Q78 95 50 95 Q22 95 22 80 V32 Q22 22 30 22 Z"/><path class="k" d="M36 46 L46 56 M46 46 L36 56 M56 46 L66 56 M66 46 L56 56 M40 72 H60"/>'), how: t => ['Hit the bag where it lights up.', t ? 'Tap the star, swipe where an arrow points.' : 'The keys are those of a fight.'], keys: ['jab', 'upper', 'body', 'hookL', 'hookR'] },
   clocks: { look: clocks, c: '#2291c9', pic: svg(BELL + '<path class="k" d="M50 40 V60 L64 68"/>'), how: t => [`An alarm clock rings? ${t ? 'TAP that side' : 'Press LEFT or RIGHT'}, as fast as you can.`, 'Hands off the cactus!'] },
 };
 export const clock = { now: () => performance.now() }; // the tests hold it still
@@ -30,16 +30,17 @@ export function openPage(g) {
 // ---------------------------------------------------------------- an exercise from beginning to end
 let act = null; export const now = () => act; const AT = new THREE.Vector3(), TO = new THREE.Vector3(), eye = new THREE.Vector3(), aim = new THREE.Vector3();
 async function enter(g, id) {
-  const { look } = LOOK[id]; g.enter('workout'); g.show('', 'live'); const me = act = { g, id, look, state: 'way', w: null, cut: true, low: 1, last: clock.now(), off: [] }; listen(me); audio.band = .25; audio.volume(g.set);
+  const { look } = LOOK[id]; g.enter('workout'); g.show('', 'live'); const me = act = { g, id, look, state: 'way', w: null, cut: true, low: 1, free: .6, last: clock.now(), off: [] }; listen(me); audio.band = .25; audio.volume(g.set);
   await places.travel(g, { gym: true }); if (act !== me) return; me.open = true; look.open(g); how(me);
 }
 function begin(a, demo) { a.w = new WORKOUTS[a.id].make(); a.look.demo = demo; a.look.start(a.g, a.w); a.key = null; const r = a.g.me.root; r.position.set(0, 0, 1.05); a.g.me.face = a.look.face; a.g.arena.dizzy(null); }
 // He shows how it goes, with a hand that taps along, until START
 function how(a, note = '') {
   const { g, id } = a, L = LOOK[id], [one, two] = L.how(g.touch); a.state = 'how'; begin(a, true); if (a.cut) { a.g.me.root.rotation.y = a.look.face; }
-  g.show(`<div class="pitch"></div><div class="who"><small>The gym</small><h2>${WORKOUTS[id].name}</h2></div><div class="sill brief">${note ? `<p class="note oops">${note}</p>` : ''}<p class="tell">${one}</p>${L.keys ? `<div class="keys">${L.keys.map(k => `<span>${icon(k, g.touch)}${{ jab: 'tap', upper: 'up', body: 'down', hookL: 'right', hookR: 'left' }[k]}</span>`).join('')}</div>` : ''}${two ? `<p class="tell">${two}</p>` : ''}<button class="btn main" id="go">START<small>${coin}${WORK.cost}</small></button><button class="btn" id="later">Not now</button></div>${g.touch ? '<i id="finger"><svg viewBox="0 0 100 100"><path d="M38 96 L20 66 Q14 54 24 52 L36 62 V14 Q36 5 44 5 Q52 5 52 14 V42 L78 48 Q88 51 87 62 L82 96 Z"/></svg></i>' : ''}`, 'live workout');
-  g.on('go', () => count(a)); g.on('later', () => leave(g));
+  g.show(`<div class="pitch"></div><div class="who"><small>The gym</small><h2>${WORKOUTS[id].name}</h2></div><div class="sill brief">${note ? `<p class="note oops">${note}</p>` : ''}<p class="tell">${one}</p>${L.keys ? `<div class="keys">${L.keys.map(k => `<span>${icon(k, g.touch)}${g.touch ? '' : { jab: '★', upper: '↑', body: '↓', hookL: '←', hookR: '→' }[k]}</span>`).join('')}</div>` : ''}${two ? `<p class="tell">${two}</p>` : ''}<button class="btn main" id="go">START<small>${coin}${WORK.cost}</small></button><button class="btn" id="later">Not now</button></div>${g.touch ? '<i id="finger"><svg viewBox="0 0 100 100"><path d="M38 96 L20 66 Q14 54 24 52 L36 62 V14 Q36 5 44 5 Q52 5 52 14 V42 L78 48 Q88 51 87 62 L82 96 Z"/></svg></i>' : ''}`, 'live workout');
+  room(a); g.on('go', () => count(a)); g.on('later', () => leave(g));
 }
+const room = a => { const e = document.querySelector('.brief'); a.free = 1 - (e.offsetHeight + 22) / innerHeight; };
 function count(a) {
   const { g } = a; a.state = 'count'; a.u = 0; a.n = 3; a.t = 0; begin(a, false); g.hud.hush();
   g.show(`<div class="pitch"></div><div class="wtop"><button id="stopWork">Stop</button><i><u></u></i><b id="workCount"></b></div><div id="workRow"></div><div id="workBig">3</div>`, 'live workout on'); g.sfx('gymCount', 3); g.on('stopWork', () => stop('Stopped. Nothing was paid.'));
@@ -82,9 +83,9 @@ function show(a) {
 }
 function end(a) {
   const { g, w, id } = a, marks = w.marks, up = g.workout(id, WORKOUTS[id].name, marks); a.state = 'end'; g.sfx('gymDone', marks); g.joy(1); // paid only now
-  g.show(`<div class="pitch"></div><div class="who"><small>${WORKOUTS[id].name}</small><h2>${PRAISE[marks]}</h2></div><div class="sill brief"><p class="tell">${w.says}</p>${up ? levels.earned(up) + `<p class="note">${coin}${WORK.cost} paid. ${WORKOUTS[id].name} is ready again ${when(Date.now() + g.club.rests(id)).replace(/^(?!tomorrow)/, 'at ')}.</p>` : '<p class="note">Nothing paid, nothing earned this time.</p>'}<button class="btn main" id="go">DONE</button></div>`, 'live workout'); g.on('go', () => leave(g)); levels.run(g, () => leave(g));
+  g.show(`<div class="pitch"></div><div class="who"><small>${WORKOUTS[id].name}</small><h2>${PRAISE[marks]}</h2></div><div class="sill brief"><p class="tell">${w.says}</p>${up ? levels.earned(up) + `<p class="note">${coin}${WORK.cost} paid. ${WORKOUTS[id].name} is ready again ${when(Date.now() + g.club.rests(id)).replace(/^(?!tomorrow)/, 'at ')}.</p>` : '<p class="note">Nothing paid, nothing earned this time.</p>'}<button class="btn main" id="go">DONE</button></div>`, 'live workout'); room(a); g.on('go', () => leave(g)); levels.run(g, () => leave(g));
 }
 // The view, instead of the menu's: called by main.js just before the picture is drawn. shake: from the effects
 export function view(g, cam, V, dt) {
-  const a = act; if (!a?.open) return; a.look.view(g, AT, TO, a.low); const k = a.cut ? 1 : Math.min(1, dt * 7); a.cut = false; eye.lerp(AT, k); aim.lerp(TO, k); const s = g.fx.shake * g.fx.shake * (g.set.calm ? .015 : .09); cam.position.set(eye.x + (Math.random() - .5) * s, eye.y + (Math.random() - .5) * s, eye.z - g.fx.zoom * .3); V.copy(aim);
+  const a = act; if (!a?.open) return; a.look.view(g, AT, TO, a.low, a.free); const k = a.cut ? 1 : Math.min(1, dt * 7); a.cut = false; eye.lerp(AT, k); aim.lerp(TO, k); const s = g.fx.shake * g.fx.shake * (g.set.calm ? .015 : .09); cam.position.set(eye.x + (Math.random() - .5) * s, eye.y + (Math.random() - .5) * s, eye.z - g.fx.zoom * .3); V.copy(aim);
 }

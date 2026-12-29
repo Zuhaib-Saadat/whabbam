@@ -55,7 +55,7 @@ export class Rope extends Workout {
 
 // ---------------------------------------------------------------- the heavy bag
 // Spots light up in rows, and each wants its own punch. The next one lights up when the glove lands. At the end the bag comes back at you.
-export const SPOTS = { jab: { kind: 'jab' }, body: { kind: 'body' }, upper: { kind: 'upper' }, hookL: { kind: 'hook', hand: 'left' }, hookR: { kind: 'hook', hand: 'right' } };
+export const SPOTS = { jab: { kind: 'jab' }, body: { kind: 'body' }, upper: { kind: 'upper' }, hookL: { kind: 'hook', hand: 'right' }, hookR: { kind: 'hook', hand: 'left' } }; // L, R: which way to swipe, as in gym.js. The glove comes from the other side
 export const BAG = { secs: 28, rows: [2, 2, 3, 3, 4, 4, 4, 5, 5, 6], limit: [2.6, 1.25], quick: [.45, 1.35], gap: .62, first: .5, wind: 1.35, late: .14, early: .26 };
 // secs: after so many no new row begins. rows: how long they are. limit: how long a spot stays lit, in the first row and from the last one on. quick: what is a full mark, and what only a little. gap: until the next row. wind: how long the bag takes to come back in the end, early, late: how far off the uppercut may be
 const ROWS = { 2: ['jab jab', 'jab body', 'jab upper', 'body upper'], 3: ['jab jab body', 'jab jab upper', 'jab jab hookL', 'jab jab hookR', 'body body upper', 'hookL hookR jab'], 4: ['jab jab body body', 'hookL hookR hookL upper', 'jab jab hookL hookR', 'body body jab upper', 'jab hookR body upper'], 5: ['jab jab hookL hookR upper', 'body body jab jab hookR', 'jab body jab body upper', 'hookL hookR body body upper'], 6: ['jab jab jab jab body upper', 'jab jab hookL hookR body upper', 'body body hookL hookR jab upper'] };
