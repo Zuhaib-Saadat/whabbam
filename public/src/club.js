@@ -1,5 +1,6 @@
 // The player's club card: coins, what he owns, daily goals and trophies. No drawing here. Nothing can be bought with real money.
 import { SLOTS, item, clean, DEFAULT, COLOURS, SIZES } from './look.js';
+import { holds } from './belts.js';
 
 // what one fight adds up to; the names double as lifetime totals
 export const newTally = () => ({ hits: 0, upper: 0, hook: 0, body: 0, dodge: 0, perfect: 0, ko: 0, boss: 0, special: 0, catches: 0, combo: 0, launch: 0, juggle: 0, read: 0, payback: 0, fit: 0, streak: 0, fights: 0, rush: 0, score: 0 });
@@ -54,8 +55,8 @@ export class Club {
   fits(g) { return Array.isArray(g) && g.length === 3 && new Set(g).size === 3 && g.every(i => Number.isInteger(i) && GOALS[i]); }
   save() { this.store.set('club', { coins: this.coins, owned: [...this.owned], fresh: [...this.fresh], stats: this.stats, paid: [...this.paid], day: this.day, known: [...this.known], row: this.row, look: this.look }); }
   total(key) { return key === 'stars' ? Object.values(this.wins()).reduce((a, w) => a + (w.stars || 0), 0) : key === 'owned' ? this.count : this.stats[key]; }
-  has(slot, id) { const i = item(slot, id); if (!i) return false; if (i.cost) return this.owned.has(slot + ':' + id); if (i.foe) return !!this.wins()[i.foe]; if (i.trophy) return this.paid.has(i.trophy); return true; }
-  get count() { let n = 0; for (const s in SLOTS) for (const i of SLOTS[s].items) if ((i.cost || i.foe || i.trophy) && this.has(s, i.id)) n++; return n; } // what is free from the start does not count
+  has(slot, id) { const i = item(slot, id); if (!i) return false; if (i.belt && holds(this.store, i.belt)) return true; if (i.cost) return this.owned.has(slot + ':' + id); if (i.foe) return !!this.wins()[i.foe]; if (i.trophy) return this.paid.has(i.trophy); return !i.belt; }
+  get count() { let n = 0; for (const s in SLOTS) for (const i of SLOTS[s].items) if ((i.cost || i.foe || i.trophy || i.belt) && this.has(s, i.id)) n++; return n; } // what is free from the start does not count
   buy(slot, id) { const i = item(slot, id); if (!i?.cost || this.has(slot, id) || this.coins < i.cost) return false; this.coins -= i.cost; this.owned.add(slot + ':' + id); this.trophies(); this.save(); return true; }
   wear(change) {
     for (const [k, v] of Object.entries(change)) if (k in SLOTS ? !this.has(k, v) : !(COLOURS[k]?.includes(v) || (k in SIZES && Number.isFinite(v)))) return false;
