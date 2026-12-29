@@ -1,0 +1,16 @@
+// Writes one comment on a pull request and keeps it up to date: where to play it, how the tests went and what it changes. node tools/tell.mjs <sha of the version that was checked>
+// Runs from main with the right to comment, so it only reads the branch through git. What the check measured by running the branch is somebody else's text: report.mjs lets only short, plain pieces of it through.
+import { execFileSync } from 'node:child_process'; import { lstatSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
+import { api, pulls, welcome, fetchPull, files, git, PAGE, REPO, LABEL } from './pulls.mjs'; import { still, clean, render } from './report.mjs';
+const MARK = '<!-- whabbam: test version -->', sha = process.argv[2]; if (!/^[0-9a-f]{40}$/.test(sha || '')) throw new Error('usage: tell.mjs <sha>');
+function measured(id) { // the file the check left behind
+  const dir = mkdtempSync(join(tmpdir(), 'whabbam-tell-')); try { execFileSync('gh', ['run', 'download', String(id), '--repo', REPO, '--name', 'report', '--dir', dir], { env: { ...process.env, GH_TOKEN: process.env.GITHUB_TOKEN }, stdio: 'pipe', timeout: 60000 }); const f = join(dir, 'report.json'), s = lstatSync(f); return s.isFile() && s.size < 2e6 ? clean(JSON.parse(readFileSync(f, 'utf8'))) : null; } catch { return null; } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+const p = (await pulls()).find(p => p.sha === sha); if (!p) { console.log('no open pull request has this version any more'); process.exit(0); }
+await fetchPull(p); const run = (await api(`actions/workflows/check.yml/runs?event=pull_request&head_sha=${sha}&per_page=20`)).workflow_runs[0], id = Number(run?.id) || 0; let why = '';
+if (!await welcome(p)) why = `it comes from a fork. Read the changes first; if you trust this version, put the label \`${LABEL}\` on the pull request (again for every new version)`; else try { files(sha); } catch (e) { why = e.status === undefined ? '`' + e.message.replace(/`/g, '') + '`' : 'git could not read it'; }
+const tests = run?.status !== 'completed' ? 'not finished yet' : run.conclusion === 'success' ? 'all passed' : '**something failed**', short = sha.slice(0, 10), link = id ? ` ([details](https://github.com/${REPO}/actions/runs/${id}))` : '';
+let text = `${MARK}\n${why ? `**No version to play:** ${why}.` : `# [Play this version](${PAGE}try/${p.nr}/)\nIt is ready a few minutes after a push: the menu then says **TEST VERSION ${p.nr} (${short})**. It has its own progress, copied from yours, and never sends a score.`}\n\n**Tests:** ${tests}${link}\n\n`;
+text += render(still(git(['rev-parse', 'HEAD']).trim(), sha), id ? measured(id) : null); if (text.length > 60000) text = text.slice(0, text.lastIndexOf('\n', 59000)) + '\n\nCut here, it was too long. `npm run report` shows all of it.\n';
+let old; for (let page = 1; !old && page < 9; page++) { const l = await api(`issues/${p.nr}/comments?per_page=100&page=${page}`); old = l.find(c => c.user?.login === 'github-actions[bot]' && c.body?.startsWith(MARK)); if (l.length < 100) break; }
+await (old ? api(`issues/comments/${Number(old.id)}`, 'PATCH', { body: text }) : api(`issues/${p.nr}/comments`, 'POST', { body: text })); console.log(`${old ? 'updated' : 'wrote'} the comment on pull request ${p.nr}`);
