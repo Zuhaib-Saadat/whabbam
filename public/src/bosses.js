@@ -19,7 +19,7 @@ export const CALLS = {
   ],
   express: [
     (F, t, e, B) => { const a = t * 20; B.position.y = abs(sin(a)) * .04 * e; pose(F, { nod: .1 }, [-.6, -.62 + sin(a) * .2, .45 + cos(a) * .26], [.6, -.62 - sin(a) * .2, .45 - cos(a) * .26], 1.1); return 'angry'; }, // the rods on the wheels
-    (F, t) => { const b = sin(t * 26) * .05; pose(F, { nod: .3, twist: -.15, roll: b }, [-.1, -.36, .82], [.86, .12 + b, .2], .95, 1.1); return t < .45 ? 'calm' : 'shock'; }, // looks at her watch. Oh dear
+    (F, t) => { const b = sin(t * 26) * .05; pose(F, { nod: .3, twist: -.15, roll: b }, [-.1, -.42, .82], [.72, .1 + b, .25], .95, 1.1); return t < .45 ? 'calm' : 'shock'; }, // looks at her watch. Oh dear
     (F, t) => { const d = max(0, sin(t * 15.7)); if (G && G.sim.foe.name === 'express' && d > .8 && G.him === F) steam(F, 2, 2.6); pose(F, { nod: -.18, y: .05 - d * .06 }, [-.58, -.85, .2], [.42, .95 - d * .34, .15], 1, 1.25); return 'glee'; }, // pulls the whistle: toot, toot
   ],
 };
@@ -37,7 +37,7 @@ export const EVADE = {
     : { o: { y: -.84, x: .1, roll: .16, nod: -.1 }, near: [.42, y + .12 + sin(t * 20) * .1, .1], far: [-.72, .8, .2], mood: 'shock', miss: [0, .1] }, // dives under it, one hand still waving
   express: (k, t, u, y) => { const a = t * 24; return k === 'body' ? { b: [[0, .05, -.7], [.08, 0, 0]], o: { nod: .25 }, near: [.84, .96, .1], far: [-.84, .96, .1], mood: 'shock' } // gathers up her skirt
     : k === 'upper' ? lean(.5, -.12, { o: { nod: -.1 }, near: [.36, y + .34, .14], far: [-.72, 1.1, .2], mood: 'shock' })
-    : { b: [[.9, 0, -.08], 0, 0], o: { nod: .04 }, near: [.56, .95 + sin(a) * .12, .5 + cos(a) * .16], far: [-.56, .95 - sin(a) * .12, .5 - cos(a) * .16], look: -1, mood: 'calm' }; }, // changes to the other track, without moving a muscle
+    : { b: [[.74, 0, -.12], 0, 0], o: { nod: .04 }, near: [.56, .95 + sin(a) * .12, .5 + cos(a) * .16], far: [-.56, .95 - sin(a) * .12, .5 - cos(a) * .16], look: -1, mood: 'calm' }; }, // changes to the other track, without moving a muscle
 };
 
 // ---------------------------------------------------------------- poses of their own, by the state they are in
