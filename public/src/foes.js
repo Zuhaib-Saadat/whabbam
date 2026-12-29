@@ -128,6 +128,40 @@ export const FOES = {
     ],
     moves: [[p('kick', .95)], [p('straight', .75, 'left'), p('kick', .8)], [p('hook', .8), p('hook', .75)], [p('upper', .8)], [p('kick', .9), p('overhead', .8)]],
   },
+  // ---- the bosses who are only met on the way (modes.js says when). Each has one rule he or she never breaks, and whoever finds it out always knows what comes next.
+  bins: { // recycles: every row and every combo comes back in the opposite order, so after the middle you know the rest
+    title: 'LADY LANDFILL', line: 'REUSE, RE-BRUISE!', rage: 'YOU ARE SO BINNED!', boss: true, hp: 46, dizzyAt: 17, dizzyFor: 2.4, gap: [.8, 1.2],
+    counter: { kind: 'straight', often: 1.1 },
+    guard: { face: 0, wits: 9, swap: [.7, 1] }, // belly first and then the face, in that order every time: punch high early and low late
+    combos: [ // the same forwards and backwards, and so are the tunes
+      c('BOTTLE BANK', 'sL .6 oR 1.8 oR .6 sL', '12 7 7 12'), // clink-clank... clank-clink
+      c('LOAD OF RUBBISH', 'oL .6 uR 1.2 hL 1.2 uR .6 oL', '0 4 7 4 0'), // up the heap and down again
+      c('BOOMERANG BANANA', 'hR 1.35 oL 1.35 hR', '7 0 7'), // out... round... and back
+    ],
+    moves: [[p('overhead', .85, 'left'), p('hook', .75, 'right'), p('overhead', .75, 'left')], [p('upper', .8, 'right'), p('straight', .7, 'left'), p('upper', .75, 'right')], [p('straight', .75, 'right'), p('overhead', .75, 'left'), p('straight', .7, 'right')], [p('hook', .85, 'left'), p('upper', .75, 'right'), p('upper', .7, 'right'), p('hook', .75, 'left')], [p('straight', .7, 'left'), p('hook', .7, 'right'), p('overhead', .8, 'left'), p('hook', .7, 'right'), p('straight', .7, 'left')]],
+  },
+  tide: { // two waves, then he lies in the sun, and the splash after that is always a hook. Three punches wake him early
+    title: 'TIDAL DAVE', line: 'SURF FIRST, SUN LATER!', rage: 'OW! MY SUNBURN!', boss: true, hp: 53, dizzyAt: 18, dizzyFor: 2.4, gap: [.8, 1.2],
+    counter: { kind: 'upper', often: 1.1 },
+    guard: { face: .75, wits: 11, moves: { high: 1, low: 7 } }, // his belly is sunburnt: one blow there and his hands stay down, and his face is yours
+    combos: [ // the sea: it draws back, and then it comes
+      c('HIGH TIDE', 'hL 1.6 oR .6 oL 1.6 hR', '0 7 12 0'), // swell... crash, splash... swell
+      c('BELLY FLOP', 'sL .6 sR .6 sL 1.5 oR', '0 4 7 -5'), // three steps along the board... SPLAT
+      c('SHARK ATTACK', 'oR .6 oL 1.8 oR .6 oL .9 oR .6 hL', '0 1 0 1 0 1'), // two notes, and everybody is out of the water
+    ],
+    moves: [[p('overhead', .85, 'left'), p('overhead', .75, 'right'), nap(1.9, 3), p('hook', .65, 'left')], [p('overhead', .85, 'right'), p('overhead', .75, 'left'), nap(1.9, 3), p('hook', .65, 'right')], [p('upper', .8, 'left'), p('upper', .75, 'right'), nap(1.9, 3), p('hook', .65)], [p('straight', .75, 'right'), p('straight', .7, 'left'), nap(1.9, 3), p('hook', .65)]],
+  },
+  express: { // runs like a train: the first cars come quickly, and the last one is always late
+    title: 'MISS CONNECTION', line: 'MIND THE GAP!', rage: 'NOW I AM STEAMING!', boss: true, hp: 55, dizzyAt: 19, dizzyFor: 2.4, gap: [1, 1],
+    counter: { kind: 'hook', fake: 'straight', often: 1.1 }, // one goes by, the next one is yours
+    guard: { face: .6, wits: 5, moves: { high: 4 }, eye: { upper: 0, jab: 1.5 } }, // looks straight down the line, and never sees an uppercut coming from below
+    combos: [ // on the rails, and then you wait
+      c('CLICKETY CLACK', 'sL .6 sR .9 sL .6 sR 2.1 hL', '0 4 0 4 12'), // wheels over the joints of the rails... brakes
+      c('DELAYED AGAIN', 'oR .6 oL 2.4 uR', '7 3 0'), // bing-bong... we are sorry to announce
+      c('FULL STEAM AHEAD', 'hL 1.2 oR .9 oL .75 oR .6 oL 1.9 hR', '0 2 4 5 7 12'), // chuff, chuff, chuff-chuff... TOOOT
+    ],
+    moves: [[p('straight', .68, 'left'), p('straight', .66, 'right'), p('overhead', 1.4, 'left')], [p('hook', .72, 'right'), p('hook', .7, 'left'), p('upper', 1.35, 'right')], [p('overhead', .75, 'right'), p('straight', .66, 'right'), p('hook', 1.4, 'left')], [p('straight', .7), p('hook', 1.35)], [p('upper', .75, 'left'), p('straight', .66, 'right'), p('straight', .66, 'left'), p('overhead', 1.4, 'right')]],
+  },
   champ: { // the boss: a bit of everything, and angrier below half
     title: 'THE GRAND CHAMP', line: 'BOW TO THE BELT!', boss: true, hp: 58, dizzyAt: 20, dizzyFor: 2.4, gap: [.7, 1.1],
     counter: { kind: 'overhead', often: 1.2 },

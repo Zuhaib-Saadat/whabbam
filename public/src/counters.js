@@ -8,6 +8,7 @@ import { STRIKE, COUNTER, JUGGLE } from './sim.js';
 import { ease, clamp, mix } from './motion.js';
 import { toy, paint, merge, ball, tube, ring } from './toy.js';
 import * as roo from './roo.js';
+import { EVADE } from './bosses.js';
 const { sin, cos, abs, PI, max, min, random, exp } = Math, sgn = h => h === 'left' ? -1 : 1, INK = '#1c0f2e';
 const SLOW = .36, GONE = .06, BACK = .17; // seconds: how long time bends (real ones), until he is out of the way, and how long he takes to come back from there
 let G = null, H = null, kit = null, drip = 0; // G: the game's toolbox, H: the evasion that is going on
@@ -17,7 +18,7 @@ let G = null, H = null, kit = null, drip = 0; // G: the game's toolbox, H: the e
 // All x count towards the side he goes to, where your fist does not go. o: how he stands, as in stand(). b: his whole figure about his feet, [x, y, z], [rx, ry, rz], [sx, sy, sz].
 // near, far: his gloves, the one on that side first. feet: how far they move, the same way round. torso, head: more for those two, x, y, z and turns. miss: where your fist goes instead, x and y.
 const back = (r, z, o) => ({ b: [[0, 0, z], [-r, 0, 0]], ...o });
-const ACT = {
+const ACT = { ...EVADE, // the bosses who are only met on the way have theirs in bosses.js
   chef: (k, t, u, y) => k === 'body' ? { b: [[0, .03, -.5], 0, [.88, 1.13, .55]], o: { nod: .4 }, near: [.86, y - .05, .1], far: [-.86, y - .05, .1], mood: 'shock' } // draws his belly in
     : k === 'upper' ? back(.7, -.1, { o: { nod: -.1 }, near: [.95, 1.25, .2], far: [-.95, 1.25, .2], mood: 'shock' })
     : { b: [0, 0, [1.26, .5 + sin(t * 40) * .02, 1.26]], near: [.46, y + .3, .22], far: [-.46, y + .3, .22], mood: 'shock', miss: [0, .12] }, // flat as a pancake, holding his hat

@@ -1,13 +1,12 @@
 // The opponents' rhythm combos (the rhythms are in foes.js): how each boxer announces one, how his body keeps time, and what it looks like when you got through it.
 // Every boxer has his own act for the call, with a different sign for each of his combos, so the pose alone tells you what is coming.
-import { ease, clamp } from './motion.js';
+import { ease, clamp, pose, turn } from './motion.js';
+import * as bosses from './bosses.js';
 import { STRIKE, CALL } from './sim.js';
 const { sin, cos, abs, PI, max } = Math;
-// o: how the body stands; l and r: his gloves, x and z from the middle and y from the centre of his head; then how big they are
-function pose(F, o, l, r, big = 1, bigR = big) { const s = F.stand(0, o), w = F.S.stance / 1.2, y = F.S.head[1]; for (const [hand, p, k] of [['left', l, big], ['right', r, bigR]]) { F.glove(hand, [p[0] * w + s.x, y + p[1] + s.y, p[2]], p[3]); const g = F.gloves[hand].to; g[6] = g[7] = g[8] = k; } }
-const turn = (F, t, len = .4) => { F.body.rotation.y = 2 * PI * ease(clamp(t / len)); }, step = (F, foot, up) => { F.feet[foot].to[1] += max(0, up); };
+const step = (F, foot, up) => { F.feet[foot].to[1] += max(0, up); };
 // (F, t: seconds since the start of the call, e: swells to 1 and is back at 0 when the call is over, for moves of the whole body, B: the body)
-const ACT = {
+const ACT = { ...bosses.CALLS,
   chef: [ // twirls like a plate, and then
     (F, t) => { turn(F, t); const b = sin(t * 18) * .1; pose(F, { y: .05, nod: -.2 }, [-.74, .1 + b, .35], [.74, .1 - b, .35], 1.2); return 'glee'; }, // a scoop on either hand
     (F, t) => { turn(F, t); const b = sin(t * 46); pose(F, { x: -.08, roll: -.16, nod: .22 }, [-.62, -.85, .25], [.42 + b * .09, 1.02 + b * .06, .45], 1, 1.2); return 'glee'; }, // sprinkles from on high
@@ -65,11 +64,11 @@ const ACT = {
   ],
 };
 // The calls in which his gloves are above his head: there the words go under his chin, so that they never hide the sign.
-const HIGH = { chef: [1], disco: [0, 2], lumber: [0, 2], orbit: [0, 1, 2], magic: [2], roo: [2], fizz: [0], champ: [1] };
+const HIGH = { ...bosses.HIGH, chef: [1], disco: [0, 2], lumber: [0, 2], orbit: [0, 1, 2], magic: [2], roo: [2], fizz: [0], champ: [1] };
 // While a combo runs he keeps time with his whole body, so the rhythm can be seen: he comes down exactly when the glove does. Long gaps are counted out in small steps.
 // hop: how high; sway: from side to side, step by step; drift: no counting, he hangs in the air and always falls for the last .38 s; sag: he nods off instead, and starts up just before the beat
 // Returns a mood where the usual angry one will not do: asleep, or, and that is worth knowing, grinning while he only pretends.
-const FEEL = { chef: { hop: .13, sway: .06 }, snooze: { hop: .06, sag: .22, sway: .1 }, disco: { hop: .12, sway: .16 }, lumber: { hop: .13, sway: .12 }, nana: { hop: .1, sway: .08 }, orbit: { hop: .36, sway: .05, drift: .38 }, magic: { hop: .11, sway: .1 }, roo: { hop: .26, sway: .04 }, fizz: { hop: .14, sway: .04 }, maestro: { hop: .07, sway: .17 }, champ: { hop: .15, sway: .08 } };
+const FEEL = { ...bosses.FEEL, chef: { hop: .13, sway: .06 }, snooze: { hop: .06, sag: .22, sway: .1 }, disco: { hop: .12, sway: .16 }, lumber: { hop: .13, sway: .12 }, nana: { hop: .1, sway: .08 }, orbit: { hop: .36, sway: .05, drift: .38 }, magic: { hop: .11, sway: .1 }, roo: { hop: .26, sway: .04 }, fizz: { hop: .14, sway: .04 }, maestro: { hop: .07, sway: .17 }, champ: { hop: .15, sway: .08 } };
 export function groove(F, sim) {
   const f = sim.foe, c = f.combo; if (!c || f.state === 'call') return; const m = FEEL[f.name] || FEEL.chef, b = c.beats[c.i], from = c.i ? c.beats[c.i - 1].at : CALL, gap = b.at - from, n = m.drift || m.sag || b.gap < 1.05 ? 1 : Math.round(b.gap / .6);
   const u = clamp((c.t - from) / gap) * n, k = Math.min(n - 1, Math.floor(u)), v = u - k, last = k === n - 1 ? 1 : .55, side = (c.i + k) % 2 ? 1 : -1, land = c.i || k ? max(0, 1 - v * gap / n / .13) : 0, B = F.body;
@@ -91,6 +90,7 @@ export const FOE = {
   },
 };
 export function show(e, g) {
+  bosses.show(e, g);
   const { sim, him, V } = g, c = sim.foe.combo; box = g; if (on && !c) { on = false; g.sfx('hush', 0); if (e.type === 'punch') g.sfx('scratch'); } // over, one way or the other: the band comes back in
   if (e.type === 'call' && c) {
     on = true; g.sfx('hush', c.total * 1.4 + 1); /* at the latest */ him.head.kick([0, 2.6, 0], [0, 0, 0], [-1.5, 3, -1.5]); him.torso.kick([0, 1, 0]); him.world(him.head, V); V.y += .1; g.fx.wave(V, 1.5, '#ff9f1c');

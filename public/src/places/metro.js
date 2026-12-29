@@ -1,7 +1,7 @@
 // An underground station: tiles, one lamp that has been broken for years, and a train that never stops here.
 import { THREE, box, tube, ball, text } from './kit.js';
 export default {
-  id: 'metro', name: 'UNDERGROUND', boxers: ['maestro'], sky: ['#0c1a22', '#16303a .5', '#0c1a22'], haze: '#10272e', dull: .2, fanMix: .52,
+  id: 'metro', name: 'UNDERGROUND', boxers: ['maestro', 'express'], sky: ['#0c1a22', '#16303a .5', '#0c1a22'], haze: '#10272e', dull: .2, fanMix: .52,
   light: { sky: '#e9fff4', ground: '#3a7a78', power: 1.85, sun: '#f0fff0', sunPower: 2, from: [1.5, 7, 4] },
   build(k) {
     k.floor('#4f6f6a', { pool: '#94aa98', size: 5.2, edge: '#1f3a3e' }); for (let i = -9; i <= 9; i++) k.line(i * 1.15, -.6, .03, 7, '#54706a'); for (let i = 0; i < 7; i++) k.line(0, -3.6 + i * 1.15, 22, .03, '#54706a');

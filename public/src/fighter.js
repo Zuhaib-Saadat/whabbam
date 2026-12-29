@@ -9,6 +9,7 @@ import * as calls from './calls.js';
 import { droop, brace, hang, heft, heave, stray } from './breath.js';
 import * as counters from './counters.js';
 import * as roo from './roo.js';
+import * as bosses from './bosses.js';
 import { of as guardOf } from './guard.js';
 // Moves with a file of their own. HERO: by the kind of punch. FOE: by his state, 'stun:' and the reason, or the kind of attack.
 const HERO = { ...ground.HERO, ...air.HERO }, FOE = { ...ground.FOE, ...air.FOE, ...calls.FOE, ...roo.FOE }, LIKE = { spin: 'hook', launch: 'upper' };
@@ -122,7 +123,7 @@ export class Fighter {
   foe(sim, dt) {
     const f = sim.foe, a = f.atk; this.t += dt; let mood = 'calm', glow = 0; const [, hy] = this.S.head, w = this.S.stance;
     for (const h of ['left', 'right']) { this.gloves[h].obj.skin.emissive.set('#000'); this.gloves[h].obj.skin.color.set('#fff'); }
-    if (this.S.hop) roo.loose(this, sim, dt); if (f.state === 'ko') return this.launch(f, dt);
+    if (this.S.hop) roo.loose(this, sim, dt); else bosses.loose(this, sim, dt); if (f.state === 'ko') return this.launch(f, dt);
     this.body.position.set(0, 0, 0); this.body.rotation.set(0, 0, 0); this.body.scale.setScalar(1); this.root.visible = true;
     if (f.state === 'enter') { // drops in from above and lands with a squash
       const u = clamp(f.t / .55); this.shadow.visible = true; this.body.position.y = (1 - u * u) * 6; this.stand(0); for (const s of [-1, 1]) this.glove(s < 0 ? 'left' : 'right', f.t < .6 ? [s * .95, 2.1, .2] : f.t < 1.1 ? [s * .8, 1.95 + Math.sin(f.t * 22) * .15, .3] : [s * .3, 1.45, .6]);
@@ -131,7 +132,7 @@ export class Fighter {
     if (this.S.float) this.body.position.y = this.S.float + Math.sin(this.t * 1.7) * .07; // weightless
     if (this.S.hop) roo.hop(this, sim, dt);
     if (a?.counter && (f.state === 'wind' || f.state === 'strike')) { const m = counters.FOE.counter(this, sim, dt); if (m) { this.mood(m); this.aimX = this.head.to[0]; return this.finish(dt); } }
-    { const act = FOE[f.state === 'stun' ? 'stun:' + f.why : f.state === 'wind' || f.state === 'strike' ? a.kind : f.state]; if (act) { this.mood(act(this, sim, dt) || 'shock'); this.aimX = this.head.to[0]; return this.finish(dt); } }
+    { const act = bosses.ACT[f.name]?.[f.state] || FOE[f.state === 'stun' ? 'stun:' + f.why : f.state === 'wind' || f.state === 'strike' ? a.kind : f.state]; if (act) { this.mood(act(this, sim, dt) || 'shock'); this.aimX = this.head.to[0]; return this.finish(dt); } }
     let o; const guard = () => { // his gloves go over in the time the rules give them, lean towards a spot he begins to suspect, close up when he has read the player, and sag when he gives that up
       const up = f.guard === 'high', gone = clamp((sim.t - (f.moved ?? -9)) / guardOf(f).late), k = up ? gone : 1 - gone, w = f.wise || 0, tight = f.tight > 0 ? 1 : 0, sag = Math.sin(clamp((sim.t - (f.fell ?? -9)) / .45) * Math.PI) * .2, y = mix(.92, hy - .22 + o.y, k) + (up ? Math.min(0, w) : Math.max(0, w)) * .16 - sag;
       for (const s of [-1, 1]) this.glove(s < 0 ? 'left' : 'right', [s * (mix(.33, .25, k) - tight * .05) + o.x, y, mix(.72, .62, k) + tight * .06], [mix(.1, -.5, k), 0, s * .15]); };
