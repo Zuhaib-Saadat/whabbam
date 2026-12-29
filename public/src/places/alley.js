@@ -1,7 +1,7 @@
 // A back alley at night: neon, washing lines, a fire escape full of neighbours, and a cat who lives in the bin.
 import { THREE, box, tube, ball, text } from './kit.js';
 export default {
-  id: 'alley', name: 'BACK ALLEY', boxers: ['disco'], sky: ['#070b24', '#1a1b52 .35', '#3b2a78 .7', '#1a1440'], haze: '#15123a', dull: .22,
+  id: 'alley', name: 'BACK ALLEY', boxers: ['disco', 'bins'], sky: ['#070b24', '#1a1b52 .35', '#3b2a78 .7', '#1a1440'], haze: '#15123a', dull: .22,
   light: { sky: '#e6e4ff', ground: '#6a3fb0', power: 1.75, sun: '#ffe3f2', sunPower: 2.1, from: [2.5, 6, 5] },
   build(k) {
     k.floor('#2c2a52', { pool: '#6b659c', size: 4.6 }); for (const [x, z, w, d, c] of [[-2, -2.4, 1.5, .6, '#1d6f8c'], [2.3, -.6, 1.1, .5, '#8c2f7a'], [-2.6, .7, .9, .4, '#4a3f8c']]) k.mark(new THREE.CircleGeometry(.5, 20), c, x, z, 0, [w, d, 1]);

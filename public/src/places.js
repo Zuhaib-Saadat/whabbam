@@ -8,6 +8,7 @@ import metro from './places/metro.js';
 import beach from './places/beach.js';
 import yard from './places/yard.js';
 import hall from './places/hall.js';
+import { GUESTS, nextBoss } from './modes.js';
 export const PLACES = [ring, alley, roof, court, market, metro, beach, yard, hall]; // a new place: write its file, add it here and in the line above, done
 export const place = id => PLACES.find(p => p.id === id);
 export const homeOf = foe => PLACES.find(p => p.boxers?.includes(foe))?.id || 'ring'; // whoever has no home fights in the ring
@@ -30,8 +31,8 @@ export async function travel(g, what) {
   const id = asked || where(what, chosen(g.store), last); phase = 0; last = id; if (id === g.arena.id) return open(); const me = ++trip; curtain(place(id).name); g.sfx('lean'); await wait(IN); if (me !== trip) return; g.arena.go(id); await wait(HOLD); if (me === trip) open();
 }
 export function home(g) { trip++; phase = 0; if (el) el.className = ''; g.arena.go('ring'); }
-// In the Gauntlet every boss is met somewhere else. The change happens while the boxer before him is still lying there.
-export function show(e, g) { if (e.type === 'ko' && g.sim.mode?.id === 'gauntlet' && !g.lesson && g.sim.round % 5 === 4 && chosen(g.store) === ANY && !asked) { phase = 1; next = where({ mode: 'gauntlet' }, ANY, last); } }
+// In the Gauntlet every boss is met somewhere else, those who are not on the ladder at home. The change happens while the boxer before him is still lying there.
+export function show(e, g) { if (e.type === 'ko' && g.sim.mode?.id === 'gauntlet' && !g.lesson && g.sim.round % 5 === 4 && chosen(g.store) === ANY && !asked) { const b = nextBoss(g.sim); next = GUESTS.includes(b) ? homeOf(b) : where({ mode: 'gauntlet' }, ANY, last); phase = next === last ? 0 : 1; } }
 export function step(g) {
   if (!phase) return; const f = g.sim.foe, t = f.state === 'ko' ? f.t : 9;
   if (phase === 1 && t > 1) { phase = 2; curtain(place(next).name); g.sfx('lean'); } else if (phase === 2 && t > 1.3) { phase = 3; last = next; g.arena.go(next); } else if (phase === 3 && t > 1.9) { phase = 0; open(); }
