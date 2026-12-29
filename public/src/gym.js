@@ -24,8 +24,8 @@ export function show(e, g) {
 }
 // The lesson that would have helped in the last fight, as long as it has not been learned: first what ends a fight, then what costs a heart, then the misses.
 const need = d => starry && !d.learned.includes('stars') ? 'stars' : countered && !d.learned.includes('payback') ? 'payback' : breathless && !d.learned.includes('breathe') ? 'breathe' : '';
-// a line for the fight menu: that lesson, or that there is a gym at all, as long as nothing has been learned there
-export const nudge = g => { const d = load(g), s = { stars: 'Seeing stars? The gym shows what to do!', payback: 'His counter got you? Learn to hit back in the gym!', breathe: 'Out of breath? The gym can help!' }[need(d)] || (d.learned.length || d.got.length ? '' : 'Learn the big moves in the gym!'); return s && `<p class="note" id="nudge">${s}</p>`; };
+// why the button in the menu has a '!': that lesson, or that there is a gym at all, as long as nothing has been learned there
+export const nudge = g => { const d = load(g), s = { stars: 'Seeing stars? The gym shows what to do!', payback: 'His counter got you? Learn to hit back in the gym!', breathe: 'Out of breath? The gym can help!' }[need(d)] || (d.learned.length || d.got.length ? '' : 'Learn the big moves in the gym!'); return s; };
 // After a lost fight: that lesson, { learn, name }, or else the combo that hit the player last, { foe, k, name }, unless it has been mastered. The button says 'Practise ' + name, and openGym(g, tip) goes straight there.
 export const tip = g => { const d = load(g), learn = need(d); return learn ? { learn, name: SKILLS[learn].drill } : caught && !d.got.includes(caught.foe + ':' + caught.k) ? caught : null; };
 
@@ -49,9 +49,7 @@ let scroll = 0; const COLOUR = { gut: '#1fa98f', onetwo: '#3d6bff', spin: '#ff9f
 //   { foe, k }         that boxer's page, with combo k (0 to 2) glowing
 //   { just: id }       the whole gym, with the tick of that lesson jumping up
 // Whatever tip(g) returns can be passed on as it is.
-let from = 'modes'; // the page Back goes to: 'title' or 'modes'
 export function openGym(g, to = {}) {
-  if (to?.home) from = to.home;
   if (to?.foe && FOES[to.foe]) return boxer(g, to.foe, to.k, true); if (to?.learn === 'first' || PATH[to?.learn]) return learn(g, to.learn);
   const d = load(g), { next, open } = known(g, d), ids = Object.keys(PATH), taught = g.store.get('taught', false), up = taught ? need(d) || ids.find(i => !d.learned.includes(i)) : 'first', has = f => [0, 1, 2].filter(k => d.got.includes(f + ':' + k)).length, who = [...LADDER, ...GUESTS.filter(open)] /* the other bosses stay a surprise until they have been met */, foe = [next, ...who].find(f => f && open(f) && has(f) < 3);
   const tick = `<em>${ICON.tick}</em>`, tile = i => { const m = PATH[i], ok = d.learned.includes(i); return `<button class="move${ok ? ' ok' : ''}${i === to?.just ? ' just' : ''}${i === up ? ' try' : ''}" data-m="${i}" style="--c:${COLOUR[i]}"><i>${ids.indexOf(i) + 1}</i>${m.name}${icons(m.icons, g.touch)}<small>${m.does}</small>${ok ? tick : i === up ? '<b>NEXT</b>' : ''}</button>`; };
@@ -60,7 +58,7 @@ export function openGym(g, to = {}) {
   const now = !taught ? basics(NOW, 'Start here', 'var(--red)') : up ? card(NOW + `data-m="${up}"`, icons(PATH[up].icons, g.touch), 'Next lesson', PATH[up].name, PATH[up].does, COLOUR[up]) : foe ? card(NOW + `data-f="${foe}"`, head(foe), 'All learned! Now spar with', FOES[foe].title, `${3 - has(foe)} combos to go`, 'var(--red)') : '<p class="note">You know everything. The gym is proud of you!</p>';
   g.show(`<h2>THE GYM</h2><div class="rungs gym">${levels.tell()}${now}${GROUPS.map(([name, l]) => `<h3>${name} <small>${l.filter(i => d.learned.includes(i)).length} of ${l.length}</small></h3><div class="moves">${l.map(tile).join('')}</div>`).join('')}<h3>Sparring <small>${d.got.length} of ${who.length * 3} combos</small></h3><div class="spars">${who.map(spar).join('')}</div><p class="note">Pick a boxer and learn the combos. Shadows are boxers you have not met yet.</p>${taught ? basics('', 'Once more', 'var(--plum)') : ''}</div><button class="btn" id="back">Back</button>`, true);
   levels.run(g, () => openGym(g)); const box = document.querySelector('.gym'); box.scrollTop = SKILLS[to?.just] ? 0 : scroll; /* its tick and the card with the next lesson are both up there */ const go = f => d => { scroll = box.scrollTop; f(d); };
-  each('[data-m]', go(({ m }) => learn(g, m))); each('[data-f]', go(({ f }) => boxer(g, f))); g.on('back', () => { scroll = 0; g[from](); });
+  each('[data-m]', go(({ m }) => learn(g, m))); each('[data-f]', go(({ f }) => boxer(g, f))); g.on('back', () => { scroll = 0; g.title(); });
 }
 function boxer(g, foe, k = -1, glow) {
   const d = load(g), c = FOES[foe].combos, ok = i => d.got.includes(foe + ':' + i), n = c.filter((_, i) => ok(i)).length, first = glow && !ok(k) ? +k : c.findIndex((_, i) => !ok(i)), all = new Set(c.flatMap(x => tuneOf(x).map(m => m.icon)));
