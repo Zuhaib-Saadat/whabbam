@@ -20,7 +20,7 @@ export const picture = id => { const l = belt(id).look, pale = l.plate === '#fff
 let last = 'title';
 const news = g => fresh(g.store).map(b => b.id);
 export const note = g => { const l = news(g); return l.length ? `New: the ${nameOf(l[0])}!` : ''; }; // for the fight page
-export const told = g => { const l = news(g); return l.length ? `<p class="note open">The ${l.map(nameOf).join(' and the ')} ${l.length > 1 ? 'are' : 'is'} open now!</p>` : ''; }; // for the result page
+export const told = g => { const l = news(g); return l.length > 2 ? `<p class="note open">${l.length} more belts are open now!</p>` : l.length ? `<p class="note open">The ${l.map(nameOf).join(' and the ')} ${l.length > 1 ? 'are' : 'is'} open now!</p>` : ''; }; // for the result page
 export const head = (g, id) => { last = id; const l = news(g); return `<div class="belts">${BELTS.map(b => { const open = opened(g.store, b.id); return `<button data-belt="${b.id}" class="${b.id === id ? 'on ' : ''}${open ? '' : 'shut '}${holds(g.store, b.id) ? 'won' : ''}" aria-label="${soft(b.name)}${open ? '' : ', not open yet'}">${picture(b.id)}${open ? holds(g.store, b.id) ? `<em>${ICON.tick}</em>` : l.includes(b.id) ? '<em class="new">!</em>' : '' : `<em class="lock">${ICON.lock}</em>`}</button>`; }).join('')}</div>`; };
 export const foot = '<div class="pair"><button class="btn" id="back">Back</button><button class="btn" id="tale">The story</button></div>';
 export function wireHead(g, id, ladder) { g.$('ui').querySelectorAll('[data-belt]').forEach(b => g.on(b, () => { if (b.dataset.belt !== id) page(g, b.dataset.belt, ladder); })); g.on('tale', () => read(g, id, () => page(g, id, ladder))); }
