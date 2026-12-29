@@ -37,12 +37,12 @@ function begin(a, demo) { a.w = new WORKOUTS[a.id].make(); a.look.demo = demo; a
 // He shows how it goes, with a hand that taps along, until START
 function how(a, note = '') {
   const { g, id } = a, L = LOOK[id], [one, two] = L.how(g.touch); a.state = 'how'; begin(a, true); if (a.cut) { a.g.me.root.rotation.y = a.look.face; }
-  g.show(`<div class="who"><small>The gym</small><h2>${WORKOUTS[id].name}</h2></div><div class="sill brief">${note ? `<p class="note oops">${note}</p>` : ''}<p class="tell">${one}</p>${L.keys ? `<div class="keys">${L.keys.map(k => `<span>${icon(k, g.touch)}${{ jab: 'tap', upper: 'up', body: 'down', hookL: 'right', hookR: 'left' }[k]}</span>`).join('')}</div>` : ''}${two ? `<p class="tell">${two}</p>` : ''}<button class="btn main" id="go">START<small>${coin}${WORK.cost}</small></button><button class="btn" id="later">Not now</button></div>${g.touch ? '<i id="finger"><svg viewBox="0 0 100 100"><path d="M38 96 L20 66 Q14 54 24 52 L36 62 V14 Q36 5 44 5 Q52 5 52 14 V42 L78 48 Q88 51 87 62 L82 96 Z"/></svg></i>' : ''}`, 'live workout');
+  g.show(`<div class="pitch"></div><div class="who"><small>The gym</small><h2>${WORKOUTS[id].name}</h2></div><div class="sill brief">${note ? `<p class="note oops">${note}</p>` : ''}<p class="tell">${one}</p>${L.keys ? `<div class="keys">${L.keys.map(k => `<span>${icon(k, g.touch)}${{ jab: 'tap', upper: 'up', body: 'down', hookL: 'right', hookR: 'left' }[k]}</span>`).join('')}</div>` : ''}${two ? `<p class="tell">${two}</p>` : ''}<button class="btn main" id="go">START<small>${coin}${WORK.cost}</small></button><button class="btn" id="later">Not now</button></div>${g.touch ? '<i id="finger"><svg viewBox="0 0 100 100"><path d="M38 96 L20 66 Q14 54 24 52 L36 62 V14 Q36 5 44 5 Q52 5 52 14 V42 L78 48 Q88 51 87 62 L82 96 Z"/></svg></i>' : ''}`, 'live workout');
   g.on('go', () => count(a)); g.on('later', () => leave(g));
 }
 function count(a) {
-  const { g } = a; a.state = 'count'; a.n = 3; a.t = 0; begin(a, false); g.hud.hush();
-  g.show(`<div class="pitch" id="pitch"></div><div class="wtop"><button id="stopWork">Stop</button><i><u></u></i><b id="workCount"></b></div><div id="workRow"></div><div id="workBig">3</div>`, 'live workout on'); g.sfx('gymCount', 3); g.on('stopWork', () => stop('Stopped. Nothing was paid.'));
+  const { g } = a; a.state = 'count'; a.u = 0; a.n = 3; a.t = 0; begin(a, false); g.hud.hush();
+  g.show(`<div class="pitch"></div><div class="wtop"><button id="stopWork">Stop</button><i><u></u></i><b id="workCount"></b></div><div id="workRow"></div><div id="workBig">3</div>`, 'live workout on'); g.sfx('gymCount', 3); g.on('stopWork', () => stop('Stopped. Nothing was paid.'));
 }
 function stop(note) { const a = act; if (!a || !['count', 'run'].includes(a.state)) return; a.g.hud.hush(); how(a, note); }
 function leave(g) { close(); g.title(); openPage(g); }
@@ -66,7 +66,7 @@ export function step(g, real) {
   if (state === 'count') { a.t += dt; const n = 3 - Math.floor(a.t / .62); if (n !== a.n) { a.n = n; const e = g.$('workBig'); g.sfx('gymCount', Math.max(0, n)); if (e) { e.textContent = n > 0 ? n : 'GO!'; e.className = ''; void e.offsetWidth; e.className = 'bump'; } if (n <= 0) { a.state = 'run'; setTimeout(() => e?.remove(), 420); } } }
   if (state === 'how') show(a); if (state === 'how' || a.state === 'run' && state === 'run') w.step(dt); else if (state === 'end') w.t += dt; /* he goes on celebrating */ let stars = null;
   for (let i = 0; i < w.events.length; i++) { const e = w.events[i]; look.hear(g, e, w); if (state === 'run') tell(a, e); if (e.type === 'over' && state === 'run') end(a); } w.events.length = 0; if (state === 'how' && w.over) begin(a, true); stars = look.step(g, a.w, dt);
-  if (a.state === 'run') { const u = g.$('ui').querySelector('.wtop u'); if (u) u.style.transform = `scaleX(${w.u.toFixed(3)})`; } return stars;
+  if (a.state === 'run') { const u = Math.round(w.u * 100); if (u !== a.u) { a.u = u; g.$('ui').querySelector('.wtop u')?.style.setProperty('transform', `scaleX(${u / 100})`); } } return stars;
 }
 // what stands on the page while it goes on: how many, and for the bag the row
 function tell(a, e) {
@@ -82,7 +82,7 @@ function show(a) {
 }
 function end(a) {
   const { g, w, id } = a, marks = w.marks, up = g.workout(id, WORKOUTS[id].name, marks); a.state = 'end'; g.sfx('gymDone', marks); g.joy(1); // paid only now
-  g.show(`<div class="who"><small>${WORKOUTS[id].name}</small><h2>${PRAISE[marks]}</h2></div><div class="sill brief"><p class="tell">${w.says}</p>${up ? levels.earned(up) + `<p class="note">${coin}${WORK.cost} paid. ${WORKOUTS[id].name} is ready again ${when(Date.now() + g.club.rests(id)).replace(/^(?!tomorrow)/, 'at ')}.</p>` : '<p class="note">Practice: nothing paid, nothing earned.</p>'}<button class="btn main" id="go">DONE</button></div>`, 'live workout'); g.on('go', () => leave(g)); levels.run(g, () => leave(g));
+  g.show(`<div class="pitch"></div><div class="who"><small>${WORKOUTS[id].name}</small><h2>${PRAISE[marks]}</h2></div><div class="sill brief"><p class="tell">${w.says}</p>${up ? levels.earned(up) + `<p class="note">${coin}${WORK.cost} paid. ${WORKOUTS[id].name} is ready again ${when(Date.now() + g.club.rests(id)).replace(/^(?!tomorrow)/, 'at ')}.</p>` : '<p class="note">Nothing paid, nothing earned this time.</p>'}<button class="btn main" id="go">DONE</button></div>`, 'live workout'); g.on('go', () => leave(g)); levels.run(g, () => leave(g));
 }
 // The view, instead of the menu's: called by main.js just before the picture is drawn. shake: from the effects
 export function view(g, cam, V, dt) {

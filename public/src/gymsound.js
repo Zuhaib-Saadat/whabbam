@@ -25,4 +25,3 @@ export const gymSounds = ({ tone, noise, thump, bell }) => ({
   clockPeace: t => { [784, 659, 587, 523].forEach((f, i) => { tone(t + i * .24, f, f, .5, .09, 'sine'); tone(t + i * .24, f * 2, f * 2, .3, .04, 'sine'); }); noise(t + 1, .7, .13, 180, 420, 3); },
   gymCount: (t, n) => { tone(t, n ? 660 : 1320, n ? 660 : 1320, n ? .12 : .4, .18); if (!n) bell(t, .1); }, gymDone: (t, marks) => { [523, 659, 784, 1046, 1318].slice(0, marks + 2).forEach((f, i) => { tone(t + i * .08, f, f, .3, .12); tone(t + i * .08, f * 2, f * 2, .34, .08, 'triangle'); }); },
 });
-export const RINGING = 1.2; // seconds that clockRing lasts

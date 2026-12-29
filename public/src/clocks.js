@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { toy, paint as P, ball, tube, box, ring, cone, starShape } from './toy.js';
 import { PUNCH } from './sim.js';
 import { clamp, mix, ease } from './motion.js';
-import { RINGING } from './gymsound.js';
+import { CLOCKS } from './workouts.js';
 const { PI, sin, max, min } = Math, X = .7, Y = 1.36, Z = -.55, V = new THREE.Vector3(), INK = '#1c0f2e', SIDES = ['left', 'right'], sign = s => s === 'left' ? -1 : 1;
 let kit = null, side = null, tick = 0, tock = false, nap = 0;
 function build() {
@@ -42,7 +42,7 @@ export default {
   hear(g, e, w) {
     const { fx, me } = g, demo = this.demo, at = s => V.set(sign(s) * X, Y + .1, Z + .3), say = (s, t, c, n = 26, up = 60) => { if (demo) return; const [x, y] = g.at(at(s)); g.hud.pop(x, y - up, t, c, n); }, sfx = (n, v) => { if (!demo) g.sfx(n, v); }, jab = s => { side = s; g.sim.p.punch = { kind: 'jab', hand: s, t: 0, n: 0 }; };
     if (e.type === 'ring') { for (const s of e.both ? SIDES : [e.side]) wake(s, 'ring'); sfx('clockRing', e); if (e.both && !demo) g.hud.word('BOTH!', '', '#ffd23f', .9, 'high'); }
-    else if (e.type === 'snooze') { jab(e.side); wake(e.side, 'off'); at(e.side); fx.pop(V, .5, '#ffd23f'); fx.spray(V, 12, ['#ffd23f', '#fff', '#c9c9d6'], 3); const fast = e.secs < .42; if (fast) fx.wave(V, .9, '#3ddbb4'); sfx('clockOff', { fast, more: e.more }); if (!demo) { fx.shake = max(fx.shake, .22); g.buzz(18); } if (!e.more) say(e.side, e.secs.toFixed(2) + ' s', fast ? '#3ddbb4' : '#fff4dc', fast ? 32 : 26); }
+    else if (e.type === 'snooze') { jab(e.side); wake(e.side, 'off'); at(e.side); fx.pop(V, .5, '#ffd23f'); fx.spray(V, 12, ['#ffd23f', '#fff', '#c9c9d6'], 3); const fast = e.secs <= CLOCKS.fast[0]; if (fast) fx.wave(V, .9, '#3ddbb4'); sfx('clockOff', { fast, more: e.more }); if (!demo) { fx.shake = max(fx.shake, .22); g.buzz(18); } if (!e.more) say(e.side, e.secs.toFixed(2) + ' s', fast ? '#3ddbb4' : '#fff4dc', fast ? 32 : 26); }
     else if (e.type === 'cactus') sfx('clockCactus');
     else if (e.type === 'ouch') { jab(e.side); at(e.side); fx.pop(V, .5, '#ff4b4b'); fx.spray(V, 18, ['#fff4dc', '#3f9a5a', '#ff5fae'], 3.4); me.head.kick([0, 1.6, 1.5], [6, 0, 5], [2, -2, 2]); sfx('clockOuch'); if (!demo) { fx.shake = .5; g.buzz([30, 30, 60]); } say(e.side, 'OUCH!', '#ff9a8a', 38); }
     else if (e.type === 'brave') { sfx('clockBrave'); say(e.side, 'WELL DONE!', '#3ddbb4', 25); }

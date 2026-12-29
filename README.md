@@ -4,7 +4,7 @@ A 3D arcade boxing game for phones, played with taps, swipes and tilting the pho
 
 **Play it: https://zuhaib-saadat.github.io/whabbam/** (the old address, `/slip-slam/`, forwards here; the small repository `slip-slam` does that)
 
-Three modes, fourteen wacky boxers (a kangaroo among them), a gym to learn in, and a scoreboard for each mode:
+Three modes, fourteen wacky boxers (a kangaroo among them), tutorials to learn from, a gym to work out in, and a scoreboard for each mode:
 
 - **Gauntlet**: boxers in a random order, a boss every fifth round, five hearts for the whole run. Lady Landfill, Tidal Dave and Miss Connection take turns, and the Grand Champ comes when you have met all three. Each keeps to one rule: Lady Landfill throws everything back in the opposite order, Tidal Dave lies down after two waves and always wakes with a hook, and Miss Connection's last car is always late.
 - **Title Ladder**: every boxer in order, full hearts each time. No hits taken earns three stars, one or two hits earn two. Your ladder score is the sum of your best fights.
@@ -15,10 +15,10 @@ Three modes, fourteen wacky boxers (a kangaroo among them), a gym to learn in, a
 **Places**: fights happen in the ring and in seven street places, from a back alley to the beach. In the Title Ladder every boxer waits at home, in the Gauntlet each boss is somewhere new, and the Rush takes one at random. *Arena* under PICK A FIGHT lets you choose one for every fight; it is only scenery.
 
 **Locker room**: change your boxer's size, skin, hair, beard, moustache (any of them goes with any beard), eyes, lashes, brows, make-up, marks, hat, face, outfit, trousers, gloves, corner kit, back, hit sparks and victory dance. **My designs** keeps up to twelve looks under a name, to change into with one tap, has fourteen ready-made ones to start from, and Reset brings back the look everybody starts with.
-Fights pay coins, each ladder boxer hands over something of his own when you beat him, and trophies unlock the rest. Four goals a day pay extra: an easy one, a medium one, a hard one and one for the gym. About every fifth fight a present waits on the fight page: a mystery outfit for one fight, partly made of things you do not own yet. It is free and waits as long as you like.
-**Levels**: fights, goals, new stars, belts, trophies and the gym all give XP (table in `levels.js`). A fight pays mostly for the time spent boxing, so every mode is worth about the same for a minute; practising in the gym what is known already counts five times a day. A new level brings 50 coins, and about every second one something to wear that cannot be bought, up to level 50 (the levels go on after it). No reward wins a fight: the gloves among them are no better than the shop's. Whoever played before levels existed starts with up to level 12. Nothing is lost by staying away, and levels stay on the phone: they are never sent. The badge in the menu shows the level, what was earned last and what comes next; today's goals and the trophies are under *Goals*.
+Fights pay coins, each ladder boxer hands over something of his own when you beat him, and trophies unlock the rest. Four goals a day pay extra: an easy one, a medium one, a hard one and one for the tutorials. About every fifth fight a present waits on the fight page: a mystery outfit for one fight, partly made of things you do not own yet. It is free and waits as long as you like.
+**Levels**: fights, goals, new stars, belts, trophies, tutorials and the gym all give XP (table in `levels.js`). A fight pays mostly for the time spent boxing, so every mode is worth about the same for a minute; practising in the tutorials what is known already counts five times a day. A new level brings 50 coins, and about every second one something to wear that cannot be bought, up to level 50 (the levels go on after it). No reward wins a fight: the gloves among them are no better than the shop's. Whoever played before levels existed starts with up to level 12. Nothing is lost by staying away, and levels stay on the phone: they are never sent. The badge in the menu shows the level, what was earned last and what comes next; today's goals and the trophies are under *Goals*.
 
-**Skill points** come only from what has to be mastered: a perfect dodge gives 1, a counter paid back 2, a GUT BUSTER, ONE-TWO-BOOM, Turnaround or WHABBAM! 3, all four hits on a boxer in the air 5 (`SKILL` in `levels.js`). Five of them are worth 1 XP, at most a third of what the fight itself brings. Once the four goals of the day are done they count double, up to half. They are no score and buy nothing, and lessons give none. The result page shows them, the page about the level has the total.
+**Skill points** come only from what has to be mastered: a perfect dodge gives 1, a counter paid back 2, a GUT BUSTER, ONE-TWO-BOOM, Turnaround or WHABBAM! 3, all four hits on a boxer in the air 5 (`SKILL` in `levels.js`). Five of them are worth 1 XP, at most a third of what the fight itself brings. Once the four goals of the day are done they count double, up to half. They are no score and buy nothing, and neither lessons nor the exercises in the gym give any. The result page shows them, the page about the level has the total.
 
 Under **Type** he can be a human, a skeleton, a zombie, an alien, a robot or a beast, each with skin colours and details of its own. Types only change looks. What does not fit one of them (earrings without ears, a beard on a snout) is hidden and comes back with the next type it fits; the dice and the mystery outfit never change the type. Everybody has the same neutral body: shoulders as wide as the hips, and never bare. What makes a boxer look one way or another is what you put on. Trousers go with every outfit that has none of its own; suits and dresses keep theirs. Dumbbells are held in a real hand of the boxer's skin colour.
 Size and clothes never change a fight. Gloves have an accuracy and a speed from 1 to 4, and one thing from the corner kit comes along (more breath, faster rest, better dodges or fewer misses). They only help when you are tired: with breath left, all gloves are equal.
@@ -92,16 +92,27 @@ Until it is over he is in his rhythm: punches still score, but do only half the 
 - **Dance through it.** Dodge every punch: 200 points for each of them, and he is worn out for 2.3 s, in which every hit is a counter.
 - **Break it.** Only a WHABBAM! does that. A special stops him for a moment, but then he starts the same combo over.
 
-A punch that hits you does not end it. You stagger, and until you have dodged one of his punches you can do nothing but dodge. The first two hits of a combo cost a heart each (3 seconds in the 60-Second Rush), further ones only the streak, and he is not worn out at the end. In the gym a hit still stops him, so that you can read what went wrong.
+A punch that hits you does not end it. You stagger, and until you have dodged one of his punches you can do nothing but dodge. The first two hits of a combo cost a heart each (3 seconds in the 60-Second Rush), further ones only the streak, and he is not worn out at the end. In the tutorials a hit still stops him, so that you can read what went wrong.
 
 As long as one goes on, a small "Enemy Combo!" stands next to its name. The unnamed rows of punches in between do not count as combos: those a Turnaround does end.
 
 In the 60-Second Rush either of them adds 3 seconds. The combos get faster with the rounds and with your streak, but always keep their shape.
 The kicks of Jabaroo Jack, the kangaroo, have to be slipped to the left or right; ducking does not help.
 
-**The gym** is on the main menu, with a *!* when a lesson would help: eight lessons in one path, four for staying on your feet (breath, paying back a counter, seeing stars, being pumped) and four big moves, and sparring against every combo of the boxers you have met, without losing hearts. Bosses join the sparring once you have met them.
-After a lost fight it offers the lesson for what went wrong, or else the combo that hit you last. On the main menu your boxer gives small tips: tap one for the next, or SHOW ME for the lesson.
-In the gym a move only counts when you really did it. After two misses the lesson helps with slow motion or beeps, then you do it without.
+**Tutorials** are on the main menu, with a *!* when a lesson would help: eight lessons in one path, four for staying on your feet (breath, paying back a counter, seeing stars, being pumped) and four big moves, and sparring against every combo of the boxers you have met, without losing hearts. Bosses join the sparring once you have met them.
+After a lost fight the game offers the lesson for what went wrong, or else the combo that hit you last. On the main menu your boxer gives small tips: tap one for the next, or SHOW ME for the lesson.
+In a lesson a move only counts when you really did it. After two misses the lesson helps with slow motion or beeps, then you do it without.
+
+## The gym
+
+Short exercises for in between, each about half a minute. One costs 30 coins and brings 12, 16 or 20 XP, depending on how well it went; then that one rests for eight hours. Nobody can fail, and it is paid only once it is finished: stopping halfway, or a phone call, costs nothing. There is no score, no list, no reminder and nothing is sent.
+
+- **Jump rope**: tap when the rope comes down to his feet; the ring on the floor closes at the right moment. Every hop plays the next note of *Pop Goes the Weasel*, and at the POP he jumps high and the rope goes round twice. The second verse is faster, and now and then the rope waits up there to tease you.
+- **Heavy bag**: a spot lights up and says which punch it wants: tap, swipe up, down, left or right, as in a fight. The rows get longer and faster, and in the end the bag comes flying back for an uppercut.
+- **Reaction time**: two alarm clocks are asleep. Tap the side of the one that rings, as fast as you can. A cactus is not to be touched, and in the end both of them ring.
+
+What counts is the moment of the touch, not of the picture after it. `npm test` lets clumsy, average and good players play each exercise 400 times: most of the clumsy ones get 12 XP, most of the average ones 16, most of the good ones 20.
+To add an exercise: a class with its rules and a line in `workouts.js`, a file that shows it like `rope.js`, its line with picture and instructions in `gympage.js`, its sounds in `gymsound.js`.
 
 ## Help from the corner
 
@@ -147,8 +158,10 @@ The files in `public/src/`:
 | `hearts.js` | the hearts at the top, being pumped, seeing stars |
 | `roo.js` | the kangaroo's hop and his kick |
 | `bubbles.js` | the comic words. WHABBAM! is kept for the launcher and nothing else |
-| `gym.js` | the gym: the lessons and the sparring |
+| `gym.js` | Tutorials: the lessons and the sparring (called the gym until there was a real one, hence the name) |
 | `tutorial.js` | what happens in each lesson |
+| `gympage.js`, `workouts.js`, `gymsound.js` | the gym: its page and the way through an exercise; the rules of the exercises, and nothing but the rules; their sounds |
+| `rope.js`, `bag.js`, `clocks.js` | how the jump rope, the heavy bag and the reaction time look |
 | `tips.js` | the tips your boxer gives on the main menu: what they say, which comes next, the bubble |
 | `present.js` | the mystery outfit: when a present comes, what is in it, the box and its pages |
 | `brand.js` | the name, the logo and how it comes in |
