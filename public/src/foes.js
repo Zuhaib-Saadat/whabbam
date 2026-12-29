@@ -5,7 +5,7 @@
 // combos: played now and then. He shouts the name, then every punch lands on its own fixed moment, so each has a rhythm to learn.
 //   c(name, 'oL .9 hR', '0 7'): an overhead from his left hand, then .9 seconds later a hook from the right, sung on these two notes (half steps above the key).
 //   s straight (any dodge), h hook (duck), u uppercut (left or right), o overhead (to the side of that hand), k kick (left or right), ?oL a feint of that punch, nothing to dodge
-// counter: how he answers when he catches one of your punches (see COUNTER in sim.js): kind, how often compared to the others, and
+// counter: how he answers when he has evaded one of your punches (see COUNTER in sim.js): kind, how often compared to the others, and
 //   fake: he shows that punch first. Whatever it is, dodging it opens him up for a WHABBAM!.
 // How to write a good one: count it aloud first. Short is .6 (less gets squeezed at full speed, and then the rhythm is gone), long is twice that, a held breath
 // three times. A boxer's own three must start with different punches and part ways within a beat or two, and his character is in the beat: see the word next to 'combos'.
