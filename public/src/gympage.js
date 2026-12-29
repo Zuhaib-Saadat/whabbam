@@ -1,0 +1,90 @@
+// The gym: short exercises that cost a few coins and bring XP, each of them once every WORK.hours. Here are its page and the way through an exercise: how it goes, 3-2-1, the exercise, what it brought.
+// The rules are in workouts.js, the look of each exercise in a file of its own: { face, open, close, start, view, step, hear }. (The lessons and the sparring, called Tutorials in the game, are in gym.js.)
+import * as THREE from 'three';
+import { audio } from './audio.js';
+import { Gestures } from './gestures.js';
+import { ICON, coin } from './icons.js';
+import { WORK } from './levels.js';
+import * as levels from './levelpages.js';
+import * as places from './places.js';
+import { WORKOUTS, PRAISE } from './workouts.js';
+import { icon } from './gym.js';
+import rope from './rope.js'; import bag from './bag.js'; import clocks from './clocks.js';
+
+const svg = d => `<svg viewBox="0 0 100 100" aria-hidden="true">${d}</svg>`, BELL = '<path class="g" d="M50 27 A32 32 0 1 1 49.9 27 Z M20 32 A15 15 0 0 1 42 16 Z M80 32 A15 15 0 0 0 58 16 Z"/>';
+const LOOK = {
+  rope: { look: rope, c: '#e0359f', pic: svg('<path class="s" d="M22 40 C-6 104 106 104 78 40"/><path class="g" d="M15 12 H30 V44 H15 Z M70 12 H85 V44 H70 Z"/>'), how: t => [t ? 'TAP as the rope comes down to his feet.' : 'Press SPACE as the rope comes down to his feet.', 'The ring on the floor closes at the right moment.'] },
+  bag: { look: bag, c: '#d8433f', pic: svg('<path class="s" d="M50 4 V22"/><path class="g" d="M30 22 H70 Q78 22 78 32 V80 Q78 95 50 95 Q22 95 22 80 V32 Q22 22 30 22 Z"/><path class="k" d="M36 46 L46 56 M46 46 L36 56 M56 46 L66 56 M66 46 L56 56 M40 72 H60"/>'), how: t => ['Hit the bag where it lights up:', ''], keys: ['jab', 'upper', 'body', 'hookL', 'hookR'] },
+  clocks: { look: clocks, c: '#2291c9', pic: svg(BELL + '<path class="k" d="M50 40 V60 L64 68"/>'), how: t => [`An alarm clock rings? ${t ? 'TAP that side' : 'Press LEFT or RIGHT'}, as fast as you can.`, 'Hands off the cactus!'] },
+};
+export const clock = { now: () => performance.now() }; // the tests hold it still
+const when = ms => { const d = new Date(ms), t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return (d.getDate() === new Date().getDate() ? '' : 'tomorrow at ').concat(t); };
+
+// ---------------------------------------------------------------- the page
+export function openPage(g) {
+  const { club } = g, card = id => { const { name, does } = WORKOUTS[id], { c, pic } = LOOK[id], rest = club.rests(id); return `<button class="work${rest ? ' rests' : ''}" data-w="${id}" style="--c:${c}" ${rest ? 'disabled' : ''}>${pic}<span>${name}<small>${rest ? `Ready again ${when(Date.now() + rest).replace(/^(?!tomorrow)/, 'at ')}` : does}</small></span>${rest ? `<em>${ICON.tick}</em>` : `<b>${coin}${WORK.cost}</b>`}</button>`; };
+  g.show(`<h2>THE GYM</h2><p class="note purse">You have <b>${coin}${club.coins.toLocaleString('en-US')}</b></p><div class="works">${Object.keys(WORKOUTS).map(card).join('')}</div><p class="note" id="workNote">Half a minute each, for ${WORK.xp[0]} to ${WORK.xp.at(-1)} XP. Then that one rests for ${WORK.hours} hours.</p><button class="btn" id="back">Back</button>`, true);
+  document.querySelectorAll('[data-w]').forEach(b => g.on(b, () => { if (club.coins < WORK.cost) { g.$('workNote').innerHTML = `That takes ${coin}${WORK.cost}. Every fight brings some!`; return; } enter(g, b.dataset.w); })); g.on('back', g.title);
+}
+
+// ---------------------------------------------------------------- an exercise from beginning to end
+let act = null; export const now = () => act; const AT = new THREE.Vector3(), TO = new THREE.Vector3(), eye = new THREE.Vector3(), aim = new THREE.Vector3();
+async function enter(g, id) {
+  const { look } = LOOK[id]; g.enter('workout'); g.show('', 'live'); const me = act = { g, id, look, state: 'way', w: null, cut: true, low: 1, last: clock.now(), off: [] }; listen(me); audio.band = .25; audio.volume(g.set);
+  await places.travel(g, { gym: true }); if (act !== me) return; me.open = true; look.open(g); how(me);
+}
+function begin(a, demo) { a.w = new WORKOUTS[a.id].make(); a.look.demo = demo; a.look.start(a.g, a.w); a.key = null; const r = a.g.me.root; r.position.set(0, 0, 1.05); a.g.me.face = a.look.face; a.g.arena.dizzy(null); }
+// He shows how it goes, with a hand that taps along, until START
+function how(a, note = '') {
+  const { g, id } = a, L = LOOK[id], [one, two] = L.how(g.touch); a.state = 'how'; begin(a, true); if (a.cut) { a.g.me.root.rotation.y = a.look.face; }
+  g.show(`<div class="who"><small>The gym</small><h2>${WORKOUTS[id].name}</h2></div><div class="sill brief">${note ? `<p class="note oops">${note}</p>` : ''}<p class="tell">${one}</p>${L.keys ? `<div class="keys">${L.keys.map(k => `<span>${icon(k, g.touch)}${{ jab: 'tap', upper: 'up', body: 'down', hookL: 'right', hookR: 'left' }[k]}</span>`).join('')}</div>` : ''}${two ? `<p class="tell">${two}</p>` : ''}<button class="btn main" id="go">START<small>${coin}${WORK.cost}</small></button><button class="btn" id="later">Not now</button></div>${g.touch ? '<i id="finger"><svg viewBox="0 0 100 100"><path d="M38 96 L20 66 Q14 54 24 52 L36 62 V14 Q36 5 44 5 Q52 5 52 14 V42 L78 48 Q88 51 87 62 L82 96 Z"/></svg></i>' : ''}`, 'live workout');
+  g.on('go', () => count(a)); g.on('later', () => leave(g));
+}
+function count(a) {
+  const { g } = a; a.state = 'count'; a.n = 3; a.t = 0; begin(a, false); g.hud.hush();
+  g.show(`<div class="pitch" id="pitch"></div><div class="wtop"><button id="stopWork">Stop</button><i><u></u></i><b id="workCount"></b></div><div id="workRow"></div><div id="workBig">3</div>`, 'live workout on'); g.sfx('gymCount', 3); g.on('stopWork', () => stop('Stopped. Nothing was paid.'));
+}
+function stop(note) { const a = act; if (!a || !['count', 'run'].includes(a.state)) return; a.g.hud.hush(); how(a, note); }
+function leave(g) { close(); g.title(); openPage(g); }
+// Whatever way out there is, this one is taken: the page that comes next always calls enter() or idle() in main.js
+export function close() { const a = act; act = null; if (!a) return; a.off.forEach(f => f()); if (a.open) a.look.close(); audio.band = 1; audio.volume(a.g.set); const { me, sim } = a.g; sim.p.punch = null; me.root.position.set(0, 0, 1.05); a.g.hud.hush(); }
+
+// ---------------------------------------------------------------- fingers and keys
+const KEY = { KeyA: ['jab', 'left'], KeyD: ['jab', 'right'], KeyQ: ['hook', 'left'], KeyE: ['hook', 'right'], KeyW: ['upper'], KeyS: ['body'], ArrowLeft: ['jab', 'left'], ArrowRight: ['jab', 'right'], ArrowUp: ['upper'], ArrowDown: ['body'], Space: ['jab', 'right'], Enter: ['jab', 'right'] };
+function listen(a) {
+  const add = (to, n, f, o) => { to.addEventListener(n, f, o); a.off.push(() => to.removeEventListener(n, f, o)); }, moment = e => a.w.t + Math.max(-.1, Math.min(.1, (e.timeStamp - a.last) / 1000)); // the touch happened between two pictures: here is when, on the clock of the exercise
+  const on = e => a.state === 'run' && !e.target.closest?.('button'), swipes = a.swipes = new Gestures(e => { if (a.state === 'run' && e.punch) a.w.do(a.when, { kind: e.punch, hand: e.hand }); }, { swipe: a.g.set.swipe }), fingers = a.id === 'bag';
+  add(document, 'pointerdown', e => { if (!on(e)) return; if (fingers) { Object.assign(swipes.o, { w: innerWidth, h: innerHeight }); return swipes.down(e.pointerId, e.clientX, e.clientY, e.timeStamp / 1000); } a.w.do(moment(e), a.id === 'clocks' ? e.clientX < innerWidth / 2 ? 'left' : 'right' : undefined); });
+  add(document, 'pointermove', e => { if (!fingers) return; a.when = moment(e); swipes.move(e.pointerId, e.clientX, e.clientY); }); add(document, 'pointerup', e => { if (!fingers) return; a.when = moment(e); swipes.now = e.timeStamp / 1000; swipes.up(e.pointerId, e.clientX, e.clientY); }); add(document, 'pointercancel', e => swipes.cancel(e.pointerId));
+  add(window, 'keydown', e => { if (e.code === 'Escape' && !e.repeat) return a.state === 'how' ? leave(a.g) : stop('Stopped. Nothing was paid.'); const k = KEY[e.code]; if (a.state === 'count' || a.state === 'run') { if (k) e.preventDefault(); if (k && !e.repeat && a.state === 'run') a.w.do(moment(e), a.id === 'bag' ? { kind: k[0], hand: k[1] || (a.w.i % 2 ? 'right' : 'left') } : k[1]); } });
+  add(document, 'visibilitychange', () => { if (document.hidden) stop('Interrupted. Nothing was paid, so just start again.'); }); add(window, 'blur', () => swipes.clear());
+}
+
+// ---------------------------------------------------------------- one picture. Returns where stars have to circle, if anywhere
+export function step(g, real) {
+  const a = act; if (!a || !a.w) { if (a) g.me.show('idle', a.g.me.t, real); return null; } const now = clock.now(), dt = Math.max(0, Math.min(.1, (now - a.last) / 1000)); a.last = now; const { w, look, state } = a; a.low += ((state === 'how' || state === 'end' ? 1 : 0) - a.low) * Math.min(1, dt * 6);
+  if (state === 'count') { a.t += dt; const n = 3 - Math.floor(a.t / .62); if (n !== a.n) { a.n = n; const e = g.$('workBig'); g.sfx('gymCount', Math.max(0, n)); if (e) { e.textContent = n > 0 ? n : 'GO!'; e.className = ''; void e.offsetWidth; e.className = 'bump'; } if (n <= 0) { a.state = 'run'; setTimeout(() => e?.remove(), 420); } } }
+  if (state === 'how') show(a); if (state === 'how' || a.state === 'run' && state === 'run') w.step(dt); else if (state === 'end') w.t += dt; /* he goes on celebrating */ let stars = null;
+  for (let i = 0; i < w.events.length; i++) { const e = w.events[i]; look.hear(g, e, w); if (state === 'run') tell(a, e); if (e.type === 'over' && state === 'run') end(a); } w.events.length = 0; if (state === 'how' && w.over) begin(a, true); stars = look.step(g, a.w, dt);
+  if (a.state === 'run') { const u = g.$('ui').querySelector('.wtop u'); if (u) u.style.transform = `scaleX(${w.u.toFixed(3)})`; } return stars;
+}
+// what stands on the page while it goes on: how many, and for the bag the row
+function tell(a, e) {
+  const { g, w } = a, n = g.$('workCount'), row = g.$('workRow'); if (!n) return; const num = v => { if (n.textContent === String(v)) return; n.textContent = v; n.className = ''; void n.offsetWidth; n.className = 'bump'; };
+  if (e.type === 'pass' || e.type === 'land' || e.type === 'snooze' && !e.more) num(e.type === 'pass' ? w.hops : e.type === 'land' ? w.hits : w.times.length); if (a.id !== 'bag') return;
+  if (e.type === 'row') { row.innerHTML = e.row.map(k => icon(k, g.touch)).join(''); row.className = 'in'; } const l = row.children; if (e.type === 'land') l[e.i]?.setAttribute('data-ok', e.quick ? '2' : '1'); else if (e.type === 'slow') l[w.i - (w.lit === null ? 0 : 1)]?.setAttribute('data-ok', '0'); if (e.type === 'done') row.className = e.clean ? 'out clean' : 'out'; if (e.type === 'windup') row.className = 'out';
+}
+// the hand on the page: what it would do, and when
+function show(a) {
+  const { w, g } = a, q = w.wish; if (!q || w.t < q.at) return; const key = a.id === 'rope' ? w.i : a.id === 'bag' ? w.r + ':' + w.i + !!w.end : w.i + ':' + w.left.size; if (key === a.key) return; a.key = key; w.do(q.at, q.what); const f = g.$('finger'); if (!f) return;
+  const k = q.what?.kind, x = a.id === 'clocks' ? (q.what === 'left' ? 22 : 78) : k ? (q.what.hand === 'left' ? 36 : 64) : 74, [dx, dy] = { upper: [0, -70], body: [0, 70], hook: [q.what?.hand === 'left' ? 70 : -70, 0] }[k] || [0, 0]; f.style.left = x + '%';
+  f.animate(dx || dy ? [{ transform: 'none', opacity: 1 }, { transform: `translate(${dx}px, ${dy}px)`, opacity: 1, offset: .5 }, { transform: `translate(${dx}px, ${dy}px)`, opacity: 0 }] : [{ transform: 'scale(.8)', opacity: 1 }, { transform: 'none', opacity: 1, offset: .5 }, { transform: 'none', opacity: .35 }], { duration: 380, easing: 'ease-out' });
+}
+function end(a) {
+  const { g, w, id } = a, marks = w.marks, up = g.workout(id, WORKOUTS[id].name, marks); a.state = 'end'; g.sfx('gymDone', marks); g.joy(1); // paid only now
+  g.show(`<div class="who"><small>${WORKOUTS[id].name}</small><h2>${PRAISE[marks]}</h2></div><div class="sill brief"><p class="tell">${w.says}</p>${up ? levels.earned(up) + `<p class="note">${coin}${WORK.cost} paid. ${WORKOUTS[id].name} is ready again ${when(Date.now() + g.club.rests(id)).replace(/^(?!tomorrow)/, 'at ')}.</p>` : '<p class="note">Practice: nothing paid, nothing earned.</p>'}<button class="btn main" id="go">DONE</button></div>`, 'live workout'); g.on('go', () => leave(g)); levels.run(g, () => leave(g));
+}
+// The view, instead of the menu's: called by main.js just before the picture is drawn. shake: from the effects
+export function view(g, cam, V, dt) {
+  const a = act; if (!a?.open) return; a.look.view(g, AT, TO, a.low); const k = a.cut ? 1 : Math.min(1, dt * 7); a.cut = false; eye.lerp(AT, k); aim.lerp(TO, k); const s = g.fx.shake * g.fx.shake * (g.set.calm ? .015 : .09); cam.position.set(eye.x + (Math.random() - .5) * s, eye.y + (Math.random() - .5) * s, eye.z - g.fx.zoom * .3); V.copy(aim);
+}

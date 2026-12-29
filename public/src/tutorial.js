@@ -12,7 +12,7 @@ const T = (touch, tilt) => [
   { say: !touch ? 'LEFT OR RIGHT ARROW' : tilt ? 'TILT LEFT OR RIGHT' : 'SWIPE THE BOTTOM STRIP', sub: 'Dodge when the arrows shrink', attack: 'upper', n: 2 },
   { say: !touch ? 'DOWN ARROW' : tilt ? 'TIP THE TOP FORWARD' : 'SWIPE DOWN ON THE STRIP', sub: 'Duck under a wide punch', attack: 'hook', n: 1 },
   { say: touch ? 'HOLD, THEN LET GO' : 'HOLD SPACE, THEN LET GO', sub: touch ? 'Special! Or swipe up or sideways while holding' : 'Special! Or press W or Q while holding', special: true, guard: 'low', n: 1 },
-  { say: 'WELL DONE!', sub: 'Want bigger moves? Visit the gym', read: 2.4, guard: 'low', n: 1 },
+  { say: 'WELL DONE!', sub: 'Want bigger moves? See Tutorials', read: 2.4, guard: 'low', n: 1 },
 ];
 export class Tutorial {
   constructor(touch, tilt) { this.speak(touch, tilt); this.i = 0; this.got = 0; this.pause = 0; this.read = 0; }

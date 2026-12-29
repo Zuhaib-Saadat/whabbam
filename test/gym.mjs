@@ -184,7 +184,7 @@ assert.ok(longest < 60, longest); assert.deepEqual(tuneOf(FOES.chef.combos[0]).m
   const feint = new Spar('magic', 1); assert.ok(feint.marks.filter(m => m.icon === 'trick').length === 2 && /trick/.test(feint.steps[0].go));
 }
 { // the first lesson ends with a word about the gym, and its words follow when the phone turns out to have no tilt sensor
-  const t = new Tutorial(true, true); assert.match(t.steps.at(-1).sub, /gym/); t.i = 4; t.speak(true, false); assert.equal(t.step.say, 'SWIPE THE BOTTOM STRIP'); assert.equal(t.i, 4);
+  const t = new Tutorial(true, true); assert.match(t.steps.at(-1).sub, /Tutorials/); t.i = 4; t.speak(true, false); assert.equal(t.step.say, 'SWIPE THE BOTTOM STRIP'); assert.equal(t.i, 4);
 }
 // ---- the right moment: what the result page offers after a lost fight, and where its button leads
 {

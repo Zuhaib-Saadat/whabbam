@@ -1,4 +1,4 @@
-// The gym: only for lessons and sparring, so it has no boxers and is not among the choices.
+// The gym: only for exercises, lessons and sparring, so it has no boxers and is not among the choices.
 import { THREE, box, tube, ball, text } from './kit.js';
 export default {
   id: 'hall', name: 'THE GYM', gym: true, sky: ['#4a5a72', '#6a7a88', '#4a4a62'], haze: '#4a4a68', dull: .24, fanMix: .4,
