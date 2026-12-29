@@ -1,0 +1,25 @@
+# Tests every pull request and measures what it changes. This runs code of the branch, so it may only read and holds no secrets.
+# Its start also makes pages.yml publish the version to play, its end makes tell.yml write the comment.
+name: Check a pull request
+on:
+  pull_request: { branches: [main], types: [opened, synchronize, reopened, closed, labeled, unlabeled] }
+permissions: { contents: read }
+concurrency: { group: "check-${{ github.event.pull_request.number }}", cancel-in-progress: true }
+jobs:
+  check:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: What does it change?
+        run: | # with main's own tool if there is one, so that a branch does not judge itself
+          mkdir -p "$RUNNER_TEMP/tools" && cp tools/*.mjs "$RUNNER_TEMP/tools/"
+          for f in report pulls; do if git cat-file -e "origin/main:tools/$f.mjs"; then git show "origin/main:tools/$f.mjs" > "$RUNNER_TEMP/tools/$f.mjs"; fi; done
+          node "$RUNNER_TEMP/tools/report.mjs" --base origin/main --json "$RUNNER_TEMP/report.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with: { name: report, path: "${{ runner.temp }}/report.json", retention-days: 14 }
+      - name: Tests
+        if: "!cancelled()"
+        run: npm test
