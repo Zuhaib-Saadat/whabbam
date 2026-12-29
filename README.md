@@ -14,8 +14,9 @@ Three modes, fourteen wacky boxers (a kangaroo among them), a gym to learn in, a
 
 **Places**: fights happen in the ring and in seven street places, from a back alley to the beach. In the Title Ladder every boxer waits at home, in the Gauntlet each boss is somewhere new, and the Rush takes one at random. *Where to fight* under PICK A FIGHT lets you choose one for every fight.
 
-**Locker room**: change your boxer's size, skin, hair, beard, eyes, lashes, brows, make-up, marks, hat, face, outfit, gloves, corner kit, back, hit sparks and victory dance. **My designs** keeps up to twelve looks under a name, to change into with one tap, has six ready-made ones to start from, and Reset brings back the look everybody starts with.
+**Locker room**: change your boxer's size, skin, hair, beard, eyes, lashes, brows, make-up, marks, hat, face, outfit, trousers, gloves, corner kit, back, hit sparks and victory dance. **My designs** keeps up to twelve looks under a name, to change into with one tap, has eight ready-made ones to start from, and Reset brings back the look everybody starts with.
 Fights pay coins, each ladder boxer hands over something of his own when you beat him, and trophies unlock the rest. Three goals a day pay extra. About every fifth fight a present waits on the fight page: a mystery outfit for one fight, partly made of things you do not own yet. It is free and waits as long as you like.
+Everybody has the same neutral body: shoulders as wide as the hips, and never bare. What makes a boxer look one way or another is what you put on. Trousers go with every outfit that has none of its own; suits and dresses keep theirs. Dumbbells are held in a real hand of the boxer's skin colour.
 Size and clothes never change a fight. Gloves have an accuracy and a speed from 1 to 4, and one thing from the corner kit comes along (more breath, faster rest, better dodges or fewer misses). They only help when you are tired: with breath left, all gloves are equal.
 Nothing costs real money. Everything is kept in the browser, so clearing its data clears the wardrobe too.
 
@@ -151,6 +152,7 @@ The files in `public/src/`:
 | `salon.js` | how the newer hair, hats, eyes and make-up are built |
 | `barber.js`, `tailor.js` | short hair, beards, tougher eyes and brows, scars, caps; the newer outfits |
 | `casts.js`, `look.js`, `wardrobe.js`, `locker.js` | the boxers' looks, the wardrobe as data, how each item is built, the locker room |
+| `threads.js`, `fists.js` | the newer outfits and the trousers; dumbbells, paws and claws |
 | `club.js`, `net.js` | coins, goals and trophies; the shared scores |
 | `gestures.js`, `tilt.js` | the controls |
 | `toy.js`, `icons.js` | simple shapes with dark outlines; the small drawings on the buttons |

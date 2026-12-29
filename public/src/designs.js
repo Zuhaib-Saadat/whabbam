@@ -30,6 +30,8 @@ export const READY = [
   like('Ace', { skin: '#a9714b', height: .6, build: .25, eyes: 'almond', lashes: 'flick', brows: 'fine', hair: 'pony', hairCol: '#2b1d1a', tieCol: '#3ddbb4', top: 'tennis', topCol: '#3ddbb4', shoes: '#fff4dc', gloveCol: '#ff5fae' }),
   like('Timber', { skin: '#ffd9c0', height: .75, build: .9, eyes: 'heavy', brows: 'bushy', beard: 'full', hair: 'shag', hairCol: '#b5652b', top: 'flannel', topCol: '#ff4b4b', shoes: '#8a6248', gloveCol: '#ffd23f' }),
   like('Sunny', { skin: '#f2b188', height: .4, build: .35, eyes: 'sparkle', eyeCol: '#2f7fe0', lashes: 'long', makeup: 'freckles', hair: 'braids', hairCol: '#f4c95d', tieCol: '#ff4b4b', top: 'dungarees', topCol: '#ff4b4b', shoes: '#ff4b4b', gloveCol: '#ffd23f' }),
+  like('Rookie', { skin: '#d99a6c', height: .55, build: .45, eyes: 'steely', brows: 'bold', beard: 'stubble', hair: 'fade', hairCol: '#6b3f22', top: 'tee', pants: 'jeans', topCol: '#3ddbb4', shoes: '#fff4dc', gloveCol: '#ff9f1c' }),
+  like('Striker', { skin: '#4f2f22', height: .7, build: .35, eyes: 'almond', brows: 'bold', hair: 'buzz', hairCol: '#2b1d1a', top: 'soccer', topCol: '#3d6bff', shorts: '#fff4dc', shoes: '#ff4b4b', gloveCol: '#ffd23f' }),
   like('Hoops', { skin: '#7a4a30', height: 1, build: .3, brows: 'bold', beard: 'goatee', hair: 'fade', hairCol: '#2b1d1a', top: 'jersey', topCol: '#ff9f1c', shoes: '#fff4dc', gloveCol: '#8a4bff' }),
   like('Flash', { skin: '#7a4a30', height: .5, build: .3, eyes: 'almond', lashes: 'flick', brows: 'arch', makeup: 'lips', makeCol: '#ff4b4b', hair: 'bob', hairCol: '#2b1d1a', hat: 'bow', hatCol: '#ff5fae', top: 'sporty', topCol: '#8a4bff', shorts: '#2b2140', shoes: '#ff5fae', gloveCol: '#ff5fae' }),
 ];
