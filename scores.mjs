@@ -41,7 +41,8 @@ export class Scores {
 
 // Handles /api/... and returns true, or returns false for anything else.
 const ORIGINS = ['https://zuhaib-saadat.github.io'];
-export function api(scores) {
+// tallies: the totals of places (tallies.mjs), if they are kept
+export function api(scores, tallies) {
   return async (req, res) => {
     const path = req.url.split('?')[0]; if (!path.startsWith('/api/')) return false;
     const head = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', Vary: 'Origin' };
@@ -49,11 +50,12 @@ export function api(scores) {
     const send = (code, body) => { res.writeHead(code, head).end(body && JSON.stringify(body)); return true; };
     if (req.method === 'OPTIONS') return send(204);
     if (path === '/api/scores' && req.method === 'GET') { const mode = new URL(req.url, 'http://x').searchParams.get('mode') || 'gauntlet'; return MODES.includes(mode) ? send(200, { top: scores.top(mode), players: scores.ranked(mode).length }) : send(400, { error: 'no such mode' }); }
-    const act = { '/api/name': 'setName', '/api/score': 'submit' }[path];
+    const act = { '/api/name': 'setName', '/api/score': 'submit', ...(tallies && { '/api/place': 'place' }) }[path];
     if (!act) return send(404, { error: 'not found' }); if (req.method !== 'POST') return send(405, { error: 'POST only' });
     if (!scores.allow(String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',').pop().trim())) return send(429, { error: 'slow down' });
     let text = ''; for await (const part of req) { text += part; if (text.length > 1000) return send(413, { error: 'too long' }); }
     let body; try { body = JSON.parse(text); } catch { return send(400, { error: 'not JSON' }); }
+    if (act === 'place') return tallies.add(body) ? send(200, { ok: true }) : send(400, { error: 'not accepted' });
     const r = body && typeof body === 'object' ? scores[act](body) : null; return r ? send(200, r) : send(400, { error: 'not accepted' });
   };
 }

@@ -31,5 +31,7 @@ export const net = {
     try { net.took(await call('score', run)); net.state = 'sent'; } catch (e) { net.state = 'waiting'; gone = e.status === 400; }
     if (gone) { const all = get('unsent', {}); if (all[mode]?.score === run.score) delete all[mode]; put('unsent', all); if (net.state === 'sent') await net.flush(); }
   },
+  // one fight for the totals of places (counting.js): without id and name, and if it does not arrive, that is that
+  count(m) { if (!trial) try { fetch(API + 'place', { method: 'POST', body: JSON.stringify(m), keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(() => {}); } catch {} },
   async top(mode = 'gauntlet') { await net.flush(); return call('scores?mode=' + mode); },
 };
