@@ -4,4 +4,4 @@
 /* hints switched off: the words go. In a lesson they are the lesson */
 .nohints #hud:not(.lesson) :is(#enemyCombo, #cueWord, #tip .t-up, #tip .t-spin, #tip .t-beat, #payback .say) { display: none !important; }
 /* one row more in the settings: they stand closer together, so that the button below them still fits */
-@media (min-height: 641px) { .dim .row { margin: clamp(3px, calc((100vh - 650px) / 20), 11px) 0; } }
+@media (min-height: 641px) { .dim .row { margin: clamp(3px, calc((100vh - 690px) / 20), 11px) 0; } }
