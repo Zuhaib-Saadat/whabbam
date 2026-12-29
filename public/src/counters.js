@@ -14,29 +14,29 @@ let G = null, H = null, kit = null, drip = 0; // G: the game's toolbox, H: the e
 
 // ---------------------------------------------------------------- how each of them gets out of the way
 // (k: your punch, t: seconds since it should have landed, u: the same from 0 to 1 when he comes back, y: the height of his head)
-// All x count towards the side he goes to, which is the one your fist does not come from. o: how he stands, as in stand(). b: his whole figure about his feet, [x, y, z], [rx, ry, rz], [sx, sy, sz].
+// All x count towards the side he goes to, where your fist does not go. o: how he stands, as in stand(). b: his whole figure about his feet, [x, y, z], [rx, ry, rz], [sx, sy, sz].
 // near, far: his gloves, the one on that side first. feet: how far they move, the same way round. torso, head: more for those two, x, y, z and turns. miss: where your fist goes instead, x and y.
 const back = (r, z, o) => ({ b: [[0, 0, z], [-r, 0, 0]], ...o });
 const ACT = {
   chef: (k, t, u, y) => k === 'body' ? { b: [[0, .03, -.5], 0, [.88, 1.13, .55]], o: { nod: .4 }, near: [.86, y - .05, .1], far: [-.86, y - .05, .1], mood: 'shock' } // draws his belly in
-    : k === 'upper' ? back(.56, -.1, { o: { nod: -.1 }, near: [.95, 1.25, .2], far: [-.95, 1.25, .2], mood: 'shock' })
+    : k === 'upper' ? back(.7, -.1, { o: { nod: -.1 }, near: [.95, 1.25, .2], far: [-.95, 1.25, .2], mood: 'shock' })
     : { b: [0, 0, [1.26, .5 + sin(t * 40) * .02, 1.26]], near: [.46, y + .3, .22], far: [-.46, y + .3, .22], mood: 'shock', miss: [0, .12] }, // flat as a pancake, holding his hat
   disco: (k, t, u, y) => k === 'hook' ? { o: { y: -.8 }, feet: [[.55, 0, 0], [-.55, 0, 0]], near: [.95, 1.35, .1], far: [-.95, 1.35, .1], mood: 'glee' } // the splits
     : k === 'body' ? { b: [[0, 0, -.72], [.3, 0, 0]], o: { nod: -.3 }, near: [.62, y, .3], far: [-.62, y, .3], mood: 'glee' }
-    : k === 'upper' ? back(.62, .05, { near: [.8, 1.5, .25], far: [-.8, 1.5, .25], mood: 'glee' }) // limbo
+    : k === 'upper' ? back(.86, .05, { near: [.8, 1.5, .25], far: [-.8, 1.5, .25], mood: 'glee' }) // limbo
     : { b: [[.22, 0, 0], [0, 0, -.2]], o: { x: .1, roll: -.12, y: sin(t * 22) * .03 }, near: [.62, y + .62, .1], far: [-.6, .95, .2], mood: 'glee' }, // points at the ceiling
-  snooze: (k, t, u, y) => { const up = u > .82, o = { near: [.56, .4, .25], far: [-.56, .4, .25], mood: up ? 'shock' : 'nap' }; return k === 'body' ? { ...o, b: [[.3, 0, -.1], [0, 0, -.36]], o: { roll: -.3, nod: .3 } } : k === 'upper' ? back(.46, -.1, { ...o, o: { nod: -.35 } }) : { ...o, o: { y: -.86, nod: .55, roll: -.25, x: .36 } }; }, // nods off under it
+  snooze: (k, t, u, y) => { const up = u > .82, o = { near: [.56, .4, .25], far: [-.56, .4, .25], mood: up ? 'shock' : 'nap' }; return k === 'body' ? { ...o, b: [[.42, 0, -.3], [0, 0, -.2]], o: { roll: -.45, nod: .3 } } : k === 'upper' ? back(.8, -.05, { ...o, o: { nod: -.35 } }) : { ...o, o: { y: -.86, nod: .55, roll: -.25, x: .36 } }; }, // nods off under it
   magic: (k, t, u, y) => ({ b: [[.74, 0, -.1], 0, t < .035 ? [.05, .05, .05] : 0], o: { roll: -.06, nod: -.08 }, near: [.42, y - .5, .45], far: [-.62, y - .28, .45], mood: 'glee', cape: true }), // only his cape is still there
   lumber: (k, t, u, y) => { const f = clamp(t / .1), a = f * f, o = { near: [.68, .85, .05], far: [-.68, .85, .05], mood: 'calm' }; return k === 'jab' || k === 'hook' ? { ...o, b: [[-.76 * a, .1 * a, 0], [0, 0, -1.2 * a]] } : { ...o, b: [[0, .1 * a, 0], [-1.12 * a, 0, 0]] }; }, // timber!
-  nana: (k, t, u, y) => { const n = sin(t * 60) * .05; return k === 'body' ? { b: [[0, .04, -.66], [.1, 0, 0]], o: { nod: .2 }, near: [.72, .72 + n, .1], far: [-.72, .72 - n, .1], mood: 'shock' } : k === 'upper' ? back(.44, -.08, { near: [.2, y - .5 + n, .6], far: [-.2, y - .5 - n, .6], mood: 'calm' }) : { b: [0, 0, [1.06, .74, 1.06]], o: { y: -.6, nod: .75, z: .1 }, near: [.3, .3 + n, .62], far: [-.3, .3 - n, .62], mood: 'calm' }; }, // where has that stitch gone?
+  nana: (k, t, u, y) => { const n = sin(t * 60) * .05; return k === 'body' ? { b: [[0, .04, -.66], [.1, 0, 0]], o: { nod: .2 }, near: [.72, .72 + n, .1], far: [-.72, .72 - n, .1], mood: 'shock' } : k === 'upper' ? back(.75, -.08, { near: [.2, y - .5 + n, .6], far: [-.2, y - .5 - n, .6], mood: 'calm' }) : { b: [0, 0, [1.06, .74, 1.06]], o: { y: -.6, nod: .75, z: .1 }, near: [.3, .3 + n, .62], far: [-.3, .3 - n, .62], mood: 'calm' }; }, // where has that stitch gone?
   orbit: (k, t, u, y) => { const a = 1.3 + u * .3, up = { jab: .78, hook: .78, body: .8, upper: .55 }[k]; return { b: [[-sin(a), 1 - cos(a) + up + sin(t * 9) * .05, k === 'upper' ? -.5 : -.05], [0, 0, -a]], near: [.95, 1.35 + sin(t * 16) * .2, .2], far: [-.95, 1.35 - sin(t * 16) * .2, .2], feet: [[.12, sin(t * 16) * .14, 0], [-.12, -sin(t * 16) * .14, 0]], mood: 'glee', miss: [0, -.86] }; }, // swims over it
-  fizz: (k, t, u, y) => { const j = sin(t * 46) * .07 * (1 - u * .5), o = { near: [.7, 1.1 + j, .3], far: [-.7, 1.1 - j, .3], mood: 'shock' }; return { jab: { ...o, torso: [.34 + j, -.04, 0, 0, 0, -.5], head: [.92 + j * 1.6, -.22, 0, 0, 0, -.95] }, hook: { ...o, torso: [j, -.2, -.25, -.4, 0, 0], head: [j * 1.6, -.6, -.7, -.7, 0, 0] }, body: { ...o, torso: [.62 + j, 0, -.35, 0, 0, .4], head: [-.05 + j, -.04, -.05, 0, 0, .4] }, upper: { ...o, torso: [j, 0, .05, -.4, 0, 0], head: [j * 1.6, -.2, -.72, -.75, 0, 0] } }[k]; }, // made of rubber
+  fizz: (k, t, u, y) => { const j = sin(t * 46) * .07 * (1 - u * .5), o = { near: [.7, 1.1 + j, .3], far: [-.7, 1.1 - j, .3], mood: 'shock' }; return { jab: { ...o, torso: [.34 + j, -.04, 0, 0, 0, -.5], head: [.74 + j * 1.6, -.2, 0, 0, 0, -.95] }, hook: { ...o, torso: [j, -.2, -.25, -.4, 0, 0], head: [j * 1.6, -.6, -.7, -.7, 0, 0] }, body: { ...o, torso: [.62 + j, 0, -.35, 0, 0, .4], head: [-.05 + j, -.04, -.05, 0, 0, .4] }, upper: { ...o, torso: [j, 0, .05, -.4, 0, 0], head: [j * 1.6, -.2, -.72, -.75, 0, 0] } }[k]; }, // made of rubber
   maestro: (k, t, u, y) => k === 'body' ? { b: [[.76, .06, 0], [0, 2 * PI * ease(clamp(u * 1.15)), 0]], near: [.3, y + .5, 0], far: [-.62, 1.2, .1], mood: 'glee' } // ole
-    : k === 'upper' ? back(.44, -.08, { o: { nod: -.15 }, near: [.95, 1.5, .1], far: [-.95, 1.3, .1], mood: 'nap' })
+    : k === 'upper' ? back(.7, -.08, { o: { nod: -.15 }, near: [.95, 1.5, .1], far: [-.95, 1.3, .1], mood: 'nap' })
     : { o: { y: -.72, nod: .8, z: .12 }, feet: [[.05, 0, -.3], [0, 0, .1]], near: [.98, 1.05, -.2], far: [-.12, .72, .6], mood: 'nap', miss: [0, .14] }, // takes a bow
-  roo: (k, t, u, y) => k === 'upper' ? { b: [[0, .55 * sin(PI * clamp(.25 + u * .75)), -.6], [-.3, 0, 0]], near: [.75, 1.3, .3], far: [-.75, 1.3, .3], feet: [[0, .2, .2], [0, .2, .2]], mood: 'glee' }
-    : { b: [[0, 1.22 * sin(PI * clamp(.3 + u * .7)) ** .7, -.12], [.18, 0, 0], [.95, 1.08, .95]], o: { nod: .3 }, near: [.72, 1.35, .3], far: [-.72, 1.35, .3], feet: [[.08, .34, .15], [-.08, .34, .15]], mood: 'glee', miss: [0, -.72] }, // hops over it
-  champ: (k, t, u, y) => { const o = { near: [.72, .92, .15], far: [.02, y - .3, .56], look: 1, mood: 'nap' }; return k === 'body' ? { ...o, b: [[.66, 0, -.1], [0, .9, 0]], far: [-.5, 1.1, .4] } : k === 'jab' ? { ...o, b: [[.36, 0, 0], [0, 0, -.24]] } : back(k === 'hook' ? .5 : .4, k === 'hook' ? -.25 : -.15, { ...o, o: { y: k === 'hook' ? -.3 : 0 } }); }, // yawns and does not even look
+  roo: (k, t, u, y) => k === 'upper' ? { b: [[0, .4 * sin(PI * (.25 + u * .6)), -.6], [-.62, 0, 0]], near: [.75, 1.3, .3], far: [-.75, 1.3, .3], feet: [[0, .2, .2], [0, .2, .2]], mood: 'glee' }
+    : { b: [[0, sin(PI * (.3 + u * .45)) ** .7, -.12], [.18, 0, 0], [.95, 1.08, .95]], o: { nod: .3 }, near: [.72, 1.35, .3], far: [-.72, 1.35, .3], feet: [[.08, .34, .15], [-.08, .34, .15]], mood: 'glee', miss: [0, -.98] }, // hops over it
+  champ: (k, t, u, y) => { const o = { near: [.72, .92, .15], far: [-.1, y - .56, .6], look: 1, mood: 'nap' }; return k === 'body' ? { ...o, b: [[.66, 0, -.1], [0, .9, 0]], far: [-.5, 1.1, .4] } : k === 'jab' ? { ...o, b: [[.16, 0, 0], [0, 0, -.2]] } : back(k === 'hook' ? .5 : .62, k === 'hook' ? -.25 : -.15, { ...o, o: { y: k === 'hook' ? -.3 : 0 } }); }, // yawns and does not even look
 };
 const FIST = { straight: [.95, -.34, -.32], hook: [1.06, -.42, .32], upper: [.6, -1.38, .34], overhead: [.5, 1.04, .1] }, BODY = { straight: [.1, 0, .6, .08, .05], hook: [.2, 0, .8, .1, .05], upper: [.18, -.3, .35, .28, .12], overhead: [.1, .12, .25, .1, -.2] }; // x, y, twist, roll, nod
 // The same places as for his usual punches, so that they are known, only bigger, hotter and with sparks.
@@ -89,7 +89,7 @@ export function row(F, hand, o) { // after stand(): one arm, and the leg on that
   if (K === 'jab') { if (mine) foot[2] -= .3 * e; else { foot[0] += h * .16 * e; foot[1] += .62 * e; foot[2] += .55 * e; foot[3] -= 1.1 * e; } } else if (K === 'hook') { if (!mine) { foot[1] += .32 * e; foot[0] += h * .3 * e; } } else if (K === 'body') { foot[0] += h * .16 * e; foot[2] += (mine ? -.34 : .42) * e; foot[1] += mine ? 0 : .3 * e; } else { foot[1] += (mine ? .05 : .16) * e; foot[2] += .12 * e; foot[3] -= .7 * e; }
   { const q = (t - .2) * 12.5 + (mine ? 0 : PI), st = max(0, sin(q)) * r; foot[1] += st * .17; foot[2] -= cos(q) * .1 * r; foot[0] += h * .07 * r; } // and small steps to keep up
   if (L.m < .25) return false; // a dodge has its own arms
-  if (mine && t < .22) { // it flies on, through the place where he was
+  if (mine && t < .2) { // it flies on, through the place where he was
     const [x, y, z] = L.to, v = clamp(t / .11), a = 1 - (1 - v) ** 2, n = L.from; if (K === 'hook') g.snap([mix(n[0], -s * .62, a), mix(n[1], y, a), mix(n[2], -1, a)]); else { D.set(mix(n[0], x, a), mix(n[1], y, a), mix(n[2], z, a)); F.body.updateMatrix(); D.applyMatrix4(M.copy(F.body.matrix).invert()); g.snap([D.x, D.y, D.z]); } // his body tips over, but the punch goes straight on g.to[6] = g.to[7] = 1.25; g.to[8] = 1.35; if (K === 'upper') g.to[3] = 1.3; return true;
   }
   if (t < .24 && !mine) { F.glove(hand, K === 'upper' ? [h * .62, .5 + up, .1] : [h * .74, 1.02 + up, .3], NIL); return true; } // the other one for balance
@@ -98,7 +98,7 @@ export function row(F, hand, o) { // after stand(): one arm, and the leg on that
 const DEEP = { jab: -.8, hook: -.3, body: -.42, upper: -.2 };
 function miss(e) { // the punch goes on to where he no longer is
   const { me, him } = G, s = sgn(e.hand), k = me.S.scale, [dx, dy] = ACT[e.foe](e.kind, .1, .4, him.S.head[1]).miss || NIL, x = me.aimX || 0, y = me.aimY || 1.8, low = me.aimLow || .95, K = e.kind; me.trip = null;
-  const to = { jab: [x + dx - s * .08, y + .3 + dy, DEEP.jab], hook: [x - s * .9, y + .05 + dy, DEEP.hook], body: [x - s * .62, low - .05, DEEP.body], upper: [x - s * .12, y + .62, DEEP.upper] }[K];
+  const to = { jab: [x + dx - s * .08, y + .3 + dy, DEEP.jab], hook: [x - s * .9, y + .05 + dy, DEEP.hook], body: [x - s * .62, low - .05, DEEP.body], upper: [x - s * .12, y + 1.02, DEEP.upper] }[K];
   me.lurch = { t: 0, s, kind: K, m: 1, e: 0, r: 0, spin: 0, flail: 0, cut: false, from: me.gloves[e.hand].now.slice(0, 3), to: [to[0] / k, to[1] / k, (to[2] - me.root.position.z) / k] }; kit.n = 0; kit.part = me.gloves[e.hand];
 }
 
@@ -133,7 +133,7 @@ export function show(e, g) {
   switch (e.type) {
     case 'enter': free(); break;
     case 'evade': { // time bends for a moment while your fist goes past him: that is the picture that has to stay
-      const a = g.sim.foe.atk, s = sgn(e.hand); if (a.fake) a.counter = true; /* the rules never look at that on a feint: it only tells the figure whose turn it is */ free(); H = { F: him, name: ACT[e.foe] ? e.foe : 'disco', kind: ACT[e.foe] && DEEP[e.kind] ? e.kind : 'jab', t: 0, d: -s, len: clamp(a.T * .38, .22, .36), cape: e.foe === 'magic', was: [] };
+      const a = g.sim.foe.atk, s = sgn(e.hand); if (a.fake) a.counter = true; /* the rules never look at that on a feint: it only tells the figure whose turn it is */ free(); H = { F: him, name: ACT[e.foe] ? e.foe : 'disco', kind: ACT[e.foe] && DEEP[e.kind] ? e.kind : 'jab', t: 0, d: e.kind === 'body' ? s : -s, len: clamp(a.T * .38, .22, .36), cape: e.foe === 'magic', was: [] };
       miss({ ...e, kind: H.kind, foe: H.name }); kit.t = 0; g.slow(SLOW, .34); g.sfx('evade', { foe: e.foe, kind: H.kind }); g.buzz([10, 60, 16, 60, 10]); him.world(him.head, V); if (H.cape) fx.spray(V, 16, ['#b388ff', '#fff', '#ffd23f'], 2.4, 1.6); else fx.spray(V, 5, ['#9be8ff', '#fff'], 2.2, 1.6); break;
     }
     case 'wobble': { const L = g.me.lurch; if (!L || L.cut || L.flail > .12) break; L.flail = .3; L.s = sgn(e.hand); g.me.head.kick([0, 0, 0], [0, 9, 0]); g.sfx('wobble'); g.buzz(8); for (const d of g.sim.foe.atk?.beats || []) g.$('cue-' + d)?.animate([{ scale: 1 }, { scale: 1.28, offset: .4 }, { scale: 1 }], { duration: 260, easing: 'ease-out' }); break; } // nothing comes of it, and the arrow jumps: that is what counts now
