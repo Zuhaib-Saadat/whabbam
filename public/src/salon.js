@@ -20,16 +20,16 @@ export const bow = (c, k = 1, long = 1) => { const loop = (q, w, h, d, col) => P
   return [...pair(q => [loop(q, 1, 1, .012, c), loop(q, .86, .6, .02, shade(c, -.3)), P(strand([[q * .01, -.01, -.005], [q * .06, -.12 * long, .0], [q * .1, -.24 * long, -.005]], u => .026 + .02 * u, () => .014, { n: 6, m: 8 }), c, [0, 0, 0], k)]), P(ball(.045, 12, 9), shade(c, .25), [0, .005 * k, 0], [k, 1.1 * k, 1.1 * k])]; };
 
 // ---------------------------------------------------------------- hair
-const cap = c => [P(ball(.31), c, [0, .05, -.035], [1.02, .95, 1])], fringe = (c, y = .215) => [P(ball(.16, 18, 12), c, [0, y, .15], [1.45, .42, .85], [-.25, 0, 0])];
+export const cap = c => [P(ball(.31), c, [0, .05, -.035], [1.02, .95, 1])], fringe = (c, y = .215) => [P(ball(.16, 18, 12), c, [0, y, .15], [1.45, .42, .85], [-.25, 0, 0])];
 const onCap = (a, b, r = 1) => [Math.sin(a) * Math.sin(b) * .316 * r, .05 + Math.cos(b) * .295 * r, -.035 + Math.cos(a) * Math.sin(b) * .31 * r]; // a place on the hair: a around the head, 0 is the front; b down from the top
-const lit = c => { const q = new THREE.Color(c); return '#' + q.setRGB(...['r', 'g', 'b'].map(k => Math.min(1, q[k] * 1.38 + .004)), THREE.LinearSRGBColorSpace).getHexString(); }, dim = c => shade(c, -.3);
+export const lit = c => { const q = new THREE.Color(c); return '#' + q.setRGB(...['r', 'g', 'b'].map(k => Math.min(1, q[k] * 1.38 + .004)), THREE.LinearSRGBColorSpace).getHexString(); }, dim = c => shade(c, -.3);
 const parting = c => P(ring(.309, .009, 2.1, 18), shade(c, -.45), [0, .05, -.035], 1, [0, -Q, .5]); // a line over the top of the head, from front to back
 // What hangs down behind swings on a hinge at the back of the head (fighter.js), and has to fall outside whatever is on his back.
 const OVER = { pack: [.36, .54], shell: [.37, .51], jetpack: [.38, .5], cape: [.37, .41] };
 export const aside = l => l.back === 'joey' || l.back === 'bam'; // somebody's face or a big sign is there: the hair goes to the front, over both shoulders
-const fall = (l, end) => { const k = l.height - .5, y = v => .52 + k * .2 + v * (1 + k * .5) - (1 + k * .42) - .1, d = deep(l), o = OVER[l.back], z = v => .31 - v * d, near = Math.min(-.03, z(.3)); return x => o ? [[x * .55, .16, .075], [x * .95, .02, -.01], [x, y(.37), Math.min(-.04, z(o[0]))], [x * 1.06, y(.18), z(o[1])], [x * 1.04, y(Math.max(end, -.02)), z(o[1])]] : [[x * .55, .16, .075], [x * .95, 0, -.022], [x, y(.3), near], [x * 1.05, y((.3 + end) / 2), near - .012], [x, y(end), near]]; }; // points from the head down to height `end` on his body
+export const fall = (l, end) => { const k = l.height - .5, y = v => .52 + k * .2 + v * (1 + k * .5) - (1 + k * .42) - .1, d = deep(l), o = OVER[l.back], z = v => .31 - v * d, near = Math.min(-.03, z(.3)); return x => o ? [[x * .55, .16, .075], [x * .95, .02, -.01], [x, y(.37), Math.min(-.04, z(o[0]))], [x * 1.06, y(.18), z(o[1])], [x * 1.04, y(Math.max(end, -.02)), z(o[1])]] : [[x * .55, .16, .075], [x * .95, 0, -.022], [x, y(.3), near], [x * 1.05, y((.3 + end) / 2), near - .012], [x, y(end), near]]; }; // points from the head down to height `end` on his body
 const plait = (c, pts, r, n, tie) => { const q = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), p = new THREE.Vector3(), t = new THREE.Vector3(), out = []; for (let i = 0; i < n; i++) { const u = i / n * .86; q.getPointAt(u, p); const s = r * (1 - u * .38), w = i % 2 ? 1 : -1; out.push(P(ball(1, 11, 8), i % 2 ? c : lit(c), [p.x + w * s * .32, p.y, p.z], [s * .95, s * .82, s * .85], [0, 0, w * .55])); } q.getPointAt(.89, p); q.getTangentAt(.95, t); const a = Math.atan2(t.x, -t.y), b = r * .62; out.push(P(ball(b, 10, 8), tie, [p.x, p.y, p.z], [1.15, .8, 1.15]), P(cone(b * 1.1, r * 1.9, 10), c, [p.x + t.x * r * 1.15, p.y + t.y * r * 1.15, p.z + t.z * r * 1.15], 1, [Math.PI - Math.atan2(t.z, -t.y), 0, -a])); return out; };
-const front = (c, wide = .085, low = -.52) => pair(s => [P(taper([[s * .24, .1, -.1], [s * .335, -.1, -.03], [s * .33, -.28, .12], [s * .25, low, .24]], u => wide * (.75 + .5 * Math.sin(u * 2.6)) * (u > .9 ? (1 - u) * 8 + .2 : 1), 14, 9), c)]);
+export const front = (c, wide = .085, low = -.52) => pair(s => [P(taper([[s * .24, .1, -.1], [s * .335, -.1, -.03], [s * .33, -.28, .12], [s * .25, low, .24]], u => wide * (.75 + .5 * Math.sin(u * 2.6)) * (u > .9 ? (1 - u) * 8 + .2 : 1), 14, 9), c)]);
 const fits = (l, list) => aside(l) ? [] : list; // see tail()
 // each: [close to the head, sticking up (gone under a hat that sits low), hanging down behind on the hinge]
 export const HAIR = {
@@ -51,7 +51,7 @@ export const HAIR = {
 export const TIED = new Set(['pony', 'bun', 'pigtails', 'braids', 'buns', 'locs', 'ribbon', 'plait']); // hair with something of the colour tieCol in it
 
 // ---------------------------------------------------------------- headwear
-export const LOW = new Set(['cap', 'cowboy', 'propeller', 'viking', 'wizard', 'shark', 'chef', 'nightcap', 'beanie', 'helmet', 'tophat', 'crown', 'party', 'hijab']); // hides the hair on top
+export const LOW = new Set(['cap', 'cowboy', 'propeller', 'viking', 'wizard', 'shark', 'chef', 'nightcap', 'beanie', 'helmet', 'tophat', 'crown', 'party', 'hijab', 'bandana', 'flatcap', 'backcap']); // hides the hair on top
 export const HOOD = new Set(['helmet', 'shark', 'hijab']); // hides all of it
 const UP = { afro: .2, curls: .09, flat: .1, spikes: .07, flame: .1, mohawk: .03, pixie: .04, bun: .02 }, lift = l => UP[l.hair] || 0; // how much higher than the head the hair is
 const bloom = (c, at, k, turn) => move([...[0, 1, 2, 3, 4].map(i => P(ball(.038, 7, 5), c, [Math.cos(i * 1.2566) * .042, Math.sin(i * 1.2566) * .042, 0], [1, 1, .5])), P(ball(.028, 8, 6), c === GOLD ? CREAM : GOLD, [0, 0, .015])], at, turn, k);
@@ -73,8 +73,8 @@ export const FACE = {
 // ---------------------------------------------------------------- eyes, brows, lashes and make-up: what casts.js asks for while it draws the face for every mood.
 // Face coordinates: he looks along +z, an eye is at x .15, y .06, z .355 and .1 round; the head there is an egg of .405, .385, .393.
 const skinAt = (x, y, up = 0) => { const z = .393 * Math.sqrt(Math.max(.05, 1 - (x / .405) ** 2 - (y / .385) ** 2)), n = new THREE.Vector3(x / .164, y / .148, z / .154).normalize(); return [[x + n.x * up, y + n.y * up, z + n.z * up], [Math.atan2(-n.y, n.z), Math.asin(n.x), 0]]; }; // a place on the skin, and how to turn something flat to lie on it
-const on = (g, c, x, y, s, turn = 0, up = 0) => { const [p, r] = skinAt(x, y, up); return P(g.rotateZ(turn), c, p, s, r); };
-const FORM = { round: [1, 1.2, 0], almond: [1.22, .98, .2], sparkle: [1.16, 1.36, 0], sleepy: [1.06, 1.14, 0], button: [.98, .98, 0], cat: [1.2, 1.08, .28], stars: [1.12, 1.26, 0], hearts: [1.12, 1.26, 0] }; // half width, half height, how far the outer corner goes up
+export const on = (g, c, x, y, s, turn = 0, up = 0) => { const [p, r] = skinAt(x, y, up); return P(g.rotateZ(turn), c, p, s, r); };
+export const FORM = { round: [1, 1.2, 0], almond: [1.22, .98, .2], sparkle: [1.16, 1.36, 0], sleepy: [1.06, 1.14, 0], button: [.98, .98, 0], cat: [1.2, 1.08, .28], stars: [1.12, 1.26, 0], hearts: [1.12, 1.26, 0] }; // half width, half height, how far the outer corner goes up
 const HIDDEN = new Set(['shades', 'disco', 'hearts', 'goggles']); // glasses that nobody can see through
 export function art(l) {
   const { eyes, lashes, brows, makeup } = l, black = l.eyeCol === INK, col = l.eyeCol, mk = l.makeCol, seen = !HIDDEN.has(l.face), has = (...a) => a.includes(makeup), X = .15, Y = .06, Z = .355, R = .1, [fw, fh, ft] = FORM[eyes], EYE = { shadow: ['shadow', 'glam'], lips: ['lips', 'glam'], blush: ['blush', 'glam', 'kitty'] };

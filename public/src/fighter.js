@@ -55,14 +55,14 @@ export class Fighter {
   // ---------------------------------------------------------------- the player
   hero(sim, dt) {
     const p = sim.p, q = p.punch; this.t += dt; const lean = p.lean, tired = lean && p.leanT > sim.leanFor, k = tired ? .75 : 1, side = lean === 'left' ? -1 : lean === 'right' ? 1 : 0, duck = lean === 'duck';
-    const dead = p.dead, hurt = p.hurt > 0, low = droop(this, sim, dt);
+    this.body.position.set(0, 0, 0); this.body.rotation.set(0, 0, 0); const dead = p.dead, hurt = p.hurt > 0, low = droop(this, sim, dt), lost = counters.reel(this, sim, dt, low); /* lost: his punch went past the other one and he is off balance */
     const sp = p.special, ch = p.charge, tint = TINT[p.buff?.kind] || TINT.none; for (const g of Object.values(this.gloves)) { const m = g.obj.skin; m.color.setRGB(tint[0], tint[1], tint[2]); m.emissive.setRGB(tint[3], tint[4], tint[5]); }
-    this.body.position.set(0, 0, 0); this.body.rotation.set(0, 0, 0); this.turn(dt); if (sp) return this.super(sp, dt);
+    this.turn(dt); if (sp) return this.super(sp, dt);
     const own = !dead && (q && HERO[q.kind] || (this.up || !ch && sim.foe.state === 'air') && HERO.air); if (own) { this.mood(own(this, sim, dt) || 'angry'); this.trim(dt); return this.finish(dt); } // HERO.air: jumping for a boxer who is up there
-    const o = this.stand(dead ? 0 : this.t * 1.15, dead ? { y: -.35, z: .3, nod: -.6, roll: .5 } : { x: side * .56 * k + low.x, y: (duck ? -.42 * k : side ? -.09 : 0) + low.y, roll: -side * .5 + low.roll, nod: hurt ? -.5 : (duck ? .3 : .08) + low.nod, z: (hurt ? .22 : 0) + low.z, twist: (q ? (q.hand === 'left' ? -1 : 1) * .45 : ch ? -.6 : 0) + low.twist }); if (!dead) brace(this);
+    const o = this.stand(dead ? 0 : this.t * 1.15, dead ? { y: -.35, z: .3, nod: -.6, roll: .5 } : { x: side * .56 * k + low.x, y: (duck ? -.42 * k : side ? -.09 : 0) + low.y, roll: -side * .5 + low.roll, nod: hurt ? -.5 : (duck ? .3 : .08) + low.nod, z: (hurt ? .22 : 0) + low.z, twist: (q && !lost ? (q.hand === 'left' ? -1 : 1) * .45 : ch ? -.6 : 0) + low.twist }); if (!dead) brace(this);
     for (const hand of ['left', 'right']) {
       const s = hand === 'left' ? -1 : 1, busy = q && q.hand === hand; let to = [o.x + s * .33 * this.S.wide, .86 + this.S.lift + o.y * .9, -.3];
-      if (dead) to = [s * .6, .2, .1]; else if (!ch) hang(this, to, hand);
+      if (dead) to = [s * .6, .2, .1]; else if (lost && counters.row(this, hand, o)) continue; else if (!ch) hang(this, to, hand);
       if (ch && s > 0) { // winding up: the glove swells and shakes behind him
         const u = clamp(ch.t / METER.WIND), g = this.gloves.right, j = () => (Math.random() - .5) * .05 * u, k = ch.full ? .75 + Math.sin(this.t * 24) * .25 : u * .5; this.glove('right', [o.x + .55 + j(), .95 + o.y + j(), .3 + j()]); g.to[6] = g.to[7] = g.to[8] = 1 + u * 1.1; g.obj.skin.emissive.setRGB(k * .4, k * .6, k * .1); continue;
       }
@@ -77,7 +77,7 @@ export class Fighter {
       }
       this.glove(hand, to, [.25, 0, 0]);
     }
-    this.mood(dead ? 'dizzy' : hurt ? 'ouch' : 'angry'); this.trim(dt); this.finish(dt);
+    this.mood(dead ? 'dizzy' : hurt ? 'ouch' : lost ? 'shock' : 'angry'); this.trim(dt); this.finish(dt);
   }
 
   // the root turns smoothly to where he should face: 0 is into the ring, pi is towards the camera
