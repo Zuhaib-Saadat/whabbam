@@ -1,4 +1,4 @@
-// Which places people like: one small message for each fight, with nothing in it about who fought. The switch is on the page of places; tallies.mjs keeps the totals.
+// Which places people like: one small message for each fight, with nothing in it about who fought. The switch is in the settings; tallies.mjs keeps the totals.
 const BY = { ladder: 'home', gauntlet: 'chance', rush: 'chance' }; let now = null, before = null;
 const quiet = () => ['debug', 'foe', 'place'].some(k => new URLSearchParams(globalThis.location?.search).has(k)); // practice is not counted, and test versions send nothing at all (net.js)
 export const counted = store => { try { return store.get('count', true) !== false; } catch { return true; } };

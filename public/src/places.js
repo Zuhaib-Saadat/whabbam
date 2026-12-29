@@ -9,7 +9,7 @@ import beach from './places/beach.js';
 import yard from './places/yard.js';
 import hall from './places/hall.js';
 import { GUESTS, nextBoss } from './modes.js';
-import { begin, end, counted } from './counting.js';
+import { begin, end } from './counting.js';
 export const PLACES = [ring, alley, roof, court, market, metro, beach, yard, hall]; // a new place: write its file, add it here and in the line above, done
 export const place = id => PLACES.find(p => p.id === id);
 export const homeOf = foe => PLACES.find(p => p.boxers?.includes(foe))?.id || 'ring'; // whoever has no home fights in the ring
@@ -42,12 +42,12 @@ export function step(g) {
 let left = null; globalThis.addEventListener?.('pagehide', () => left?.()); // closing the game in the middle of a fight is leaving it
 
 // ---------------------------------------------------------------- the choice
-const nameOf = id => id === ANY ? 'Surprise me' : place(id).name, small = s => s[0] + s.slice(1).toLowerCase(), tile = id => id === ANY ? '<span class="dice"><i>?</i></span>' : `<canvas width="192" height="144" data-place="${id}"></canvas>`;
-export const card = g => { const id = chosen(g.store); return `<button class="where" id="where">${tile(id)}<span><small>Where to fight</small>${small(nameOf(id))}</span></button>`; };
+const nameOf = id => id === ANY ? 'Random' : place(id).name, small = s => s[0] + s.slice(1).toLowerCase(), tile = id => id === ANY ? `<span class="mixed">${['beach', 'ring', 'metro'].map(tile).join('')}</span>` /* a slice of three: it is about the scenery */ : `<canvas width="192" height="144" data-place="${id}"></canvas>`;
+export const card = g => { const id = chosen(g.store); return `<button class="where" id="where">${tile(id)}<span>Arena: <b>${small(nameOf(id))}</b></span><em>Change</em></button>`; };
 const paint = g => g.$('ui').querySelectorAll('canvas[data-place]').forEach(c => g.arena.picture(c));
 export function wire(g) { g.on('where', () => page(g)); paint(g); }
 export function page(g) {
-  const now = chosen(g.store); g.show(`<h2>WHERE TO?</h2><div class="places">${[ANY, ...TOUR].map(id => `<button data-go="${id}" class="${id === now ? 'on' : ''}">${tile(id)}<span>${small(nameOf(id))}</span></button>`).join('')}</div><p class="note" id="whereNote"></p><div class="row count"><span>Places are counted, never who you are</span><div class="seg">${[[1, 'On'], [0, 'Off']].map(([v, n]) => `<button data-count="${v}" class="${counted(g.store) === !!v ? 'on' : ''}">${n}</button>`).join('')}</div></div><button class="btn" id="back">Back</button>`, true);
-  const ui = g.$('ui'), say = id => { g.$('whereNote').textContent = id === ANY ? 'In the Title Ladder every boxer waits at home. In the Gauntlet each boss is somewhere new.' : 'Every fight is here, whoever you meet.'; }; say(now);
-  ui.querySelectorAll('[data-go]').forEach(b => g.on(b, () => { g.store.set('place', b.dataset.go); ui.querySelectorAll('[data-go]').forEach(x => x.classList.toggle('on', x === b)); say(b.dataset.go); })); ui.querySelectorAll('[data-count]').forEach(b => g.on(b, () => { g.store.set('count', b.dataset.count === '1'); ui.querySelectorAll('[data-count]').forEach(x => x.classList.toggle('on', x === b)); })); g.on('back', () => g.modes()); paint(g);
+  const now = chosen(g.store); g.show(`<h2>PICK AN ARENA</h2><div class="places">${[ANY, ...TOUR].map(id => `<button data-go="${id}" class="${id === now ? 'on' : ''}">${tile(id)}<span>${small(nameOf(id))}</span></button>`).join('')}</div><p class="note" id="whereNote"></p><button class="btn" id="back">Back</button>`, true);
+  const ui = g.$('ui'), say = id => { g.$('whereNote').textContent = id === ANY ? 'Somewhere new each time. Title Ladder boxers fight at home. Only the scenery changes, never the fight.' : 'Every fight is here now. Only the scenery changes, never the fight.'; }; say(now);
+  ui.querySelectorAll('[data-go]').forEach(b => g.on(b, () => { g.store.set('place', b.dataset.go); ui.querySelectorAll('[data-go]').forEach(x => x.classList.toggle('on', x === b)); say(b.dataset.go); })); g.on('back', () => g.modes()); paint(g);
 }

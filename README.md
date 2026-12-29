@@ -12,11 +12,11 @@ Three modes, fourteen wacky boxers (a kangaroo among them), a gym to learn in, a
 
 **Belts**: there are five. The Title Ladder is the first; the Street, Teacup, Boss and Long Belt open by winning, never by paying. Each is a short ladder with its own twist, pays coins once and can be worn. Every belt tells a small comic story: before the first fight, a panel between fights, and an ending. One tap skips it, and it can be read again on the page of the belt.
 
-**Places**: fights happen in the ring and in seven street places, from a back alley to the beach. In the Title Ladder every boxer waits at home, in the Gauntlet each boss is somewhere new, and the Rush takes one at random. *Where to fight* under PICK A FIGHT lets you choose one for every fight.
+**Places**: fights happen in the ring and in seven street places, from a back alley to the beach. In the Title Ladder every boxer waits at home, in the Gauntlet each boss is somewhere new, and the Rush takes one at random. *Arena* under PICK A FIGHT lets you choose one for every fight; it is only scenery.
 
 **Locker room**: change your boxer's size, skin, hair, beard, moustache (any of them goes with any beard), eyes, lashes, brows, make-up, marks, hat, face, outfit, trousers, gloves, corner kit, back, hit sparks and victory dance. **My designs** keeps up to twelve looks under a name, to change into with one tap, has fourteen ready-made ones to start from, and Reset brings back the look everybody starts with.
 Fights pay coins, each ladder boxer hands over something of his own when you beat him, and trophies unlock the rest. Four goals a day pay extra: an easy one, a medium one, a hard one and one for the gym. About every fifth fight a present waits on the fight page: a mystery outfit for one fight, partly made of things you do not own yet. It is free and waits as long as you like.
-**Levels**: fights, goals, new stars, belts, trophies and the gym all give XP (table in `levels.js`). A fight pays mostly for the time spent boxing, so every mode is worth about the same for a minute; practising in the gym what is known already counts five times a day. A new level brings 50 coins, and about every second one something to wear that cannot be bought, up to level 50 (the levels go on after it). No reward wins a fight: the gloves among them are no better than the shop's. Whoever played before levels existed starts with up to level 12. Nothing is lost by staying away, and levels stay on the phone: they are never sent.
+**Levels**: fights, goals, new stars, belts, trophies and the gym all give XP (table in `levels.js`). A fight pays mostly for the time spent boxing, so every mode is worth about the same for a minute; practising in the gym what is known already counts five times a day. A new level brings 50 coins, and about every second one something to wear that cannot be bought, up to level 50 (the levels go on after it). No reward wins a fight: the gloves among them are no better than the shop's. Whoever played before levels existed starts with up to level 12. Nothing is lost by staying away, and levels stay on the phone: they are never sent. The badge in the menu shows the level, what was earned last and what comes next; today's goals and the trophies are under *Goals*.
 
 Under **Type** he can be a human, a skeleton, a zombie, an alien, a robot or a beast, each with skin colours and details of its own. Types only change looks. What does not fit one of them (earrings without ears, a beard on a snout) is hidden and comes back with the next type it fits; the dice and the mystery outfit never change the type. Everybody has the same neutral body: shoulders as wide as the hips, and never bare. What makes a boxer look one way or another is what you put on. Trousers go with every outfit that has none of its own; suits and dresses keep theirs. Dumbbells are held in a real hand of the boxer's skin colour.
 Size and clothes never change a fight. Gloves have an accuracy and a speed from 1 to 4, and one thing from the corner kit comes along (more breath, faster rest, better dodges or fewer misses). They only help when you are tired: with breath left, all gloves are equal.
@@ -93,7 +93,7 @@ Until it is over he is in his rhythm: punches still score, but do only half the 
 In the 60-Second Rush either of them adds 3 seconds. The combos get faster with the rounds and with your streak, but always keep their shape.
 The kicks of Jabaroo Jack, the kangaroo, have to be slipped to the left or right; ducking does not help.
 
-**The gym** is under PICK A FIGHT: eight lessons in one path, four for staying on your feet (breath, paying back a counter, seeing stars, being pumped) and four big moves, and sparring against every combo of the boxers you have met, without losing hearts. Bosses join the sparring once you have met them.
+**The gym** is on the main menu, with a *!* when a lesson would help: eight lessons in one path, four for staying on your feet (breath, paying back a counter, seeing stars, being pumped) and four big moves, and sparring against every combo of the boxers you have met, without losing hearts. Bosses join the sparring once you have met them.
 After a lost fight it offers the lesson for what went wrong, or else the combo that hit you last. On the main menu your boxer gives small tips: tap one for the next, or SHOW ME for the lesson.
 In the gym a move only counts when you really did it. After two misses the lesson helps with slow motion or beeps, then you do it without.
 
@@ -101,7 +101,7 @@ In the gym a move only counts when you really did it. After two misses the lesso
 
 Every 10 in a row the corner man throws something in: a heart if you are hurt (at most one every 3 opponents), otherwise a power:
 Iron Gloves (double damage), Fire Fists (through guards), Quick Eyes (he slows down) or Golden Gloves (double points).
-The special meter fills by itself and faster with good moves. Haymaker hits hardest, Rocket leaves him dizzy, Hurricane adds eight to the streak.
+The special meter fills only with punches that land: more with the big ones and with combos. A dodge counts too, but comes in with your next hit. Haymaker hits hardest, Rocket leaves him dizzy, Hurricane adds eight to the streak.
 
 ## Join in
 
@@ -112,7 +112,7 @@ Want to add something? Open the repository with Claude Code: it reads [CLAUDE.md
 - `npm start` serves the game on 127.0.0.1:8091 with the shared high scores (`PORT` and `SCORES` change where). `npm test` checks the rules, controls, combos, lessons and scores, runs a bot that proves every attack and every counter can be avoided with human reactions, and lets simulated players of every level fight to see that the game stays as hard as it was (`test/balance.mjs`).
 - Add `?debug` to the address for the frame rate and tilt numbers, or `?foe=magic` to practise against one boxer (names are in `foes.js`). Neither sends a score.
 - `scores.mjs` keeps each player's best per mode in `data/scores.json` (not in git). The published page reaches it through the address in `public/src/net.js`.
-- The game counts which places are fought in: totals per week for each place and mode (picked or by chance, finished or left, played again), without names, ids or addresses. The switch is on the *Where to?* page. Test versions and practice send nothing. `npm run places` shows the owner the totals from `data/places.json` (not in git) and what they suggest; `tallies.mjs` keeps them.
+- The game counts which places are fought in: totals per week for each place and mode (picked or by chance, finished or left, played again), without names, ids or addresses. The switch is in the settings. Test versions and practice send nothing. `npm run places` shows the owner the totals from `data/places.json` (not in git) and what they suggest; `tallies.mjs` keeps them.
 - To add a place, copy a file in `public/src/places/`, change its id, name, colours, light, `boxers` (who is at home there) and `build(k)`, and add it to the list in `places.js`. `?place=yourid` always fights there. `node test/arenas.mjs` checks draw calls, triangles, homes and that nothing blocks the view. The picture for the chooser makes itself.
 - To add a boxer: besides his looks, `guard` in `foes.js` is his way of defending himself (the numbers are explained in `guard.js`), and `ACT` in `counters.js` is how he evades.
 - `public/faces/` holds the portraits, which are pictures of the game's own 3D models. So is the glove in `icon.png`.
@@ -155,7 +155,7 @@ The files in `public/src/`:
 | `barber.js`, `tailor.js` | short hair, beards, tougher eyes and brows, scars, caps; the newer outfits |
 | `casts.js`, `look.js`, `wardrobe.js`, `locker.js` | the boxers' looks, the wardrobe as data, how each item is built, the locker room |
 | `kinds.js`, `heads.js` | the types (human, skeleton, zombie, alien, robot, beast): what fits whom, and how their heads and tails are built |
-| `levels.js`, `levelpages.js`, `prizes.js` | XP, how long a level takes and what is in it; the badge, the bar and the Goals page; the things that come with a level |
+| `levels.js`, `levelpages.js`, `prizes.js` | XP, how long a level takes and what is in it; the badge, the bar, the page about the level and the Goals page; the things that come with a level |
 | `threads.js`, `fists.js` | the newer outfits and the trousers; dumbbells, paws and claws |
 | `club.js`, `net.js` | coins, goals and trophies; the shared scores |
 | `gestures.js`, `tilt.js` | the controls |
