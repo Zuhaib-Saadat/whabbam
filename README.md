@@ -10,6 +10,8 @@ Three modes, fourteen wacky boxers (a kangaroo among them), a gym to learn in, a
 - **Title Ladder**: every boxer in order, full hearts each time. No hits taken earns three stars, one or two hits earn two. Your ladder score is the sum of your best fights.
 - **60-Second Rush**: no hearts, only time. Being hit costs 3 seconds, a knockout wins 5 (10 for the boss), getting through an opponent's combo or breaking it wins 3.
 
+**Belts**: there are five. The Title Ladder is the first; the Street, Teacup, Boss and Long Belt open by winning, never by paying. Each is a short ladder with its own twist, pays coins once and can be worn. Every belt tells a small comic story: before the first fight, a panel between fights, and an ending. One tap skips it, and it can be read again on the page of the belt.
+
 **Places**: fights happen in the ring and in seven street places, from a back alley to the beach. In the Title Ladder every boxer waits at home, in the Gauntlet each boss is somewhere new, and the Rush takes one at random. *Where to fight* under PICK A FIGHT lets you choose one for every fight.
 
 **Locker room**: change your boxer's size, skin, hair, beard, eyes, lashes, brows, make-up, marks, hat, face, outfit, gloves, corner kit, back, hit sparks and victory dance. **My designs** keeps up to twelve looks under a name, to change into with one tap, has six ready-made ones to start from, and Reset brings back the look everybody starts with.
@@ -124,6 +126,7 @@ The files in `public/src/`:
 | `guard.js` | how a boxer defends himself, and what a tap is worth |
 | `foes.js` | the opponents as data: attacks, counters, guards, combos and their rhythm |
 | `modes.js` | the game modes |
+| `belts.js`, `stories.js`, `beltpages.js` | the belts as data, what is open and won; their stories as data; the pages and comic panels |
 | `bosses.js`, `bosscasts.js` | the three Gauntlet bosses: how they announce, evade and get angry; how they look |
 | `fighter.js` | how a boxer stands, punches and gets hit; `motion.js` has the small sums it shares with the files below |
 | `ground.js` | Gut Buster, One-Two-Boom and Turnaround: how they look |
