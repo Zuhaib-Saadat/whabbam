@@ -26,6 +26,7 @@ import * as calls from './calls.js';
 import * as bubbles from './bubbles.js';
 import * as breath from './breath.js';
 import * as counters from './counters.js';
+import * as stagger from './stagger.js';
 import * as hearts from './hearts.js';
 import * as gym from './gym.js';
 import * as gift from './present.js';
@@ -91,7 +92,7 @@ const g = {
   stop(secs) { freeze = Math.max(freeze, secs); }, slow(secs, to = .3) { slow = secs; slowTo = to; }, joy(v) { joy = Math.max(joy, v); },
   show: (...a) => show(...a), on: (...a) => on(...a), $, face: n => face(n), stars: (...a) => stars(...a), ring: (m, r) => { mode = m; rung = r; fight(); }, title: () => title(), modes: () => modes(), fight: o => fight(o), byTouch: () => byTouch(), leave() { state = 'title'; title(); },
   enter: v => enter(v), dress: () => dress(), fit: () => fit(), room, choose: () => choose(), idle: () => idle(), tryOn: (k, back) => { idle(); openLocker(back || (listed() ? toList : title), k.split(':')); }, train(...a) { if (!practice) levels.keep(club.train(...a)); },
-}, PARTS = [ground, air, calls, counters, breath, hearts, bubbles, gym, places];
+}, PARTS = [ground, air, calls, counters, stagger, breath, hearts, bubbles, gym, places];
 function react(e) {
   if (state === 'play' && !lesson) { count(tally, e, sim.foe.d); if (e.type === 'ko') beaten.push(sim.foe.name); }
   for (const part of PARTS) part.show(e, g);
@@ -112,7 +113,7 @@ function react(e) {
     case 'strike': audio.sfx('strike'); break;
     case 'lean': audio.sfx('lean'); break;
     case 'dodge': me.world(me.head, V); V.y += .5; { const [x, y] = at(V); hud.pop(x, y, (e.perfect ? 'PERFECT' : 'DODGE') + (lesson ? '!' : ' +' + e.pts), e.perfect ? '#3ddbb4' : '#fff4dc', e.perfect ? 36 : 26); } if (e.perfect) { if (!e.more) { slow = .55; slowTo = .28; } /* never bend time in the middle of his tune */ fx.wave(V, 1.3, '#3ddbb4'); hud.flash('#3ddbb4', .55); audio.sfx('perfect'); buzz([10, 20, 10]); joy = .5; } else audio.sfx('dodge'); hud.bump(.6); break;
-    case 'hurt': me.head.kick([0, .4, 3.4], [12, 0, e.atk.hand === 'left' ? -8 : 8], [2, -2, 2]); me.torso.kick([0, 0, 2.6]); freeze = .1; fx.shake = e.extra ? .5 : 1; if (!e.extra) { me.world(me.head, V); fx.pop(V, .75, '#ff4b4b'); fx.spray(V, 14, ['#ff4b4b', '#ffd23f', '#fff'], 3.2); hud.hurt(); audio.sfx('hurt'); buzz([40, 30, 60]); } /* an extra heart pops instead, see hearts.js */ if (e.chain > 3) { hud.lost(); audio.sfx('streakLost'); hud.pop(innerWidth / 2, innerHeight * .3, e.chain + ' STREAK LOST', '#ff8a9a', 28); } break;
+    case 'hurt': me.head.kick([0, .4, 3.4], [12, 0, e.atk.hand === 'left' ? -8 : 8], [2, -2, 2]); me.torso.kick([0, 0, 2.6]); freeze = .1; fx.shake = e.extra || e.free ? .5 : 1; if (!e.extra) { me.world(me.head, V); fx.pop(V, e.free ? .5 : .75, '#ff4b4b'); fx.spray(V, 14, ['#ff4b4b', '#ffd23f', '#fff'], 3.2); hud.hurt(e.free ? .4 : 1); /* free: the third hit of a combo costs no heart */ audio.sfx('hurt'); buzz([40, 30, 60]); } /* an extra heart pops instead, see hearts.js */ if (e.chain > 3) { hud.lost(); audio.sfx('streakLost'); hud.pop(innerWidth / 2, innerHeight * .3, e.chain + ' STREAK LOST', '#ff8a9a', 28); } break;
     case 'multUp': hud.multUp(); audio.sfx('multUp', e.mult); hud.word('X' + e.mult, words[e.mult], ['#ffd23f', '#3ddbb4', '#ff9f1c', '#ff4b4b', '#ff4bd8'][e.mult % 5], .85); audio.heat = sim.heat; audio.sfx('cheer', .5); joy = .6; break;
     case 'dizzy': hud.word('DIZZY!', 'LET HIM HAVE IT', '#ff4bd8', .9); audio.sfx('dizzy'); joy = .7; break;
     case 'ko': freeze = .16; slow = 1; slowTo = .22; fx.shake = 1.3; fx.zoom = 1.2; hud.word('K.O.!', '+' + e.pts, '#ff4b4b', 1.9); audio.sfx('ko'); audio.sfx('cheer', 1.4); buzz([60, 40, 120]); joy = 1; him.world(him.head, V); fx.pop(V, 1.25, '#ffd23f'); fx.wave(V, 3, '#fff'); fx.spray(V, 40, ['#ffd23f', '#ff4b4b', '#fff', '#3ddbb4'], 5.5, 2.5); break;

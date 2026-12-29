@@ -90,6 +90,8 @@ Until it is over he is in his rhythm: punches still score, but do only half the 
 - **Dance through it.** Dodge every punch: 200 points for each of them, and he is worn out for 2.3 s, in which every hit is a counter.
 - **Break it.** Only a WHABBAM! does that. A special stops him for a moment, but then he starts the same combo over.
 
+A punch that hits you does not end it. You stagger, and until you have dodged one of his punches you can do nothing but dodge. The first two hits of a combo cost a heart each (3 seconds in the 60-Second Rush), further ones only the streak, and he is not worn out at the end. In the gym a hit still stops him, so that you can read what went wrong.
+
 In the 60-Second Rush either of them adds 3 seconds. The combos get faster with the rounds and with your streak, but always keep their shape.
 The kicks of Jabaroo Jack, the kangaroo, have to be slipped to the left or right; ducking does not help.
 
@@ -137,6 +139,7 @@ The files in `public/src/`:
 | `calls.js` | the opponents' combos: how each boxer announces one, and being worn out |
 | `breath.js` | getting tired: the bar, the sweat, the panting, a punch that goes wide |
 | `counters.js` | the opponents' counters: how each of them evades a punch, how you stumble past him, and what comes back |
+| `stagger.js` | staggering after a hit in the middle of a combo |
 | `hearts.js` | the hearts at the top, being pumped, seeing stars |
 | `roo.js` | the kangaroo's hop and his kick |
 | `bubbles.js` | the comic words. WHABBAM! is kept for the launcher and nothing else |
