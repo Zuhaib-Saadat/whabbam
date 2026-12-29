@@ -36,6 +36,9 @@ if (does('rules')) {
     for (const p of [...s.intro, ...s.between, ...s.end]) { const [at, caption, ...lines] = p; assert.ok(places.includes(at), at); assert.ok(caption.length <= 60, caption); assert.ok(lines.length === 1 || lines.length === 2); for (const l of lines) { const { who, text } = says(l); assert.ok(who === 'you' || FOES[who], l); assert.ok(text.length <= (lines.length > 1 ? 30 : 48), text); assert.ok(!/whabbam|—|–/i.test(p.join())); } } }
   const t = box(); assert.equal(part('street', 0), STORIES.street.intro); assert.equal(part('street', 'intro'), STORIES.street.intro); assert.deepEqual(part('street', 2), [STORIES.street.between[1]]); assert.equal(part('street', 9), undefined); saw(t, 'street', 'intro'); assert.ok(seen(t, 'street', 0) && !seen(t, 'street', 1) && !seen(t, 'boss', 0)); saw(t, 'street', 0); assert.equal(t.get('tales').length, 1);
 }
+{ // a fight for a belt sends nothing to the totals of places, whose message only knows the ladder, the Gauntlet and the rush; the ladder of the Title Belt is still counted
+  const { begin, end } = await import('../public/src/counting.js'), src = readFileSync(file('src/beltpages.js'), 'utf8'), sent = [], g = { store: box(), net: { count: m => sent.push(m) } }; assert.match(src, /export const trip = f => \(\{ mode: 'one'/); begin('metro', 'one', false); end(g, 'done'); begin('metro', 'one', true); end(g, 'left'); assert.equal(sent.length, 0); begin('ring', 'ladder', false); end(g, 'done'); assert.equal(sent[0].mode, 'ladder');
+}
 console.log(`belts ok: ${BELTS.length} belts, ${BELTS.reduce((a, b) => a + b.fights.length, 0)} fights, ${Object.values(STORIES).reduce((a, s) => a + s.intro.length + s.between.length + s.end.length, 0)} panels`);
 }
 if (does('odds')) { // simulated players, every fight on its own, as a win is kept: an average player gets the second belt after some tries and the hard last fights now and then, a good one gets them all
