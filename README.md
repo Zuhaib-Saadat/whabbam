@@ -92,6 +92,8 @@ Until it is over he is in his rhythm: punches still score, but do only half the 
 
 A punch that hits you does not end it. You stagger, and until you have dodged one of his punches you can do nothing but dodge. The first two hits of a combo cost a heart each (3 seconds in the 60-Second Rush), further ones only the streak, and he is not worn out at the end. In the gym a hit still stops him, so that you can read what went wrong.
 
+As long as one goes on, a small "Enemy Combo!" stands next to its name. The unnamed rows of punches in between do not count as combos: those a Turnaround does end.
+
 In the 60-Second Rush either of them adds 3 seconds. The combos get faster with the rounds and with your streak, but always keep their shape.
 The kicks of Jabaroo Jack, the kangaroo, have to be slipped to the left or right; ducking does not help.
 
@@ -118,7 +120,7 @@ Want to add something? Open the repository with Claude Code: it reads [CLAUDE.md
 - To add a place, copy a file in `public/src/places/`, change its id, name, colours, light, `boxers` (who is at home there) and `build(k)`, and add it to the list in `places.js`. `?place=yourid` always fights there. `node test/arenas.mjs` checks draw calls, triangles, homes and that nothing blocks the view. The picture for the chooser makes itself.
 - To add a boxer: besides his looks, `guard` in `foes.js` is his way of defending himself (the numbers are explained in `guard.js`), and `ACT` in `counters.js` is how he evades.
 - `public/faces/` holds the portraits, which are pictures of the game's own 3D models. So is the glove in `icon.png`.
-- The picture gets slightly softer by itself on phones that cannot keep up. Settings has an option for less shaking and flashing.
+- The picture gets slightly softer by itself on phones that cannot keep up. Settings has an option for less shaking and flashing, and one that takes away the words that say what to do in a fight ("Enemy Combo!", DUCK!, UPPERCUT!, HIT LOW! and so on). The arrows, the rhythm strip and the timing bar always stay, and so do the words in lessons.
 - Every push to `main` publishes `public/` to GitHub Pages, and every open pull request under `/try/<number>/`. Tilt needs HTTPS, so it works on the published page but not over plain HTTP.
 - What the browser remembers is stored under names that start with `slipslam.`, from before the game was renamed. Changing that would wipe everybody's progress.
 
@@ -160,6 +162,7 @@ The files in `public/src/`:
 | `kinds.js`, `heads.js` | the types (human, skeleton, zombie, alien, robot, beast): what fits whom, and how their heads and tails are built |
 | `levels.js`, `levelpages.js`, `prizes.js` | XP, how long a level takes and what is in it; the badge, the bar, the page about the level and the Goals page; the things that come with a level |
 | `threads.js`, `fists.js` | the newer outfits and the trousers; dumbbells, paws and claws |
+| `hints.js` | "Enemy Combo!", and the switch for the words that say what to do |
 | `endpage.js` | the page after a fight: the buttons always on the screen, the rest as tight as the phone needs |
 | `club.js`, `net.js` | coins, goals and trophies; the shared scores |
 | `gestures.js`, `tilt.js` | the controls |

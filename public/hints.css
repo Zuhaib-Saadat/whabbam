@@ -1,0 +1,7 @@
+/* "Enemy Combo!": in the line with the name of his combo, at the other end. Small and see-through: it only says that one is going on */
+#enemyCombo { position: absolute; right: 0; top: 0; padding: 2px 8px 3px; border: 2px solid rgba(255, 179, 71, .75); border-radius: 12px; background: rgba(28, 15, 46, .5); color: #ffd79a; font-size: 14px; line-height: 1; white-space: nowrap; opacity: 0; transition: opacity .12s; } #enemyCombo.on { opacity: .92; }
+@media (max-width: 350px) { #enemyCombo { font-size: 12px; padding: 2px 6px 3px; } }
+/* hints switched off: the words go. In a lesson they are the lesson */
+.nohints #hud:not(.lesson) :is(#enemyCombo, #cueWord, #tip .t-up, #tip .t-spin, #tip .t-beat, #payback .say) { display: none !important; }
+/* one row more in the settings: they stand closer together, so that the button below them still fits */
+@media (min-height: 641px) { .dim .row { margin: clamp(3px, calc((100vh - 650px) / 20), 11px) 0; } }
