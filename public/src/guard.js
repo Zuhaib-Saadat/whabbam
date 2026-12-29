@@ -7,14 +7,14 @@ export const ease = s => Math.min(1, 2 * s.green);
 // ---- his guard. 'high' covers the face, 'low' the belly, so one of the two is always open, and only somebody who is standing there (idle) has a guard at all.
 // He watches what hits him: every punch at the same height adds 1, the same punch again `same`, in the same rhythm `beat`; it fades by half every `fade` seconds, and a punch at the other height wipes most of it out.
 // When it comes to `wits` he has read the player: he covers that spot and keeps his hands there, attacks in between or not, for `hold` seconds at most (foe.tight counts down). Then they drop, that spot is open, and he needs `rest` seconds
-// before he can read anybody again. Hitting where he is open moves his hands sooner, and whatever knocks him silly (a timed move, a special, seeing stars) makes him forget it all.
+// before he can read anybody again. Hitting where he is open moves his hands sooner, and whatever knocks him silly (a timed move, a special, being dizzy) makes him forget it all.
 // A boxer's own style: guard: { any of these } in foes.js. face: how often he covers his face when nobody has given him a reason; moves: clean hits before his hands go where it hurts, on the belly (while the
 // face is covered) and on the face; eye: { hook: 2 } he sees that punch coming twice as well. shy: up to so many times slower against the first boxers, which wears off up the ladder; there he also holds it shorter.
 export const GUARD = { wits: 4, hold: 5, rest: 2, same: .7, beat: .4, fade: 4, face: .5, moves: { high: 2, low: 3 }, eye: {}, shy: 2.5,
   late: .1 }; // for everybody: gloves take this long to get somewhere, and a punch thrown before that still finds the old gap, so what the player saw when he punched is what counts
 const of = f => f.style ||= { ...GUARD, ...f.d.guard, moves: { ...GUARD.moves, ...f.d.guard?.moves } }, mind = f => f.mind ||= { high: 0, low: 0, kind: '', at: -9, gap: 0 }, other = z => z === 'high' ? 'low' : 'high';
 const forget = f => { const m = mind(f); m.high = m.low = 0; f.tight = 0; }, dull = s => !!(s.opts.safe || s.opts.drill); // lessons and sparring set his guard themselves
-const read = (s, zone) => mind(s.foe)[zone] >= of(s.foe).wits * (1 + GUARD.shy * s.green) && !s.foe.tight && !s.foe.lazy && !dull(s);
+const read = (s, zone) => mind(s.foe)[zone] >= of(s.foe).wits * (1 + of(s.foe).shy * s.green) && !s.foe.tight && !s.foe.lazy && !dull(s);
 function cover(s, zone, data) { const f = s.foe; f.guard = zone; f.guardHits = 0; f.moved = s.t; s.emit('guard', { guard: zone, ...data }); }
 function hold(s) { const f = s.foe, m = mind(f); f.tight = of(f).hold * (1 - .4 * s.green); m.high = m.low = 0; return { read: true, kind: m.kind }; }
 export const slipsBy = (s, q) => q.at < (s.foe.moved ?? -9) + GUARD.late;
