@@ -177,28 +177,33 @@ export class Speed extends Workout {
 }
 
 // ---------------------------------------------------------------- the weights
-// Hold on, and he pulls: the hand on the scale goes up. Let go in the green, and up it goes. Too early and it lands on his toes, too late and it takes him along.
-export const LIFT = { lifts: 10, rise: [1.5, .85], green: [.3, .165], at: [.52, .8], patience: 3.5, up: 1.35, ouch: 1.5, first: .5, best: .3 };
-// rise: seconds from nothing to all he has got, for the first and the last one. green: how wide it is, at: where its middle may be, both as a part of the scale. patience: so long he waits for you. up, ouch: seconds for a lift that worked, and for one that did not. best: this part of the green is worth everything
+// Tap, and he pulls: every tap brings the bar a bit higher, and it sinks all the time, the heavier the faster. At his shoulders before his strength is gone? Then one tap in the green, and he pushes it up. Tapping decides whether he can lift it, that last tap only how well: tapping alone would be the same for everybody with fast fingers, and nothing to get better at.
+export const LIFT = { loads: [[1.4, 6, 3.3, 0], [1.4, 6, 3.3, 0], [1.9, 7, 3.3, 1], [1.9, 7, 3.3, 1], [2.4, 8, 3.4, 2], [2.9, 9, 3.6, 3], [3.4, 10, 3.9, 4]], patience: 3.5, gap: .035, rack: .5, sweep: .95, at: [.5, .76], green: [.34, .22], best: .34, up: 1.05, ouch: 1.5, first: .5 };
+// loads: taps a second that only just hold it, taps from the floor to his shoulders if it did not sink, seconds of strength, and what hangs on the bar. patience: so long he waits for you. gap: taps closer together than that are one. rack: seconds at his shoulders when nothing counts, so that nobody pushes by accident. sweep: how long the hand takes across the scale, at, green: where the middle of the green may be and how wide it is, for the first and the last one. best: this part of the green is worth everything. up, ouch: seconds for a lift that worked, and for one that did not
 export class Weights extends Workout {
-  static GRADES = [.78, .93];
-  constructor(rand) { super(rand); const L = LIFT, m = (a, i) => a[0] + (a[1] - a[0]) * i / (L.lifts - 1); this.plan = [...Array(L.lifts)].map((_, i) => ({ rise: m(L.rise, i), green: m(L.green, i), mid: L.at[0] + (L.at[1] - L.at[0]) * this.rand() })); this.i = 0; this.done = 0; this.hold = null; this.how = 'ready'; this.since = 0; this.free = L.first; }
+  static GRADES = [.64, .89];
+  constructor(rand) { super(rand); const L = LIFT, n = L.loads.length; this.plan = L.loads.map(([need, top, secs, load], i) => ({ need, top, secs, load, green: L.green[0] + (L.green[1] - L.green[0]) * i / (n - 1), mid: L.at[0] + (L.at[1] - L.at[0]) * this.rand() })); this.i = this.done = this.h = this.taps = 0; this.beats = []; this.how = 'ready'; this.since = 0; this.free = L.first; this.was = 0; }
   get lift() { return this.plan[Math.min(this.i, this.plan.length - 1)]; }
-  get power() { return this.hold === null ? 0 : Math.min(1, (this.t - this.hold) / this.lift.rise); }
+  get left() { return this.how === 'pull' ? Math.max(0, 1 - (this.t - this.since) / this.lift.secs) : 1; } // of his strength
+  get rate() { return this.beats.filter(x => x > this.t - .7).length / .7; } // taps a second just now
+  get hand() { return this.how === 'push' ? Math.min(1, (this.t - this.since) / LIFT.sweep) : 0; }
   get u() { return Math.min(1, this.i / this.plan.length); }
-  get key() { return this.i + this.how; }
-  get wish() { return this.over ? null : this.how === 'ready' ? { at: Math.max(this.free, this.since) + .4, what: 'down' } : this.how === 'pull' ? { at: this.hold + this.lift.mid * this.lift.rise, what: 'up' } : null; }
+  get key() { return this.i + this.how + this.taps; }
+  get wish() { return this.over ? null : this.how === 'ready' ? { at: Math.max(this.free, this.since) + .4, what: 'tap' } : this.how === 'pull' ? { at: this.beats.at(-1) + 1 / (this.lift.need + 4), what: 'tap' } : this.how === 'push' ? { at: this.since + this.lift.mid * LIFT.sweep, what: 'tap' } : null; }
   do(at, what) {
-    if (this.over || this.out !== null) return; if (what === 'down') { if (this.how !== 'ready' || at < this.free) return; this.hold = at; this.how = 'pull'; this.since = this.t; return this.emit('pull', { secs: this.lift.rise }); }
-    if (this.how !== 'pull') return; const { rise, mid, green } = this.lift, off = ((at - this.hold) / rise - mid) / (green / 2); if (Math.abs(off) > 1) return this.fail(off < 0 ? 'early' : 'late');
-    const sharp = Math.abs(off) <= LIFT.best; this.worth.push(sharp ? 1 : 1 - (Math.abs(off) - LIFT.best) / (1 - LIFT.best) * .55); this.done++; this.set('up'); this.emit('lift', { sharp, n: this.done, last: this.i === this.plan.length - 1 });
+    if (this.over || this.out !== null || what !== 'tap') return;
+    if (this.how === 'push') return this.push((at - this.since) / LIFT.sweep); if (this.how !== 'pull' && (this.how !== 'ready' || at < this.free) || at - this.beats.at(-1) < LIFT.gap) return;
+    if (this.how === 'ready') { this.set('pull'); this.h = 0; } this.beats.push(at); if (this.beats.length > 12) this.beats.shift(); this.taps++; this.h = Math.min(1, this.h + 1 / this.lift.top); this.emit('heave', { h: this.h }); if (this.h > .999) { this.set('rack'); this.emit('rack'); }
   }
-  set(how) { this.how = how; this.since = this.t; if (how !== 'pull') { this.was = this.power; this.hold = null; } }
+  // p: where the hand was, from 0 to 1. Beside the green he gets it up all the same, but it is not a pretty sight
+  push(p) { const { mid, green } = this.lift, off = Math.abs(p - mid) / (green / 2), sharp = off <= LIFT.best, good = this.pretty = off <= 1; this.was = Math.max(0, Math.min(1, p)); this.worth.push(sharp ? 1 : good ? .8 : .5); this.done++; this.set('up'); this.emit('lift', { sharp, good, soon: p < mid, n: this.done, last: this.i === this.plan.length - 1 }); }
+  set(how) { this.how = how; this.since = this.t; }
   fail(why) { this.worth.push(0); this.set(why); this.emit('drop', { why }); this.miss(this.i); }
   step(dt) {
     if (this.over || this.lost(dt)) return; this.t += dt; const e = this.t - this.since;
-    if (this.how === 'ready') { if (this.t > this.free + LIFT.patience) this.fail('asleep'); } else if (this.how === 'pull') { if (this.t - this.hold >= this.lift.rise) this.fail('late'); }
-    else if (e > (this.how === 'up' ? LIFT.up + (this.i === this.plan.length - 1 ? .6 : 0) : LIFT.ouch)) { this.i++; if (this.i >= this.plan.length) { this.over = true; return this.emit('over'); } this.set('ready'); this.free = this.t; this.emit('next', { i: this.i }); }
+    if (this.how === 'ready') { if (this.t > this.free + LIFT.patience) this.fail('asleep'); } else if (this.how === 'pull') { this.h = Math.max(0, this.h - this.lift.need / this.lift.top * dt); if (e >= this.lift.secs) this.fail('heavy'); }
+    else if (this.how === 'rack') { if (e >= LIFT.rack) { this.set('push'); this.emit('ready'); } } else if (this.how === 'push') { if (e >= LIFT.sweep) this.push(1); }
+    else if (e > (this.how === 'up' ? LIFT.up + (this.i === this.plan.length - 1 ? .6 : 0) : LIFT.ouch)) { this.i++; if (this.i >= this.plan.length) { this.over = true; return this.emit('over'); } this.set('ready'); this.h = 0; this.beats = []; this.free = this.t; this.emit('next', { i: this.i, load: this.lift.load }); }
   }
   get says() { return `${this.done} of ${this.plan.length} lifts`; }
 }
@@ -231,5 +236,5 @@ export class Run extends Workout {
 }
 
 // ---------------------------------------------------------------- what the page needs to know. A new exercise is a class above, a file that shows it, and a line here (its picture and its look are in gympage.js)
-export const WORKOUTS = { rope: { name: 'Jump rope', does: 'Hop to the tune', make: Rope }, bag: { name: 'Heavy bag', does: 'Hit what lights up', make: Bag }, clocks: { name: 'Reaction time', does: 'Whack what rings', make: Clocks }, speed: { name: 'Speed bag', does: 'Left, right, left', make: Speed }, weights: { name: 'Weights', does: 'Let go in the green', make: Weights }, cardio: { name: 'Cardio', does: 'Run and dodge', make: Run } };
+export const WORKOUTS = { rope: { name: 'Jump rope', does: 'Hop to the tune', make: Rope }, bag: { name: 'Heavy bag', does: 'Hit what lights up', make: Bag }, clocks: { name: 'Reaction time', does: 'Whack what rings', make: Clocks }, speed: { name: 'Speed bag', does: 'Left, right, left', make: Speed }, weights: { name: 'Weights', does: 'Tap like crazy', make: Weights }, cardio: { name: 'Cardio', does: 'Run and dodge', make: Run } };
 export const PRAISE = ['', 'GOOD WORK!', 'STRONG!', 'SUPERB!'], praise = w => w.marks === 3 && !w.misses ? 'FLAWLESS!' : PRAISE[w.marks]; // for 1, 2 and 3 marks
