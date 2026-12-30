@@ -23,6 +23,21 @@ export const gymSounds = ({ tone, noise, thump, bell }) => ({
   clockOuch: t => { [0, .05, .1].forEach((d, i) => noise(t + d, .03, .7, 4600 - i * 500, 3000, 5)); tone(t + .1, 420, 980, .13, .24, 'sawtooth'); tone(t + .24, 980, 300, .4, .2, 'sawtooth'); },
   clockBrave: t => [659, 880].forEach((f, i) => tone(t + i * .07, f, f, .16, .12, 'triangle')), clockSlept: t => tone(t, 300, 120, .4, .16, 'triangle'),
   clockPeace: t => { [784, 659, 587, 523].forEach((f, i) => { tone(t + i * .24, f, f, .5, .09, 'sine'); tone(t + i * .24, f * 2, f * 2, .3, .04, 'sine'); }); noise(t + 1, .7, .13, 180, 420, 3); },
+  // the speed bag: a drum roll against the board, and the Can-Can with it
+  speedTap: (t, { note: n, sharp, v }) => { const f = 349 * 2 ** (n / 12); [0, .045, .09].forEach((d, i) => { thump(t + d, 230 - i * 20, .7 - i * .18, .28); noise(t + d, .02, .3 - i * .08, 1500, 700, 1.5); }); if (!sharp) return tone(t, f / 2, f / 2 * .985, .12, .15, 'triangle'); tone(t, f, f, .16, .16); tone(t, f * 2, f * 2, .14, .09, 'triangle'); if (v) tone(t, f * 1.5, f * 1.5, .1, .06); },
+  speedGone: t => { thump(t, 150, 1, .6); noise(t, .08, .4, 1800, 500, 1.2); tone(t + .03, 280, 150, .2, .2, 'triangle'); },
+  speedLoose: t => { tone(t, 180, 1500, .14, .24, 'sawtooth'); noise(t, .05, .6, 4200, 2000, 3); for (let i = 0; i < 6; i++) tone(t + .15 + i * .18, 900 - i * 90, 1100 - i * 90, .16, .1, 'sine'); },
+  speedBonk: t => { thump(t, 120, 1, .8); tone(t + .02, 1250, 700, .16, .16, 'sine'); [523, 659, 784].forEach((f, i) => tone(t + .25 + i * .07, f, f, .2, .1, 'triangle')); },
+  // the weights: he groans, iron clanks
+  liftPull: (t, p) => { const f = 92 + p * 150; tone(t, f, f * 1.04, .1, .09 + p * .07, 'sawtooth'); tone(t, f * 1.5, f * 1.5, .07, .04, 'triangle'); },
+  liftUp: (t, { sharp, n }) => { noise(t, .12, .3, 500, 3200, 1); tone(t, 220, 660, .14, .2, 'triangle'); [1, 1.5, 2].slice(0, sharp ? 3 : 1).forEach((k, i) => { const f = 392 * 2 ** ((n % 6) * 2 / 12) * k; tone(t + .1 + i * .04, f, f, .26, .12); }); },
+  liftDown: t => { thump(t, 62, 1, .9); noise(t, .1, .4, 2600, 700, 1.6); tone(t, 610, 590, .16, .07); tone(t, 1370, 1340, .12, .04); },
+  liftDrop: (t, why) => { thump(t + .1, 58, 1, 1); noise(t + .1, .18, .6, 2200, 300, .9); if (why === 'late') return tone(t, 420, 90, .5, .24, 'sawtooth'); tone(t + .14, 520, 900, .1, .22, 'sawtooth'); tone(t + .24, 900, 420, .3, .18, 'sawtooth'); },
+  // the treadmill: feet, and whatever he runs into
+  runStep: (t, k) => { thump(t, k ? 105 : 92, .28, .22); noise(t, .03, .06, 900, 400, 1.5); },
+  runMove: (t, way) => way === 'jump' ? tone(t, 260, 720, .18, .2, 'triangle') : way === 'duck' ? tone(t, 520, 190, .18, .2, 'triangle') : noise(t, .16, .22, 700, 2400, 1.4),
+  runPast: (t, { sharp, n }) => { const f = 523 * 2 ** ([0, 2, 4, 7, 9, 12][n % 6] / 12); tone(t, f, f, .1, sharp ? .13 : .07, 'triangle'); if (sharp) tone(t + .05, f * 1.5, f * 1.5, .12, .09, 'triangle'); },
+  runCrash: (t, way) => { thump(t, 110, 1, .7); if (way === 'jump') return [0, .11, .2].forEach((d, i) => { tone(t + d, 900 + i * 120, 1500 + i * 100, .06, .22, 'square'); tone(t + d + .06, 1500 + i * 100, 800, .07, .16, 'square'); }); if (way === 'duck') { noise(t, .3, .4, 1400, 300, .8); return tone(t + .05, 1400, 500, .2, .1, 'sine'); } tone(t, 210, 130, .3, .34, 'sine'); tone(t + .12, 330, 180, .3, .2, 'sine'); }, // ducks squeak
   gymOut: t => { [[0, 311], [.2, 293], [.4, 277]].forEach(([d, f]) => { tone(t + d, f, f * .98, .16, .2, 'sawtooth'); tone(t + d, f / 2, f / 2, .16, .14, 'triangle'); }); tone(t + .6, 262, 185, .75, .22, 'sawtooth'); tone(t + .6, 131, 92, .75, .16, 'triangle'); }, // a sad trombone
   gymCount: (t, n) => { tone(t, n ? 660 : 1320, n ? 660 : 1320, n ? .12 : .4, .18); if (!n) bell(t, .1); }, gymDone: (t, marks) => { [523, 659, 784, 1046, 1318].slice(0, marks + 2).forEach((f, i) => { tone(t + i * .08, f, f, .3, .12); tone(t + i * .08, f * 2, f * 2, .34, .08, 'triangle'); }); },
 });
