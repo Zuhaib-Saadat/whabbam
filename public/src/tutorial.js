@@ -248,9 +248,9 @@ export class Breathe extends Skill {
   words(touch) {
     return [
       { say: 'PUNCH LIKE CRAZY', sub: 'The blue bar is your breath', want: 'tired', marks: [] },
-      { say: 'STOP AND BREATHE', sub: 'Tired punches miss! Let the bar fill up', want: 'rest', marks: [] },
+      { say: 'STOP AND BREATHE', sub: 'Red bar: punches miss. Let it fill up', want: 'rest', marks: [] },
       { say: 'DODGE ON THE THIRD BEEP', sub: 'A late dodge gives you breath', want: 'late', marks: ['beep', 'beep', 'any'] },
-      { say: 'STAY IN THE BLUE', sub: 'Punch, but rest before it turns red', want: 'last', n: 8, marks: ['jabL', 'jabR', 'rest'] },
+      { say: 'STAY IN THE BLUE', sub: 'Punch, but rest before it turns red', want: 'last', n: 7, marks: ['jabL', 'jabR', 'rest'] },
     ];
   }
   lay() { this.marks = (this.step?.marks || []).map((icon, i) => ({ icon, at: i / 2, state: '' })); this.now = null; }

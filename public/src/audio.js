@@ -2,7 +2,7 @@
 import { FOES } from './foes.js';
 import { gymSounds } from './gymsound.js';
 const { sin, min } = Math;
-let ac, master, music, fx, vol = { music: .7, sfx: .8 }, noiseBuf, timer = 0, next = 0, beat = 0, song = null; // song: a boxer's combo is being sung, so everything else keeps its voice down
+let ac, master, music, fx, vol = { music: .7, sfx: .8 }, noiseBuf, haze = null, dizzy = 0, wob = 0, timer = 0, next = 0, beat = 0, song = null; // song: a boxer's combo is being sung, so everything else keeps its voice down
 // One rule for the music: it begins with the first touch or key anywhere, is silent on the pause page (held) and while the app is hidden (away), and comes back by itself.
 let held = false, away = false; const quiet = p => p?.catch?.(() => {}), sleep = () => quiet(ac?.suspend()), wake = () => { if (ac && !held && !away && ac.state !== 'running') quiet(ac.resume()); }; // a phone call may refuse either: the next touch asks again
 export const audio = {
@@ -14,15 +14,16 @@ export const audio = {
   start() {
     if (!ac) {
       ac = new (window.AudioContext || window.webkitAudioContext)(); ac.onstatechange = wake; master = ac.createGain(); master.gain.value = .55;
-      const comp = ac.createDynamicsCompressor(); master.connect(comp).connect(ac.destination); music = ac.createGain(); music.connect(master); fx = ac.createGain(); fx.connect(master); this.volume(vol);
+      const comp = ac.createDynamicsCompressor(); master.connect(comp).connect(ac.destination); music = ac.createGain(); haze = ac.createBiquadFilter(); haze.type = 'lowpass'; haze.Q.value = .5; haze.frequency.value = CLEAR; music.connect(haze); haze.connect(master); fx = ac.createGain(); fx.connect(master); this.volume(vol);
       noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
     held = false; wake();
   },
   volume(v) { vol = v; if (fx) { music.gain.cancelScheduledValues(0); music.gain.value = full(); fx.gain.value = 1.3 * v.sfx; } },
   suspend() { held = true; sleep(); }, resume() { held = false; wake(); },
-  play(on) { clearInterval(timer); timer = on ? setInterval(sched, 60) : 0; beat = 0; if (ac) hush(0); }, // next stays: a new tune starts where the old one would have gone on, never on top of it
+  play(on) { clearInterval(timer); timer = on ? setInterval(sched, 60) : 0; beat = 0; dizzy = wob = 0; if (ac) { hush(0); clear(ac.currentTime); } }, // next stays: a new tune starts where the old one would have gone on, never on top of it
   get playing() { return !!timer; },
+  dizzy(on) { dizzy = on ? 1 : 0; }, // the band as somebody hears it whose head is spinning: out of tune, up and down, and through cotton wool. The beat stays what it is, and so does every sound of the fight
   sfx(n, v) { if (ac && ac.state !== 'interrupted' && SFX[n]) SFX[n](ac.currentTime, v); },
 };
 function tone(t, f0, f1, len, v, type = 'square', out = fx) {
@@ -34,6 +35,7 @@ function noise(t, len, v, f0, f1, q = 1, type = 'bandpass', out = fx) {
   f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
   s.connect(f).connect(g).connect(out); s.start(t, Math.random()); s.stop(t + len + .02);
 }
+const CLEAR = 18000, DULL = 1500, clear = t => haze.frequency.setTargetAtTime(CLEAR * (DULL / CLEAR) ** wob, t, .1), bend = t => wob ? 2 ** (wob * (sin(t * 4.4) * .6 + sin(t * 1.9) * .4) / 12) : 1; // at most one half tone up or down
 const full = () => .6 * vol.music * audio.band;
 // the band steps back for this many seconds, or comes back in at once
 function hush(secs) { const t = ac.currentTime, f = full(); if (!secs) song = null; music.gain.cancelScheduledValues(t); music.gain.setTargetAtTime(secs ? f * .42 : f, t, .07); if (secs) music.gain.setTargetAtTime(f, t + secs, .3); }
@@ -89,6 +91,8 @@ const SFX = {
   crack: (t, n = 1) => { for (let i = 0; i < min(5, n); i++) { noise(t + .1 + i * .09, .03, .6, 4200, 3000, 4); noise(t + .15 + i * .09, .05, .5, 2600, 1500, 4); tone(t + .12 + i * .09, 880 - i * 110, 330, .16, .12, 'triangle'); } }, // a heart breaks
   pumped: t => { for (let i = 0; i < 3; i++) { noise(t + i * .2, .13, .42, 500 + i * 250, 1700 + i * 600, 1.6); tone(t + i * .2, 150 + i * 50, 250 + i * 90, .14, .24, 'triangle'); } [392, 523, 659, 784].forEach((f, i) => { tone(t + .56 + i * .055, f, f, .2, .13); tone(t + .56 + i * .055, f * 2, f * 2, .24, .08, 'triangle'); }); thump(t + .56, 150, .8, .5); }, squeak: (t, i = 0) => { tone(t, 760 + i * 200, 1250 + i * 260, .1, .17, 'sine'); tone(t + .06, 1300 + i * 200, 1000 + i * 200, .06, .08, 'triangle'); }, // a bicycle pump, then a balloon tied up
   pop: t => { noise(t, .05, 1, 3200, 1300, .5); tone(t, 1000, 240, .07, .4); tone(t + .07, 1500, 700, .2, .1, 'sine'); thump(t, 200, .5, .3); }, letgo: t => { for (let i = 0; i < 12; i++) { const f = 210 + sin(i * 1.1) * 60 + i * 9; tone(t + .12 + i * .085, f, f * 1.25, .08, .13, 'sawtooth'); noise(t + .12 + i * .085, .07, .13, 900 + i * 90, 1500 + i * 90, 2); } tone(t + 1.15, 700, 1500, .14, .1, 'sine'); }, // the air goes out of it with a raspberry
+  whirl: t => { for (const [d, a, b] of [[0, 420, 1050], [.17, 1050, 520], [.34, 560, 900], [.5, 900, 300]]) tone(t + d, a, b, .18, .16, 'triangle'); noise(t, .5, .3, 500, 2600, .9); noise(t + .55, .2, .2, 1400, 420, 1); }, // once round and no hold anywhere
+  giddy: t => { for (let i = 0; i < 4; i++) { const a = t + .12 + i * .2; tone(a, 1900 - i * 130, 2300 - i * 130, .08, .07, 'sine'); tone(a + .09, 2300 - i * 130, 1800 - i * 130, .09, .06, 'sine'); } },
   stars: t => { tone(t + .05, 1500, 420, .42, .17, 'sine'); for (let i = 0; i < 5; i++) { const a = t + .5 + i * .17; tone(a, 2300 + i % 2 * 300, 3000, .06, .08, 'sine'); tone(a + .07, 3000, 2400, .06, .07, 'sine'); } }, lubdub: t => { tone(t, 135, 55, .13, .85, 'sine'); tone(t, 210, 90, .06, .3, 'triangle'); tone(t + .17, 110, 48, .14, .6, 'sine'); tone(t + .17, 180, 80, .06, .2, 'triangle'); }, // tweet, tweet, and your own heart
   steady: t => { noise(t, .42, .3, 1500, 350, .9); [523, 659, 784].forEach((f, i) => tone(t + .1 + i * .07, f, f, .2, .12, 'triangle')); }, lightsout: t => { tone(t, 1300, 90, .95, .2, 'triangle'); for (let i = 0; i < 4; i++) tone(t + i * .16, 2600 - i * 380, 2100 - i * 380, .09, .08, 'sine'); thump(t + .95, 75, 1, .7); },
   bell: t => { bell(t, .16); }, over: t => { [0, .32, .64].forEach(d => bell(t + d, .16)); }, land: t => { thump(t, 80, .9, .4); }, cheer: (t, v = 1) => { noise(t, 1.3 * v, .17 * v, 900, 1500, .5); noise(t + .1, 1.1 * v, .1 * v, 1900, 1200, .6); },
@@ -105,9 +109,9 @@ function sched() {
   if (ac?.state !== 'running' || !vol.music) return; if (next < ac.currentTime) next = ac.currentTime + .05; // what was missed stays missed: no burst
   const st = 60 / ((audio.menu ? 92 : 104) + audio.heat * 7 + (audio.boss ? 8 : 0)) / 4, key = audio.boss ? 2 ** (-3 / 12) : 1; // a boss drops the tune by three notes
   while (next < ac.currentTime + .18) {
-    const b = beat % 16, t = next, bar = beat >> 4; if (b % 8 === 0 || b === 10) tone(t, 130, 42, .2, .55, 'sine', music); if (b % 8 === 4) { noise(t, .12, .3, 1900, 900, .7, 'bandpass', music); tone(t, 210, 120, .08, .14, 'triangle', music); }
-    noise(t, .03, b % 4 === 2 ? .12 : .05, 8000, 7000, 1, 'highpass', music); const n = BASS[b] * key; if (n) { tone(t, n, n, st * 1.5, .2, 'sawtooth', music); tone(t, n / 2, n / 2, st * 1.7, .24, 'sine', music); }
-    const l = LEAD[beat % 32] * key; if (l && bar % 4 >= 2) { tone(t, l, l, .13, .055, 'square', music); tone(t, l * 1.5, l * 1.5, .1, .03, 'square', music); } if (audio.heat >= 2 && b % 2) noise(t, .04, .07, 5000, 5000, 3, 'bandpass', music);
+    const b = beat % 16, t = next, bar = beat >> 4, sing = (f, len, v, type) => tone(t, f * bend(t), f * bend(t + len), len, v, type, music); if (wob !== dizzy) { wob += (dizzy - wob) * .4; if (Math.abs(dizzy - wob) < .02) wob = dizzy; clear(t); } if (b % 8 === 0 || b === 10) tone(t, 130, 42, .2, .55, 'sine', music); if (b % 8 === 4) { noise(t, .12, .3, 1900, 900, .7, 'bandpass', music); tone(t, 210, 120, .08, .14, 'triangle', music); }
+    noise(t, .03, b % 4 === 2 ? .12 : .05, 8000, 7000, 1, 'highpass', music); const n = BASS[b] * key; if (n) { sing(n, st * 1.5, .2, 'sawtooth'); sing(n / 2, st * 1.7, .24, 'sine'); }
+    const l = LEAD[beat % 32] * key; if (l && bar % 4 >= 2) { sing(l, .13, .055, 'square'); sing(l * 1.5, .1, .03, 'square'); } if (audio.heat >= 2 && b % 2) noise(t, .04, .07, 5000, 5000, 3, 'bandpass', music);
     beat++; next += st;
   }
 }

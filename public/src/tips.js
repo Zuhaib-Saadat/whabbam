@@ -1,6 +1,6 @@
 // Small tips on the main menu. The name of the game steps aside, as it does for the launch show, and the player's own boxer says one in a speech bubble.
 // Tapping the bubble brings the next one; SHOW ME opens the gym lesson about it. Every number comes out of the rules, so that a tip cannot become a lie.
-import { Sim, COMBOS, JUGGLE, WOOZY, PUMP, STREAK_STEP, REWARD } from './sim.js';
+import { Sim, COMBOS, JUGGLE, WOOZY, PUMP, STREAK_STEP, REWARD, SPECIAL } from './sim.js';
 import { MODES, starsFor } from './modes.js';
 import { FOES } from './foes.js';
 import { coinsFor, newTally } from './club.js';
@@ -16,11 +16,12 @@ const on = learn => ({ learn }), did = (id, key, n) => f => f.learned.has(id) ||
 export const TIPS = [
   { id: 'arrow', lv: 0, say: 'See an *arrow*? Go that way! Arrows never lie.', known: f => f.s.dodge >= 60 },
   { id: 'guard', lv: 0, say: 'Face covered? *Hit low.* Belly covered? *Hit high.* Easy!', known: f => f.s.body >= 40 },
-  { id: 'breath', lv: 0, say: 'Punch like crazy and you run out of *breath*. Tired punches miss!', to: on('breathe'), known: did('breathe', 'fit', 15) },
+  { id: 'breath', lv: 0, say: 'Is the bar *red*? Tired punches are slow, and many of them miss!', to: on('breathe'), known: did('breathe', 'fit', 15) },
   { id: 'perfect', lv: 0, say: 'Dodge at the *last moment*: time slows and your hits score double.', known: f => f.s.perfect >= 15 },
   { id: 'special', lv: 0, say: w => `*SPECIAL* full? ${w.hold} until your glove glows, then let go!`, known: f => f.s.special >= 5 },
   { id: 'mult', lv: 0, say: `*${top(word(STREAK_STEP))} hits or dodges in a row* raise your multiplier, up to X${MOST}!`, known: f => f.s.streak >= 40 },
   { id: 'rest', lv: 0, say: 'Out of breath? *Stop punching* for a moment. Dodging helps too.', to: on('breathe'), known: did('breathe', 'fit', 15) },
+  { id: 'empty', lv: 0, say: 'Never punch with an *empty* bar: miss, and he hits you back!', to: on('breathe'), known: f => f.s.fit >= 30 },
   { id: 'gym', lv: 0, say: '*Tutorials* teach every big move, and getting hit there is free.', to: {}, known: f => f.learned.size >= 3 },
   { id: 'payback', lv: 1, say: '*He evades?* Do not punch! Dodge first, then *any punch* is a WHABBAM!', to: on('payback'), known: did('payback', 'payback', 3) },
   { id: 'stars', lv: 1, say: `*Seeing stars?* For ${word(WOOZY.secs)} seconds, the next hit can be your last!`, to: on('stars'), known: f => f.learned.has('stars') },
@@ -39,6 +40,7 @@ export const TIPS = [
   { id: 'break', lv: 2, say: 'Only a *WHABBAM!* breaks a combo. Tickling does nothing.', to: on('launch'), known: f => f.s.launch >= 20 },
   { id: 'mix', lv: 2, say: 'Always the same punch? He *evades* that more often. Mix it up!', to: on('payback'), known: f => f.s.payback >= 10 },
   { id: 'rocket', lv: 2, say: w => `Glove glowing? ${top(w.up)} for a *ROCKET*, ${w.side} for a *HURRICANE*.`, known: f => f.s.special >= 25 },
+  { id: 'price', lv: 1, say: `A *special* costs up to ${Math.round(Math.max(...Object.values(SPECIAL).map(d => d.breath)) * 100)}% of your breath. Is there enough left?`, known: f => f.s.special >= 25 },
   { id: 'gloves', lv: 2, say: 'Better *gloves* miss less and stay faster when you are tired.', known: f => f.gloves },
   { id: 'kit', lv: 2, say: 'A banana in your *corner kit*? Every dodge gives more breath!', known: f => f.kit },
   { id: 'look', lv: 1, say: 'Big hair? New eyes? Look in the *locker room*, much of it is *free*!', known: f => f.dressed },

@@ -11,3 +11,7 @@
 #breath.empty div::after { content: ''; position: absolute; inset: 0; background: #ff3d3d; opacity: 0; animation: gasp .3s infinite alternate ease-in-out; } @keyframes gasp { to { opacity: .55; } } .calm #breath div::after { animation: none; opacity: .3; }
 /* seeing stars: nothing comes back, so the bar loses its colour and sways like he does */
 #breath.stars { animation: sway .7s infinite alternate ease-in-out; } @keyframes sway { from { transform: rotate(-2.2deg) translateX(-3px); } to { transform: rotate(2.2deg) translateX(3px); } } .calm #breath.stars { animation: none; } #breath.stars i { background: repeating-linear-gradient(-55deg, #c9a6ff 0 7px, #9a72e0 7px 14px); border-color: #efe3ff; } #breath.stars circle { fill: #d9c4ff; }
+/* dizzy after a miss with nothing left: the face with the spinning eyes, and the bar keeps its colour, as it is filling again */
+#breath.giddy :is(.f0, .f1, .f2) { display: none !important; } #breath.giddy .f3 { display: block; } #breath.giddy b { opacity: 1; } #breath.giddy { animation: sway .7s infinite alternate ease-in-out; } .calm #breath.giddy { animation: none; }
+/* what the special you are winding up may take */
+#breath q { position: absolute; top: 0; bottom: 0; display: none; quotes: none; background: repeating-linear-gradient(-55deg, #ffd23f 0 5px, rgba(255, 210, 63, .25) 5px 10px); border-left: 2px solid var(--ink); } #breath q.on { display: block; animation: gasp .3s infinite alternate ease-in-out reverse; } .calm #breath q.on { animation: none; }

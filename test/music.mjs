@@ -2,12 +2,12 @@
 // A make-believe loudspeaker with a clock of its own, and a make-believe page that can be touched and hidden.
 import assert from 'node:assert/strict';
 let ticks = new Map(), id = 0, now = 0; globalThis.setInterval = f => (ticks.set(++id, f), id); globalThis.clearInterval = i => ticks.delete(i);
-let ac = null, made = 0, notes = [], refuse = false; // refuse: a phone call has the loudspeaker
+let ac = null, made = 0, notes = [], pitches = [], refuse = false; // refuse: a phone call has the loudspeaker
 const param = hat => ({ value: 0, setValueAtTime(v, t) { if (hat && v === 8000) notes.push({ t, now: ac.currentTime }); }, setTargetAtTime() {}, cancelScheduledValues() {}, exponentialRampToValueAtTime() {} }); // the hi-hat is on every step of the tune and in nothing else
 const node = hat => ({ frequency: param(hat), gain: param(), Q: param(), connect: x => x, start() { made++; }, stop() {} });
 class Speaker {
   currentTime = 0; sampleRate = 100; state = 'suspended'; destination = {}; constructor() { ac = this; }
-  createGain() { return node(); } createOscillator() { return node(); } createBiquadFilter() { return node(true); } createBufferSource() { return node(); } createDynamicsCompressor() { return node(); } createBuffer() { return { getChannelData: () => new Float32Array(100) }; }
+  createGain() { return node(); } createOscillator() { const n = node(); n.frequency.setValueAtTime = v => { pitches.push(v); }; return n; } createBiquadFilter() { return node(true); } createBufferSource() { return node(); } createDynamicsCompressor() { return node(); } createBuffer() { return { getChannelData: () => new Float32Array(100) }; }
   turn(s) { if (this.state !== s) { this.state = s; this.onstatechange?.(); } }
   async resume() { if (refuse) throw new Error('InvalidStateError'); await null; this.turn('running'); } async suspend() { if (refuse) throw new Error('InvalidStateError'); await null; this.turn('suspended'); }
 }
@@ -43,4 +43,9 @@ audio.play(false); await silent('result page'); await touch(); await hide(true);
 // Off is off: not one note is even prepared, whatever happens, and On goes on at once without a burst
 audio.volume({ music: 0, sfx: .8 }); made = 0; await silent('Off'); audio.menu = false; audio.play(true); await touch(); await hide(true); await hide(false); await silent('Off, a new fight'); assert.equal(made, 0, 'Off, and yet something was started');
 audio.volume({ music: .7, sfx: .8 }); await plays('On again', FIGHT);
+{ // dizzy: out of tune by a half tone at most, on the very same beat, and clean again about a second later, or at once with the next tune
+  const heard = async (what, secs) => { pitches = []; await plays(what, FIGHT, secs); return [...new Set(pitches)]; }; audio.play(true); const clean = await heard('before', 9.4), off = l => l.filter(f => !clean.some(c => Math.abs(c - f) < 1e-6)); assert.ok(clean.length > 8);
+  audio.dizzy(true); const odd = off(await heard('dizzy', 9.4)); assert.ok(odd.length > 20, 'it wobbles'); for (const f of odd) assert.ok(clean.some(c => Math.abs(Math.log2(f / c)) <= 1.001 / 12), 'no more than a half tone: ' + f);
+  audio.dizzy(false); await heard('sobering up', 2.4); assert.deepEqual(off(await heard('after', 4)), [], 'clean again'); audio.dizzy(true); await heard('again', 2); audio.play(true); assert.deepEqual(off(await heard('a new tune', 4)), [], 'a new tune starts clean'); }
+for (const n of ['whirl', 'giddy']) { const was = made; audio.sfx(n); assert.ok(made > was, 'no sound for ' + n); }
 console.log('music: ok');

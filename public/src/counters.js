@@ -78,8 +78,8 @@ function free() { if (H?.F.toy) H.F.toy.visible = false; H = null; }
 // F.lurch: t since the punch went past him, m how much of the stumble shows (nothing at all while you lean), spin the turn a hook has you do, flail a punch you tried meanwhile, hit: not a miss but a blow of his, see stagger.js
 const TURN = .46, D = new THREE.Vector3(), M = new THREE.Matrix4();
 export function reel(F, sim, dt, P) { // before stand(): where his body goes. Says whether his arms and legs are busy with it.
-  const L = F.lurch, p = sim.p, B = F.body; if (!L) return false; if (p.hurt && !L.hit || p.dead || p.special || !p.off && L.m < .03) { F.lurch = null; return false; }
-  L.t += dt; L.flail = max(0, L.flail - dt); const t = L.t, s = L.s, K = L.kind, lean = !!p.lean; if (lean) L.cut = !L.hit; L.m = lean || !p.off ? L.m * exp(-dt * (lean ? 48 : 16)) : L.m + ((L.top || 1) - L.m) * min(1, dt * 9);
+  const L = F.lurch, p = sim.p, B = F.body; if (!L) return false; if (p.hurt && !L.hit || p.dead || p.special || !(p.off || p.reel) && L.m < .03) { F.lurch = null; return false; }
+  L.t += dt; L.flail = max(0, L.flail - dt); const t = L.t, s = L.s, K = L.kind, lean = !!p.lean; if (lean) L.cut = !L.hit; L.m = lean || !(p.off || p.reel) ? L.m * exp(-dt * (lean ? 48 : 16)) : L.m + ((L.top || 1) - L.m) * min(1, dt * 9);
   const e = L.e = ease(clamp(t / .09)) * (1 - ease(clamp((t - .2) / .24))) * L.m, r = L.r = ease(clamp((t - .2) / .14)) * mix(1, .55, clamp((t - .45) / .5)) * L.m, w = sin((t - .2) * 12.5), f = sin(clamp(L.flail / .3) * PI) * L.m;
   if (K === 'hook') { const to = L.cut ? 0 : s * 2 * PI * ease(clamp((t - .03) / TURN)); if (L.cut) { L.spin = Math.atan2(sin(L.spin), cos(L.spin)) * exp(-dt * 40); } else L.spin = to; } // all the way round, unless a dodge calls him back
   const tip = { jab: -.62, hook: -.1, body: -.8, upper: .34 }[K] * e + (.26 * w + (K === 'upper' ? .06 : -.03)) * r - .16 * f; B.rotation.set(tip, L.spin, { jab: s * .16, hook: s * .2, body: s * .34, upper: -s * .14 }[K] * e + .15 * r * sin((t - .2) * 8.3)); B.position.y = K === 'upper' ? .36 * sin(clamp(t / .34) * PI) * L.m : K === 'hook' ? .05 * e : 0;
@@ -98,10 +98,13 @@ export function row(F, hand, o) { // after stand(): one arm, and the leg on that
 }
 const DEEP = { jab: -.8, hook: -.3, body: -.42, upper: -.2 };
 function miss(e) { // the punch goes on to where he no longer is
-  const { me, him } = G, s = sgn(e.hand), k = me.S.scale, [dx, dy] = ACT[e.foe](e.kind, .1, .4, him.S.head[1]).miss || NIL, x = me.aimX || 0, y = me.aimY || 1.8, low = me.aimLow || .95, K = e.kind; me.trip = null;
+  const { me, him } = G, s = sgn(e.hand), k = me.S.scale, [dx, dy] = ACT[e.foe]?.(e.kind, .1, .4, him.S.head[1]).miss || NIL, x = me.aimX || 0, y = me.aimY || 1.8, low = me.aimLow || .95, K = e.kind; me.trip = null;
   const to = { jab: [x + dx - s * .08, y + .3 + dy, DEEP.jab], hook: [x - s * .9, y + .05 + dy, DEEP.hook], body: [x - s * .62, low - .05, DEEP.body], upper: [x - s * .12, y + 1.02, DEEP.upper] }[K];
   me.lurch = { t: 0, s, kind: K, m: 1, e: 0, r: 0, spin: 0, flail: 0, cut: false, from: me.gloves[e.hand].now.slice(0, 3), to: [to[0] / k, to[1] / k, (to[2] - me.root.position.z) / k] }; kit.n = 0; kit.part = me.gloves[e.hand];
 }
+
+// A punch that found only air without him doing anything (breath.js, giddy.js): the streak behind it, and with nothing left in you all of that stumble, once round
+export function swish(e, g, all) { G = g; if (!kit) build(g.me.root.parent); if (all) miss({ ...e, kind: 'hook', foe: '' }); kit.n = 0; kit.t = 0; kit.wide = 1.7; kit.part = g.me.gloves[e.hand]; }
 
 // ---------------------------------------------------------------- the streak your fist leaves in the empty air, and the light behind him when the door is open
 function build(scene) {
@@ -109,12 +112,12 @@ function build(scene) {
   const rays = []; for (let i = 0; i < 14; i++) { const a = i / 14 * PI * 2, w = PI / 14 * (i % 2 ? .55 : .8), r = i % 2 ? 2.6 : 3.3, sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(cos(a - w) * r, sin(a - w) * r); sh.lineTo(cos(a + w) * r, sin(a + w) * r); rays.push(paint(new THREE.ShapeGeometry(sh), i % 2 ? '#ffd23f' : '#fff4dc')); }
   const g = new THREE.BufferGeometry(), at = [], col = []; for (let i = 0; i < N - 1; i++) at.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); for (let i = 0; i < N; i++) col.push(1, 1, 1, i / N, 1, 1, 1, i / N); g.setIndex(at); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 6), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
   const swish = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide })); swish.frustumCulled = false; swish.visible = false; swish.renderOrder = 2; scene.add(swish);
-  kit = { rays: flat(rays, 1), swish, way: [...Array(N)].map(() => new THREE.Vector3()), n: 0, t: 9, part: null, open: 0, pay: 9, idle: 0, warm: 2 }; kit.rays.onBeforeRender = swish.onBeforeRender = () => { if (++kit.idle > 3) kit.rays.visible = swish.visible = false; };
+  kit = { rays: flat(rays, 1), swish, way: [...Array(N)].map(() => new THREE.Vector3()), n: 0, t: 9, wide: 1, part: null, open: 0, pay: 9, idle: 0, warm: 2 }; kit.rays.onBeforeRender = swish.onBeforeRender = () => { if (++kit.idle > 3) kit.rays.visible = swish.visible = false; };
 }
 const N = 12, A = new THREE.Vector3(), C = new THREE.Vector3();
 function streak(dt) { // a ribbon through the last places of your glove, always facing the camera
   const { swish: m, way } = kit; kit.t += dt; m.visible = kit.t < .3 && !G.sim.p.lean; if (!m.visible) return; if (kit.t < .14) { G.me.world(kit.part, A); if (!kit.n) way.forEach(q => q.copy(A)); else { const q = way.shift(); way.push(q.copy(A)); } kit.n++; }
-  const a = m.geometry.attributes.position; for (let i = 0; i < N; i++) { const q = way[i]; A.copy(way[min(N - 1, i + 1)]).sub(way[max(0, i - 1)]).cross(C.copy(G.fx.camera.position).sub(q)); if (A.lengthSq() > 1e-8) A.setLength(.26 * i / N); a.setXYZ(i * 2, q.x + A.x, q.y + A.y, q.z + A.z); a.setXYZ(i * 2 + 1, q.x - A.x, q.y - A.y, q.z - A.z); }
+  const a = m.geometry.attributes.position; for (let i = 0; i < N; i++) { const q = way[i]; A.copy(way[min(N - 1, i + 1)]).sub(way[max(0, i - 1)]).cross(C.copy(G.fx.camera.position).sub(q)); if (A.lengthSq() > 1e-8) A.setLength(.26 * kit.wide * i / N); a.setXYZ(i * 2, q.x + A.x, q.y + A.y, q.z + A.z); a.setXYZ(i * 2 + 1, q.x - A.x, q.y - A.y, q.z - A.z); }
   a.needsUpdate = true; m.material.opacity = (G.set.calm ? .5 : .85) * (1 - ease(clamp((kit.t - .12) / .18)));
 }
 // Called by the display on every picture of a fight. Returns where his head is on the screen, and how big half a step is there, while the player may hit back.
@@ -135,7 +138,7 @@ export function show(e, g) {
     case 'enter': free(); break;
     case 'evade': { // time bends for a moment while your fist goes past him: that is the picture that has to stay
       const a = g.sim.foe.atk, s = sgn(e.hand); if (a.fake) a.counter = true; /* the rules never look at that on a feint: it only tells the figure whose turn it is */ free(); H = { F: him, name: ACT[e.foe] ? e.foe : 'disco', kind: ACT[e.foe] && DEEP[e.kind] ? e.kind : 'jab', t: 0, d: e.kind === 'body' ? s : -s, len: clamp(a.T * .38, .22, .36), cape: e.foe === 'magic', was: [] };
-      miss({ ...e, kind: H.kind, foe: H.name }); kit.t = 0; g.slow(SLOW, .34); g.sfx('evade', { foe: e.foe, kind: H.kind }); g.buzz([10, 60, 16, 60, 10]); him.world(him.head, V); if (H.cape) fx.spray(V, 16, ['#b388ff', '#fff', '#ffd23f'], 2.4, 1.6); else fx.spray(V, 5, ['#9be8ff', '#fff'], 2.2, 1.6); break;
+      miss({ ...e, kind: H.kind, foe: H.name }); kit.t = 0; kit.wide = 1; g.slow(SLOW, .34); g.sfx('evade', { foe: e.foe, kind: H.kind }); g.buzz([10, 60, 16, 60, 10]); him.world(him.head, V); if (H.cape) fx.spray(V, 16, ['#b388ff', '#fff', '#ffd23f'], 2.4, 1.6); else fx.spray(V, 5, ['#9be8ff', '#fff'], 2.2, 1.6); break;
     }
     case 'wobble': { const L = g.me.lurch; if (!L || L.cut || L.flail > .12) break; L.flail = .3; L.s = sgn(e.hand); g.me.head.kick([0, 0, 0], [0, 9, 0]); g.sfx('wobble'); g.buzz(8); for (const d of g.sim.foe.atk?.beats || []) g.$('cue-' + d)?.animate([{ scale: 1 }, { scale: 1.28, offset: .4 }, { scale: 1 }], { duration: 260, easing: 'ease-out' }); break; } // nothing comes of it, and the arrow jumps: that is what counts now
     case 'wind': if (e.atk.counter && !e.atk.fake) g.sfx('evade', { rise: e.atk.T + (H && !H.t ? SLOW * .5 : 0), way: e.atk.beats.length > 2 ? 'any' : e.atk.beats.length > 1 ? 'side' : e.atk.beats[0] }); break; // a crank that runs faster and faster until it is time to dodge
