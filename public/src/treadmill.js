@@ -22,7 +22,7 @@ export default {
   face: 0,
   open(g) { kit ||= build(); lay(g, kit); }, close(g) { clear(kit); },
   start() { roll = foot = home = 0; stagger = 9; pace = 1; },
-  view(g, at, to, low, free) { const c = g.fx.camera, k = Math.tan(c.fov * PI / 360), d = max(4.2, 1.22 / (k * c.aspect)); at.set(0, mix(3.05, 3.3, low), NEAR + d + low * .5); to.set(0, mix(1.05, .55 + (free - .64) * 2 * k * d, low), -.4); },
+  view(g, at, to, low, free) { const c = g.fx.camera, k = Math.tan(c.fov * PI / 360), d = max(4.2, 1.22 / (k * c.aspect)); at.set(0, mix(3.05, 3.3, low), NEAR + d + low * .5); to.set(0, mix(1.05, .1 + (free - .64) * 2 * k * d, low), -.4); },
   step(g, w, dt) {
     const me = g.me, S = me.S, K = kit, W = S.wide, B = me.body, out = w.out !== null, done = w.i >= w.plan.length; let mood = 'angry', stars = null; stagger += dt; ready(me, dt);
     const next = w.thing || w.plan.at(-1), full = (NEAR - FAR) / next.see, slow = out ? max(0, 1 - (w.t - w.out) * 2.2) : done ? max(0, 1 - home * .9) : 1; pace += ((full * slow) - pace) * min(1, dt * 5); roll = (roll + pace * dt) % GAP; foot += dt * (7 + pace * 1.9) * (slow > .1 ? 1 : 0);

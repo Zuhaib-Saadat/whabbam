@@ -5,7 +5,7 @@ import { ease, clamp, mix } from './motion.js';
 import { flat, front, ready, posed, tall, lay, clear } from './gymkit.js';
 import { LIFT } from './workouts.js';
 const { PI, sin, max, min, abs, floor } = Math, V = new THREE.Vector3(), INK = '#1c0f2e', FLOOR = .36, HIPS = .52, WIDE = 1.9, ACROSS = [0, 0, PI / 2], X = .92;
-let kit = null, top = 2.2, y = FLOOR, tilt = 0, back = 0, tick = 0, fell = 9, load = 0, thud = false;
+let kit = null, top = 2.2, y = FLOOR, tilt = 0, back = 0, tick = 0, fell = 9, load = 0, thud = false, panel = 0;
 const NAMES = ['PLATES', 'TYRES', 'CHEESE', 'MELONS', 'BATHTUBS'];
 function build() {
   const group = new THREE.Group(), bar = new THREE.Group(), both = f => [-1, 1].flatMap(s => f(s)), stick = () => [P(tube(.032, .032, 2.3, 10), '#c9c9d6', [0, 0, 0], 1, ACROSS), ...both(s => [P(tube(.06, .06, .07, 12), '#8a8a9a', [s * .56, 0, 0], 1, ACROSS)])];
@@ -22,7 +22,7 @@ export default {
   face: PI,
   open(g) { kit ||= build(); lay(g, kit); top = tall(g.me) + .1; }, close() { clear(kit); },
   start() { y = FLOOR; tilt = back = tick = 0; fell = 9; load = 0; thud = true; },
-  view(g, at, to, low, free) { front(g, at, to, low, free, top + .5, 1.4, .74); },
+  view(g, at, to, low, free) { front(g, at, to, low, free, top + .5, 1.4, .74); panel = low; },
   step(g, w, dt) {
     const me = g.me, S = me.S, K = kit, k = me.root.scale.y || 1, W = S.wide, how = w.how, t = w.t - w.since, pw = w.power, out = w.out !== null, B = me.body, calm = g.set.calm ? .4 : 1; let mood = 'calm', stars = null, o, grip = .33; ready(me, dt); fell += dt;
     const now = floor(min(w.i, w.plan.length - 1) / 2); if (now !== load) { load = now; fell = 0; thud = false; } for (const [i, m] of K.loads.entries()) m.visible = i === load;
@@ -41,7 +41,7 @@ export default {
       if (how === 'pull' && pw > .55 && Math.random() < dt * 14) { me.world(me.head, V); V.y += .2; V.x += (Math.random() - .5) * .7; g.fx.spray(V, 1, ['#9be8ff', '#e4f8ff'], 1.6, .8); } }
     posed(me, mood, dt);
     // ---- the scale
-    const L = w.lift, x = u => (u - .5) * WIDE, s = K.scale, show = !out && !w.over; s.visible = show && (how === 'ready' || how === 'pull' || t < .4); s.position.set(0, .02, 2.05); s.rotation.x = -.18; const p = how === 'ready' ? 0 : how === 'pull' ? pw : w.was; K.done.visible = p > .002; K.done.scale.x = max(.001, p * WIDE); K.done.position.x = x(p / 2); K.green.scale.x = L.green * WIDE; K.best.scale.x = L.green * LIFT.best * WIDE; K.green.position.x = K.best.position.x = x(L.mid); K.hand.position.x = x(p); const hit = how === 'pull' && abs(pw - L.mid) < L.green / 2; K.green.material.color.set(hit ? '#5cffd6' : '#3ddbb4'); K.hand.scale.setScalar(hit ? 1.2 : 1); return stars && me.world(me.head, V);
+    const L = w.lift, x = u => (u - .5) * WIDE, s = K.scale, show = !out && !w.over; s.visible = show && (how === 'ready' || how === 'pull' || t < .4); s.position.set(0, .02 + panel * .1, 2.05 - panel * .85); s.rotation.x = -.18; const p = how === 'ready' ? 0 : how === 'pull' ? pw : w.was; K.done.visible = p > .002; K.done.scale.x = max(.001, p * WIDE); K.done.position.x = x(p / 2); K.green.scale.x = L.green * WIDE; K.best.scale.x = L.green * LIFT.best * WIDE; K.green.position.x = K.best.position.x = x(L.mid); K.hand.position.x = x(p); const hit = how === 'pull' && abs(pw - L.mid) < L.green / 2; K.green.material.color.set(hit ? '#5cffd6' : '#3ddbb4'); K.hand.scale.setScalar(hit ? 1.2 : 1); return stars && me.world(me.head, V);
   },
   hear(g, e, w) {
     const { fx, me } = g, demo = this.demo, say = (t, c, n = 30, h = 1.2) => { if (demo) return; const [x, y] = g.at(V.set(0, h, 1.7)); g.hud.pop(x, y, t, c, n); };
