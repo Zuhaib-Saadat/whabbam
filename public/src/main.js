@@ -28,6 +28,7 @@ import * as breath from './breath.js';
 import * as counters from './counters.js';
 import * as stagger from './stagger.js';
 import * as hearts from './hearts.js';
+import * as giddy from './giddy.js';
 import * as gym from './gym.js';
 import * as gift from './present.js';
 import * as levels from './levelpages.js';
@@ -94,7 +95,7 @@ const g = {
   stop(secs) { freeze = Math.max(freeze, secs); }, slow(secs, to = .3) { slow = secs; slowTo = to; }, joy(v) { joy = Math.max(joy, v); },
   show: (...a) => show(...a), on: (...a) => on(...a), $, face: n => face(n), stars: (...a) => stars(...a), ring: (m, r) => { mode = m; rung = r; fight(); }, title: () => title(), modes: () => modes(), fight: o => fight(o), byTouch: () => byTouch(), leave() { state = 'title'; title(); },
   enter: v => enter(v), dress: () => dress(), fit: () => fit(), room, choose: () => choose(), idle: () => idle(), tryOn: (k, back) => { idle(); openLocker(back || (listed() ? toList : title), k.split(':')); }, train(...a) { if (!practice) levels.keep(club.train(...a)); }, enrol: id => practice ? 'fun' : club.enrol(id), workout: (...a) => practice ? null : club.workout(...a),
-}, PARTS = [ground, air, calls, counters, stagger, breath, hearts, bubbles, gym, places];
+}, PARTS = [ground, air, calls, counters, stagger, breath, giddy, hearts, bubbles, gym, places];
 function react(e) {
   if (state === 'play' && !lesson) { count(tally, e, sim.foe.d); if (e.type === 'ko') beaten.push(sim.foe.name); }
   for (const part of PARTS) part.show(e, g);
@@ -255,7 +256,7 @@ function tick(real) {
   if (flying) { const q = flying; q.t += dt; const u = Math.min(1, q.t / .8), e = u * u * (3 - 2 * u); me.world(me.head, V); q.mesh.position.set(-2.4 * (1 - e) + V.x * e, .9 + Math.sin(u * Math.PI) * 1.3 + (V.y + .25 - .9) * e, 2.2 * (1 - e) + (V.z + .1) * e); q.mesh.rotation.set(0, q.t * 7, (1 - u) * 1.5); q.mesh.scale.setScalar(.9 + Math.sin(u * Math.PI) * .7); if (u >= 1) { q.mesh.visible = false; flying = null; } }
   if (sim.foe.state === 'nap' && dt && (zz -= dt) <= 0) { zz = .5; him.world(him.head, V); const [x, y] = at(V); hud.pop(x + 50 + Math.random() * 20, y - 30, 'Z', '#cfe0ff', 24 + Math.random() * 16); }
   if (sim.has('fire') && dt && Math.random() < .5) { me.world(me.gloves[Math.random() < .5 ? 'left' : 'right'], V); fx.spray(V, 1, ['#ff7a3d', '#ffd23f'], .6, 1.6); }
-  joy += (.15 + sim.heat * .1 - joy) * Math.min(1, real * .8); places.step(g); arena.step(T, real, joy); fx.step(dt || 0); if (state === 'play') { hud.step(sim, real, tilt, true); breath.step(g, dt); hearts.step(g, dt); hints.step(g); }
+  joy += (.15 + sim.heat * .1 - joy) * Math.min(1, real * .8); places.step(g); arena.step(T, real, joy); fx.step(dt || 0); if (state === 'play') { hud.step(sim, real, tilt, true); breath.step(g, dt); hearts.step(g, dt); giddy.step(g); hints.step(g); }
   // camera: drifts with the lean, jumps on hits
   camX += (me.head.now[0] * .3 - camX) * Math.min(1, real * 7); const s = fx.shake * fx.shake * (set.calm ? .015 : .09), menu = state === 'title' || state === 'wait'; menuA += ((menu ? 1 : 0) - menuA) * Math.min(1, real * 3.5);
   const rise = air.camera(g, real); // the view follows a boxer who is sent up

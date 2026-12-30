@@ -84,7 +84,7 @@ function tell(e, g) {
     case 'juggle': { const [w, color] = RISE[e.n - 1], [x, y] = beside(g, g.him.torso, e.hand === 'left', -20); bubble(x, Math.min(y, innerHeight * .56) /* never on the timing bar: the next range is already there */, w, 'burst', { color, big: e.last, pts: '+' + e.pts }); break; }
     case 'drop': { const [x, y] = beside(g, g.him.torso, false); bubble(x, y, e.early ? 'TOO SOON!' : 'TOO LATE!', 'cloud'); break; } // so that the next one is better timed
     case 'evade': { all.forEach(q => { if (q.style === 'cloud') hide(q); }); g.him.world(g.him.head, g.V); const [x, y] = g.at(g.V), a = g.sim.foe.atk; bubble(x + (a.hand === 'left' ? 1 : -1) * innerWidth * .23, y - 108, 'GOTCHA!', 'shout', { ms: 620, top: true }); break; } // short, always high up, because his arrow is already on its way, above your own fist that flies past him, and never on the side of the glove that comes back
-    case 'miss': { const [x, y] = beside(g, g.him.head, e.hand !== 'left', 26); bubble(x, y, 'MISS!', 'cloud', { ms: 520 }); break; }
+    case 'miss': { const [x, y] = beside(g, g.him.head, e.hand !== 'left', 26); bubble(x, y, 'MISS!', 'cloud', { ms: 720 }); break; }
     case 'winded': { if (g.sim.t < puffT) break; puffT = g.sim.t + 20; /* the bar says it every time, this only now and then */ g.me.world(g.me.head, g.V); const [x, y] = g.at(g.V); bubble(x + Math.min(innerWidth * .29, 170), y - 44, 'PUFF! PUFF!', 'cloud', { ms: 900 }); break; }
     case 'guard': if (e.read && e.kind) sign(e, g, 'SEEN IT!', g.him.head, true); break;
     case 'cue': all.forEach(q => { if (q.text === 'SEEN IT!' || q.text === 'MIX IT UP!') hide(q); }); break; // the arrow comes first
