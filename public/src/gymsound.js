@@ -28,11 +28,12 @@ export const gymSounds = ({ tone, noise, thump, bell }) => ({
   speedGone: t => { thump(t, 150, 1, .6); noise(t, .08, .4, 1800, 500, 1.2); tone(t + .03, 280, 150, .2, .2, 'triangle'); },
   speedLoose: t => { tone(t, 180, 1500, .14, .24, 'sawtooth'); noise(t, .05, .6, 4200, 2000, 3); for (let i = 0; i < 6; i++) tone(t + .15 + i * .18, 900 - i * 90, 1100 - i * 90, .16, .1, 'sine'); },
   speedBonk: t => { thump(t, 120, 1, .8); tone(t + .02, 1250, 700, .16, .16, 'sine'); [523, 659, 784].forEach((f, i) => tone(t + .25 + i * .07, f, f, .2, .1, 'triangle')); },
-  // the weights: he groans, iron clanks
+  // the weights: he groans with every tap, higher and higher, iron clanks
+  liftRack: t => { noise(t, .06, .3, 2400, 900, 1.4); tone(t, 330, 330, .1, .14, 'triangle'); tone(t + .09, 440, 440, .16, .14, 'triangle'); },
   liftPull: (t, p) => { const f = 92 + p * 150; tone(t, f, f * 1.04, .1, .09 + p * .07, 'sawtooth'); tone(t, f * 1.5, f * 1.5, .07, .04, 'triangle'); },
   liftUp: (t, { sharp, n }) => { noise(t, .12, .3, 500, 3200, 1); tone(t, 220, 660, .14, .2, 'triangle'); [1, 1.5, 2].slice(0, sharp ? 3 : 1).forEach((k, i) => { const f = 392 * 2 ** ((n % 6) * 2 / 12) * k; tone(t + .1 + i * .04, f, f, .26, .12); }); },
   liftDown: t => { thump(t, 62, 1, .9); noise(t, .1, .4, 2600, 700, 1.6); tone(t, 610, 590, .16, .07); tone(t, 1370, 1340, .12, .04); },
-  liftDrop: (t, why) => { thump(t + .1, 58, 1, 1); noise(t + .1, .18, .6, 2200, 300, .9); if (why === 'late') return tone(t, 420, 90, .5, .24, 'sawtooth'); tone(t + .14, 520, 900, .1, .22, 'sawtooth'); tone(t + .24, 900, 420, .3, .18, 'sawtooth'); },
+  liftDrop: (t, why) => { thump(t + .1, 58, 1, 1); noise(t + .1, .18, .6, 2200, 300, .9); if (why === 'heavy') return tone(t, 420, 90, .5, .24, 'sawtooth'); tone(t + .14, 520, 900, .1, .22, 'sawtooth'); tone(t + .24, 900, 420, .3, .18, 'sawtooth'); },
   // the treadmill: feet, and whatever he runs into
   runStep: (t, k) => { thump(t, k ? 105 : 92, .28, .22); noise(t, .03, .06, 900, 400, 1.5); },
   runMove: (t, way) => way === 'jump' ? tone(t, 260, 720, .18, .2, 'triangle') : way === 'duck' ? tone(t, 520, 190, .18, .2, 'triangle') : noise(t, .16, .22, 700, 2400, 1.4),
