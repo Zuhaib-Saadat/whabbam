@@ -21,5 +21,7 @@ export const starsOf = (store, wins) => BELTS.reduce((n, b) => n + Object.values
 // what can be won with a level, the lowest first: { slot, id, name, level }
 export const REWARDS = Object.entries(SLOTS).flatMap(([slot, s]) => s.items.filter(i => i.level).map(i => ({ slot, ...i }))).sort((a, b) => a.level - b.level);
 export const TIER = coins => coins < 70 ? 'easy' : coins < 90 ? 'medium' : 'hard'; // of a daily goal
-// The fourth goal of the day is for the gym: [what counts, how often, text, coins]
-export const GYM = [['any', 1, 'Finish a lesson or a combo in the gym', 60], ['spar', 1, 'Finish a sparring combo in the gym', 70], ['spar', 2, 'Finish 2 sparring combos in the gym', 80], ['clean', 1, 'Finish a sparring combo without a mistake', 90]];
+// The exercises of the gym (gympage.js): what one costs in coins, how many hours it takes until it brings XP again, and the XP for 1, 2 and 3 marks. About what boxing brings in the same time.
+export const WORK = { cost: 30, hours: 8, xp: [12, 16, 20] };
+// The fourth goal of the day is for the tutorials (gym.js): [what counts, how often, text, coins]
+export const GYM = [['any', 1, 'Finish a tutorial or a sparring combo', 60], ['spar', 1, 'Finish a sparring combo in Tutorials', 70], ['spar', 2, 'Finish 2 sparring combos in Tutorials', 80], ['clean', 1, 'Finish a sparring combo without a mistake', 90]];

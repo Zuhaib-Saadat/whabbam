@@ -1,5 +1,6 @@
 // Everything is synthesised: no sound files to download.
 import { FOES } from './foes.js';
+import { gymSounds } from './gymsound.js';
 const { sin, min } = Math;
 let ac, master, music, fx, vol = { music: .7, sfx: .8 }, noiseBuf, timer = 0, next = 0, beat = 0, song = null; // song: a boxer's combo is being sung, so everything else keeps its voice down
 // One rule for the music: it begins with the first touch or key anywhere, is silent on the pause page (held) and while the app is hidden (away), and comes back by itself.
@@ -97,6 +98,7 @@ const SFX = {
   poof: t => { noise(t, .22, .4, 2400, 500, .7); tone(t, 700, 1300, .12, .1, 'triangle'); }, snore: t => { noise(t, .7, .16, 180, 420, 3); noise(t + .9, .5, .1, 900, 500, 3); }, wake: t => { [988, 784, 988, 1175].forEach((f, i) => tone(t + i * .05, f, f, .07, .13)); }, boss: t => { for (const f of [98, 147, 196]) tone(t, f, f * .98, 1.1, .16, 'sawtooth'); thump(t, 60, 1, .5); },
   multUp: (t, v = 2) => [0, 4, 7, 12, 16].forEach((n, i) => { const f = 392 * 2 ** ((n + v) / 12); tone(t + i * .05, f, f, .22, .11); tone(t + i * .05, f * 2, f * 2, .26, .09, 'triangle'); }), streakLost: t => [392, 330, 262].forEach((f, i) => tone(t + .12 + i * .09, f, f * .94, .15, .12, 'triangle')), coin: (t, v = 0) => { const f = 988 * 2 ** (v / 12); tone(t, f, f, .06, .1); tone(t + .05, f * 1.335, f * 1.335, .22, .1); }, ui: t => tone(t, 660, 880, .07, .12, 'triangle'),
 };
+Object.assign(SFX, gymSounds({ tone, noise, thump, bell }));
 // A bouncy gym-funk loop: bass and drums, with a brass answer every other bar.
 const BASS = [98, 0, 98, 116.5, 0, 98, 130.8, 0, 87.3, 0, 87.3, 98, 0, 116.5, 130.8, 146.8], LEAD = [0, 0, 392, 0, 466, 0, 392, 349, 0, 0, 294, 349, 392, 0, 0, 0, 0, 0, 392, 0, 466, 0, 523, 587, 0, 523, 466, 0, 392, 349, 392, 0];
 function sched() {

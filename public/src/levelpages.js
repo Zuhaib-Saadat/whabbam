@@ -31,7 +31,7 @@ export const tell = () => { const up = told; told = null; return up ? earned(up,
 // ---------------------------------------------------------------- the page behind the badge: level, what was earned last, what comes next
 export function level(g) {
   const { club } = g, late = club.today() && club.day.all, { level: n, at, need } = levelOf(club.xp), next = REWARDS.filter(r => r.level > n).slice(0, 3);
-  g.show(`<h2>YOUR LEVEL</h2><div class="rungs"><div class="mylevel">${shield(n, 'big')}<div><p><b>Level ${n}</b><small>${num(need - at)} XP to level ${n + 1}</small></p>${bar(at, need, `${num(at)} / ${num(need)}`)}</div></div><p class="note">Fights, goals and the gym all give XP.</p>
+  g.show(`<h2>YOUR LEVEL</h2><div class="rungs"><div class="mylevel">${shield(n, 'big')}<div><p><b>Level ${n}</b><small>${num(need - at)} XP to level ${n + 1}</small></p>${bar(at, need, `${num(at)} / ${num(need)}`)}</div></div><p class="note">Fights, goals, tutorials and the gym all give XP.</p>
     <p class="note">${club.stats.skill ? `<b>${num(club.stats.skill)} skill points</b> so far, from` : 'Skill points come from'} perfect dodges, counters and big moves. ${late ? 'They count double today!' : 'Double once the four goals are done.'}</p>
     ${club.log.length ? `<h3>Last earned</h3><ul class="gains">${club.log.slice(0, 3).map(l => `<li><span>${l.what}</span><b>+${l.xp}</b></li>`).join('')}</ul>` : ''}
     ${next.length ? `<h3>Coming up</h3><div class="wons">${next.map(r => thing(r, 'Level ' + r.level)).join('')}</div>` : ''}<p class="note">Every level also brings ${coin}50.</p></div><button class="btn" id="back">Back</button>`, true);
@@ -39,7 +39,7 @@ export function level(g) {
 }
 // ---------------------------------------------------------------- the Goals page: today and the trophies
 export function goals(g) {
-  const { club } = g, day = [...club.today(), club.gymGoal()], TIERS = { easy: 'Easy', medium: 'Medium', hard: 'Hard', gym: 'Gym' };
+  const { club } = g, day = [...club.today(), club.gymGoal()], TIERS = { easy: 'Easy', medium: 'Medium', hard: 'Hard', gym: 'Tutorial' };
   const pay = (n, xp) => coin + n + (xp ? `<small>+${xp} XP</small>` : ''), fill = (a, n) => `<div class="fill"><i style="transform:scaleX(${Math.min(1, a / n)})"></i><span>${num(Math.min(a, n))} / ${num(n)}</span></div>`, row = (done, name, text, a, n, gift) => `<li class="${done ? 'done' : ''}"><div><b>${name}</b>${text ? `<small>${text}</small>` : ''}${done ? '' : fill(a, n)}</div><span class="gift">${done ? ICON.tick : gift}</span></li>`;
   g.show(`<h2>GOALS</h2><div class="rungs"><h3>Today <small>${day.filter(d => d.done).length} of ${day.length}</small></h3><ul class="goals">${day.map(d => row(d.done, d.text, `${TIERS[d.tier]}`, d.at, d.need, pay(d.coins, d.xp))).join('')}</ul><p class="note">${club.day.all ? 'All four done. New ones tomorrow!' : 'All four together give 40 XP more. New ones every day.'}</p>
     <h3>Trophies</h3><ul class="goals">${TROPHIES.map(t => row(club.paid.has(t.id), t.name, t.text, club.total(t.key), t.need, t.coins ? pay(t.coins) : `<small>${item(t.slot, t.item).name}</small>`)).join('')}</ul></div><button class="btn" id="back">Back</button>`, true);

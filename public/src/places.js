@@ -16,7 +16,7 @@ export const homeOf = foe => PLACES.find(p => p.boxers?.includes(foe))?.id || 'r
 const TOUR = PLACES.filter(p => !p.gym).map(p => p.id), ANY = 'any';
 export const chosen = store => { let v; try { v = store.get('place', ANY); } catch {} return TOUR.includes(v) ? v : ANY; };
 
-// what: { mode, foe, gym }. last: where the previous fight of this kind was, so that chance does not pick it again
+// what: { mode, foe, gym, name }. name: what the curtain says instead of the name of the place. last: where the previous fight of this kind was, so that chance does not pick it again
 export function where({ mode, foe, gym }, choice = ANY, last, rand = Math.random) {
   if (gym) return PLACES.find(p => p.gym)?.id || 'ring'; if (choice !== ANY) return choice; if (mode === 'ladder' || mode === 'one') return homeOf(foe);
   const l = TOUR.filter(id => id !== last); return l[Math.floor(rand() * l.length)];
@@ -29,7 +29,7 @@ function curtain(name) { if (!el) { el = document.createElement('div'); el.id = 
 const open = () => { if (el) el.className = 'open'; };
 // Called at the start of a fight; done when the place is there and its name has been read. The same place again: no curtain, no waiting.
 export async function travel(g, what) {
-  const id = asked || where(what, chosen(g.store), last); phase = 0; last = id; left = () => end(g, 'left'); begin(id, what.gym ? '' : what.mode, chosen(g.store) !== ANY); if (id === g.arena.id) return open(); const me = ++trip; curtain(place(id).name); g.sfx('lean'); await wait(IN); if (me !== trip) return; g.arena.go(id); await wait(HOLD); if (me === trip) open();
+  const id = asked || where(what, chosen(g.store), last); phase = 0; last = id; left = () => end(g, 'left'); begin(id, what.gym ? '' : what.mode, chosen(g.store) !== ANY); if (id === g.arena.id) return open(); const me = ++trip; curtain(what.name || place(id).name); g.sfx('lean'); await wait(IN); if (me !== trip) return; g.arena.go(id); await wait(HOLD); if (me === trip) open();
 }
 export function home(g) { end(g, 'left'); trip++; phase = 0; if (el) el.className = ''; g.arena.go('ring'); }
 // In the Gauntlet every boss is met somewhere else, those who are not on the ladder at home. The change happens while the boxer before him is still lying there.

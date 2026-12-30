@@ -21,7 +21,7 @@ export const TIPS = [
   { id: 'special', lv: 0, say: w => `*SPECIAL* full? ${w.hold} until your glove glows, then let go!`, known: f => f.s.special >= 5 },
   { id: 'mult', lv: 0, say: `*${top(word(STREAK_STEP))} hits or dodges in a row* raise your multiplier, up to X${MOST}!`, known: f => f.s.streak >= 40 },
   { id: 'rest', lv: 0, say: 'Out of breath? *Stop punching* for a moment. Dodging helps too.', to: on('breathe'), known: did('breathe', 'fit', 15) },
-  { id: 'gym', lv: 0, say: 'The *gym* teaches every big move, and getting hit there is free.', to: {}, known: f => f.learned.size >= 3 },
+  { id: 'gym', lv: 0, say: '*Tutorials* teach every big move, and getting hit there is free.', to: {}, known: f => f.learned.size >= 3 },
   { id: 'payback', lv: 1, say: '*He evades?* Do not punch! Dodge first, then *any punch* is a WHABBAM!', to: on('payback'), known: did('payback', 'payback', 3) },
   { id: 'stars', lv: 1, say: `*Seeing stars?* For ${word(WOOZY.secs)} seconds, the next hit can be your last!`, to: on('stars'), known: f => f.learned.has('stars') },
   { id: 'dazed', lv: 1, say: `Seeing stars? *No big moves*, and punches cost ${times(WOOZY.cost)} breath. Dodge!`, to: on('stars'), known: f => f.learned.has('stars') },
