@@ -141,7 +141,7 @@ export class Speed extends Workout {
   constructor(rand) {
     super(rand); this.plan = []; let side = this.rand() < .5 ? 'left' : 'right'; const flip = s => s === 'left' ? 'right' : 'left';
     for (const [v, [a, b]] of [SPEED.slow, SPEED.fast].entries()) { const same = new Set(); while (same.size < SPEED.twice[v]) { const k = 5 + Math.floor(this.rand() * (v ? 10 : 17)); if (![k - 1, k, k + 1].some(x => same.has(x))) same.add(k); } CANCAN.forEach((note, i) => { if (!same.has(i)) side = flip(side); this.plan.push({ side, note, v, same: same.has(i), P: a + (b - a) * i / (CANCAN.length - 1) }); }); } // never when it is at its fastest: nobody could see it coming
-    this.i = 0; this.hits = this.run = 0; this.bias = 0; this.spent = null; this.wait = 0; this.last = flip(this.plan[0].side); this.from = .5;
+    this.i = 0; this.hits = this.run = 0; this.bias = 0; this.spent = null; this.wait = 0; this.last = flip(this.plan[0].side); this.from = .5; this.path = []; this.send(0, .5);
   }
   get beat() { return this.plan[Math.min(this.i, this.plan.length - 1)]; }
   get due() { return this.from + this.beat.P; }
@@ -150,17 +150,28 @@ export class Speed extends Workout {
   get key() { return this.i; }
   get wish() { return this.over || this.wait || this.spent || this.i >= this.plan.length ? null : { at: this.due, what: this.beat.side }; }
   // where the ball is: -1 out on the left, 1 out on the right
-  get ball() { const s = x => x === 'left' ? -1 : 1, u = Math.max(0, Math.min(1.25, (this.t - this.from) / this.beat.P)), a = s(this.last); return this.i >= this.plan.length || this.wait ? 0 : a * Math.cos(Math.PI * u * (s(this.beat.side) === a ? 2 : 1)); }
+  get ball() { return this.at(this.t); }
+  at(t) {
+    const g = this.path.find(g => t < g.t1) || this.path.at(-1), T = t - g.t0; if (g.free) return Math.exp(-3 * T) * (g.a * Math.cos(5.5 * T) + (g.v + 3 * g.a) / 5.5 * Math.sin(5.5 * T)); if (t >= g.t1) return g.b * Math.cos(Math.PI * Math.min(.5, (t - g.t1) / g.P)); // nobody has hit it: it swings back by itself
+    const D = g.t1 - g.t0, u = Math.max(0, T / D), h = u * u * (3 - 2 * u); return g.a + (g.b - g.a) * h + g.v * D * u * (1 - u) * (1 - u);
+  }
+  // It always starts from where it is and never jumps: hit too early or too late it only has a longer or a shorter way to the next beat, where it is on time again. v: how fast it is already, a hit stops it
+  send(v = 0, t0 = this.t) {
+    const side = this.beat.side === 'left' ? -1 : 1, t1 = this.due, P = this.beat.P, a = this.path.length ? this.ball : 0, D = t1 - t0, leg = (t0, t1, a, b, v = 0) => { const most = 3 * Math.abs(b - a) / (t1 - t0); return { t0, t1, a, b, P, v: Math.sign(v) === Math.sign(b - a) ? Math.max(-most, Math.min(most, v)) : 0 }; };
+    if (this.last !== this.beat.side || !this.path.length) this.path = [leg(t0, t1, a, side, v)]; else { const out = -side * Math.min(1, D / P), mid = t0 + D * Math.abs(out - a) / (Math.abs(out - a) + Math.abs(side - out)); this.path = [leg(t0, mid, a, out, v), leg(mid, t1, out, side)]; } // back to the same side: over there and back again, not quite as far if time is short
+  }
+  hang(v = 0) { this.path = [{ free: true, t0: this.t, t1: Infinity, a: this.ball, v }]; }
+  get pace() { return (this.at(this.t) - this.at(this.t - .004)) / .004; }
   do(at, side) {
     if (this.over || this.out !== null || this.wait || this.i >= this.plan.length) return; if (this.spent) return this.emit('swing', { side }); const off = at - this.due, b = this.beat;
     if (off < -this.win || side !== b.side) { this.spent = { side, early: side === b.side }; return this.emit('swing', { side }); }
-    const sharp = Math.abs(off - this.bias) <= SPEED.sharp; this.bias = Math.max(-.07, Math.min(.07, this.bias + (off - this.bias) * .16)); this.worth.push(sharp ? 1 : .6); this.hits++; this.run++; this.emit('tap', { side, sharp, note: b.note, v: b.v, run: this.run, last: this.i === this.plan.length - 1 }); this.go();
+    const sharp = Math.abs(off - this.bias) <= SPEED.sharp; this.bias = Math.max(-.07, Math.min(.07, this.bias + (off - this.bias) * .16)); this.worth.push(sharp ? 1 : .6); this.hits++; this.run++; this.emit('tap', { side, ball: this.ball, sharp, note: b.note, v: b.v, run: this.run, last: this.i === this.plan.length - 1 }); this.go();
   }
-  go() { const b = this.beat, due = this.due; this.last = b.side; this.from = due; this.spent = null; this.i++; if (this.i >= this.plan.length) { this.next = this.t + SPEED.loose; return this.emit('loose'); } if (this.beat.v !== b.v) { this.wait = SPEED.rest; this.emit('verse'); } }
+  go(v = 0) { const b = this.beat, due = this.due; this.last = b.side; this.from = due; this.spent = null; this.i++; if (this.i >= this.plan.length) { this.next = this.t + SPEED.loose; this.hang(v); return this.emit('loose'); } if (this.beat.v !== b.v) { this.wait = SPEED.rest; this.hang(v); return this.emit('verse'); } this.send(v); }
   step(dt) {
     if (this.over || this.lost(dt)) return; this.t += dt; if (this.i >= this.plan.length) { if (this.t >= this.next) { this.over = true; this.emit('over'); } return; }
-    if (this.wait) { if ((this.wait -= dt) <= 0) { this.wait = 0; this.from = this.t; } return; }
-    if (this.t <= this.due + this.win) return; const s = this.spent; this.worth.push(0); this.run = 0; this.emit('gone', { side: this.beat.side, early: !!s?.early, wrong: !!s && !s.early }); this.miss(this.i); if (this.out === null) this.go();
+    if (this.wait) { if ((this.wait -= dt) <= 0) { this.wait = 0; this.from = this.t; this.last = null; this.send(this.pace); } return; }
+    if (this.t <= this.due + this.win) return; const s = this.spent; this.worth.push(0); this.run = 0; this.emit('gone', { side: this.beat.side, early: !!s?.early, wrong: !!s && !s.early }); this.miss(this.i); const v = this.pace; if (this.out === null) this.go(v); else this.hang(v);
   }
   get says() { return `${this.hits} of ${this.plan.length} hits`; }
 }
