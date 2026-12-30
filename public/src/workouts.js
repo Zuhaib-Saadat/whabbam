@@ -130,6 +130,95 @@ export class Clocks extends Workout {
   get says() { return this.times.length ? `Average time: ${this.average.toFixed(2)} seconds` : ''; }
 }
 
+// ---------------------------------------------------------------- the speed bag
+// The little ball swings from side to side, and on every beat it is out on one of them: hit it there. One punch a beat, so whoever hits too early has nothing left when it comes.
+// Every hit plays the next note of the Can-Can. The second time round it is faster.
+export const CANCAN = [0, 2, 5, 4, 2, 7, 7, 7, 9, 4, 5, 2, 2, 2, 5, 4, 2, 0, 12, 11, 9, 7, 5, 4, 2, 0]; // half tones above the key
+export const SPEED = { slow: [.78, .58], fast: [.55, .41], win: .2, sharp: .055, twice: [2, 3], rest: 1.1, loose: 1.9 };
+// slow, fast: seconds from beat to beat at the start and the end of each verse. win: so far off a hit may be, at most 42% of a beat. twice: how often in each verse the ball comes back to the same side. rest: to breathe between the verses, loose: after the last one the ball goes its own way
+export class Speed extends Workout {
+  static GRADES = [.7, .905];
+  constructor(rand) {
+    super(rand); this.plan = []; let side = this.rand() < .5 ? 'left' : 'right'; const flip = s => s === 'left' ? 'right' : 'left';
+    for (const [v, [a, b]] of [SPEED.slow, SPEED.fast].entries()) { const same = new Set(); while (same.size < SPEED.twice[v]) { const k = 5 + Math.floor(this.rand() * (v ? 10 : 17)); if (![k - 1, k, k + 1].some(x => same.has(x))) same.add(k); } CANCAN.forEach((note, i) => { if (!same.has(i)) side = flip(side); this.plan.push({ side, note, v, same: same.has(i), P: a + (b - a) * i / (CANCAN.length - 1) }); }); } // never when it is at its fastest: nobody could see it coming
+    this.i = 0; this.hits = this.run = 0; this.bias = 0; this.spent = null; this.wait = 0; this.last = flip(this.plan[0].side); this.from = .5;
+  }
+  get beat() { return this.plan[Math.min(this.i, this.plan.length - 1)]; }
+  get due() { return this.from + this.beat.P; }
+  get win() { return Math.min(SPEED.win, this.beat.P * .42); }
+  get u() { return Math.min(1, this.i / this.plan.length); }
+  get key() { return this.i; }
+  get wish() { return this.over || this.wait || this.spent || this.i >= this.plan.length ? null : { at: this.due, what: this.beat.side }; }
+  // where the ball is: -1 out on the left, 1 out on the right
+  get ball() { const s = x => x === 'left' ? -1 : 1, u = Math.max(0, Math.min(1.25, (this.t - this.from) / this.beat.P)), a = s(this.last); return this.i >= this.plan.length || this.wait ? 0 : a * Math.cos(Math.PI * u * (s(this.beat.side) === a ? 2 : 1)); }
+  do(at, side) {
+    if (this.over || this.out !== null || this.wait || this.i >= this.plan.length) return; if (this.spent) return this.emit('swing', { side }); const off = at - this.due, b = this.beat;
+    if (off < -this.win || side !== b.side) { this.spent = { side, early: side === b.side }; return this.emit('swing', { side }); }
+    const sharp = Math.abs(off - this.bias) <= SPEED.sharp; this.bias = Math.max(-.07, Math.min(.07, this.bias + (off - this.bias) * .16)); this.worth.push(sharp ? 1 : .6); this.hits++; this.run++; this.emit('tap', { side, sharp, note: b.note, v: b.v, run: this.run, last: this.i === this.plan.length - 1 }); this.go();
+  }
+  go() { const b = this.beat, due = this.due; this.last = b.side; this.from = due; this.spent = null; this.i++; if (this.i >= this.plan.length) { this.next = this.t + SPEED.loose; return this.emit('loose'); } if (this.beat.v !== b.v) { this.wait = SPEED.rest; this.emit('verse'); } }
+  step(dt) {
+    if (this.over || this.lost(dt)) return; this.t += dt; if (this.i >= this.plan.length) { if (this.t >= this.next) { this.over = true; this.emit('over'); } return; }
+    if (this.wait) { if ((this.wait -= dt) <= 0) { this.wait = 0; this.from = this.t; } return; }
+    if (this.t <= this.due + this.win) return; const s = this.spent; this.worth.push(0); this.run = 0; this.emit('gone', { side: this.beat.side, early: !!s?.early, wrong: !!s && !s.early }); this.miss(this.i); if (this.out === null) this.go();
+  }
+  get says() { return `${this.hits} of ${this.plan.length} hits`; }
+}
+
+// ---------------------------------------------------------------- the weights
+// Hold on, and he pulls: the hand on the scale goes up. Let go in the green, and up it goes. Too early and it lands on his toes, too late and it takes him along.
+export const LIFT = { lifts: 10, rise: [1.5, .85], green: [.3, .165], at: [.52, .8], patience: 3.5, up: 1.35, ouch: 1.5, first: .5, best: .3 };
+// rise: seconds from nothing to all he has got, for the first and the last one. green: how wide it is, at: where its middle may be, both as a part of the scale. patience: so long he waits for you. up, ouch: seconds for a lift that worked, and for one that did not. best: this part of the green is worth everything
+export class Weights extends Workout {
+  static GRADES = [.78, .93];
+  constructor(rand) { super(rand); const L = LIFT, m = (a, i) => a[0] + (a[1] - a[0]) * i / (L.lifts - 1); this.plan = [...Array(L.lifts)].map((_, i) => ({ rise: m(L.rise, i), green: m(L.green, i), mid: L.at[0] + (L.at[1] - L.at[0]) * this.rand() })); this.i = 0; this.done = 0; this.hold = null; this.how = 'ready'; this.since = 0; this.free = L.first; }
+  get lift() { return this.plan[Math.min(this.i, this.plan.length - 1)]; }
+  get power() { return this.hold === null ? 0 : Math.min(1, (this.t - this.hold) / this.lift.rise); }
+  get u() { return Math.min(1, this.i / this.plan.length); }
+  get key() { return this.i + this.how; }
+  get wish() { return this.over ? null : this.how === 'ready' ? { at: Math.max(this.free, this.since) + .4, what: 'down' } : this.how === 'pull' ? { at: this.hold + this.lift.mid * this.lift.rise, what: 'up' } : null; }
+  do(at, what) {
+    if (this.over || this.out !== null) return; if (what === 'down') { if (this.how !== 'ready' || at < this.free) return; this.hold = at; this.how = 'pull'; this.since = this.t; return this.emit('pull', { secs: this.lift.rise }); }
+    if (this.how !== 'pull') return; const { rise, mid, green } = this.lift, off = ((at - this.hold) / rise - mid) / (green / 2); if (Math.abs(off) > 1) return this.fail(off < 0 ? 'early' : 'late');
+    const sharp = Math.abs(off) <= LIFT.best; this.worth.push(sharp ? 1 : 1 - (Math.abs(off) - LIFT.best) / (1 - LIFT.best) * .55); this.done++; this.set('up'); this.emit('lift', { sharp, n: this.done, last: this.i === this.plan.length - 1 });
+  }
+  set(how) { this.how = how; this.since = this.t; if (how !== 'pull') { this.was = this.power; this.hold = null; } }
+  fail(why) { this.worth.push(0); this.set(why); this.emit('drop', { why }); this.miss(this.i); }
+  step(dt) {
+    if (this.over || this.lost(dt)) return; this.t += dt; const e = this.t - this.since;
+    if (this.how === 'ready') { if (this.t > this.free + LIFT.patience) this.fail('asleep'); } else if (this.how === 'pull') { if (this.t - this.hold >= this.lift.rise) this.fail('late'); }
+    else if (e > (this.how === 'up' ? LIFT.up + (this.i === this.plan.length - 1 ? .6 : 0) : LIFT.ouch)) { this.i++; if (this.i >= this.plan.length) { this.over = true; return this.emit('over'); } this.set('ready'); this.free = this.t; this.emit('next', { i: this.i }); }
+  }
+  get says() { return `${this.done} of ${this.plan.length} lifts`; }
+}
+
+// ---------------------------------------------------------------- cardio
+// He runs on the treadmill, and somebody keeps putting things on it. Each wants its own way out: jump, duck, or a step to the left or right. As with every dodge, the later the better, as long as it is in time.
+export const RUN = { things: 24, gap: [1.75, .98], see: [2, 1.3], first: 1.9, len: .56, free: .3, late: .05, sharp: .36, sigh: 1.6 };
+// gap: seconds from thing to thing at the start and the end. see: how long it is on its way. len: how long he stays up, down or on the side. free: when he can do something else. late: so long after it has arrived a move still counts. sharp: so much before it arrives is just in time
+export const WAYS = ['jump', 'duck', 'left', 'right'];
+export class Run extends Workout {
+  static GRADES = [.76, .895];
+  constructor(rand) {
+    super(rand); let t = RUN.first; this.plan = []; const first = [...WAYS].sort(() => this.rand() - .5);
+    for (let i = 0; i < RUN.things; i++) { const k = i / (RUN.things - 1), a = this.plan.at(-1)?.way, b = this.plan.at(-2)?.way, way = first[i] || pick(WAYS.filter(x => x !== a || x !== b), this.rand); this.plan.push({ way, due: t, see: RUN.see[0] + (RUN.see[1] - RUN.see[0]) * k, new: i < WAYS.length }); t += (RUN.gap[0] + (RUN.gap[1] - RUN.gap[0]) * k) * (.92 + this.rand() * .16); } // one of each to begin with, and never three times the same
+    this.i = 0; this.act = null; this.past = 0;
+  }
+  get thing() { return this.plan[this.i]; }
+  get u() { return Math.min(1, this.i / this.plan.length); }
+  get key() { return this.i; }
+  get wish() { return this.over || !this.thing ? null : { at: this.thing.due - .2, what: this.thing.way }; }
+  doing(at) { const a = this.act; return a && at >= a.at && at < a.at + RUN.len ? a.way : null; }
+  do(at, way) { if (this.over || this.out !== null || !way || this.act && at < this.act.at + RUN.free) return; this.act = { way, at }; this.emit('move', { way }); }
+  step(dt) {
+    if (this.over || this.lost(dt)) return; this.t += dt; const x = this.thing; if (!x) { if (this.t > this.next) { this.over = true; this.emit('over'); } return; } if (this.t < x.due) return;
+    const a = this.act, ok = this.doing(x.due) === x.way || a?.way === x.way && a.at >= x.due && a.at <= x.due + RUN.late; if (!ok && this.t < x.due + RUN.late) return;
+    if (ok) { const lead = x.due - a.at, sharp = lead <= RUN.sharp; this.past++; this.worth.push(sharp ? 1 : .6); this.emit('past', { way: x.way, sharp, n: this.past }); } else { this.worth.push(0); this.hit = this.t; this.emit('crash', { way: x.way, i: this.i, moved: this.doing(x.due) }); this.miss(this.i); }
+    if (this.out === null && ++this.i >= this.plan.length) { this.next = this.t + RUN.sigh; this.emit('home'); }
+  }
+  get says() { return `${this.past} of ${this.plan.length} things dodged`; }
+}
+
 // ---------------------------------------------------------------- what the page needs to know. A new exercise is a class above, a file that shows it, and a line here (its picture and its look are in gympage.js)
-export const WORKOUTS = { rope: { name: 'Jump rope', does: 'Hop to the tune', make: Rope }, bag: { name: 'Heavy bag', does: 'Hit what lights up', make: Bag }, clocks: { name: 'Reaction time', does: 'Whack what rings', make: Clocks } };
+export const WORKOUTS = { rope: { name: 'Jump rope', does: 'Hop to the tune', make: Rope }, bag: { name: 'Heavy bag', does: 'Hit what lights up', make: Bag }, clocks: { name: 'Reaction time', does: 'Whack what rings', make: Clocks }, speed: { name: 'Speed bag', does: 'Left, right, left', make: Speed }, weights: { name: 'Weights', does: 'Let go in the green', make: Weights }, cardio: { name: 'Cardio', does: 'Run and dodge', make: Run } };
 export const PRAISE = ['', 'GOOD WORK!', 'STRONG!', 'SUPERB!'], praise = w => w.marks === 3 && !w.misses ? 'FLAWLESS!' : PRAISE[w.marks]; // for 1, 2 and 3 marks

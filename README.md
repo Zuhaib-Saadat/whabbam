@@ -110,11 +110,14 @@ Short exercises for in between, each about half a minute. A round costs 30 coins
 - **Jump rope**: tap when the rope comes down to his feet; the ring on the floor closes at the right moment. Every hop plays the next note of *Pop Goes the Weasel*, and at the POP he jumps high and the rope goes round twice. The second verse is faster, and now and then the rope waits up there to tease you.
 - **Heavy bag**: a spot lights up and says which punch it wants: tap, swipe up, down, left or right, as in a fight. The rows get longer and faster, and in the end the bag comes flying back for an uppercut.
 - **Reaction time**: two alarm clocks are asleep. Tap the side of the one that rings, as fast as you can. A cactus is not to be touched, and in the end both of them ring.
+- **Speed bag**: tap the side the ball swings to, once a beat, when the ring has closed. It mostly goes left, right, left, but now and then it comes back to the same side. Every hit plays the next note of the *Can-Can* (Offenbach, 1858), the second verse is faster, and in the end the ball tears itself off.
+- **Weights**: hold your finger down and he pulls; let go while the marker is in the green and he lifts. The green gets narrower and the marker faster, and what hangs on the bar gets sillier: plates, tyres, cheese, melons, bathtubs. Nobody touching the screen for a while counts as a mistake too.
+- **Cardio**: a treadmill with a hatch from which things come. Swipe up to jump over the ducks, down to duck under the washing, to the side to get out of the way of the ball. The first ones carry an arrow. Too early does not work, he is back before they are there.
 
-A mistake is a stumble over the rope (hammering on the screen is one too), the wrong punch or none in time, the wrong side, a tap too early, or the cactus. Two with the same spot or the same clock count as one.
+A mistake is a stumble over the rope (hammering on the screen is one too), the wrong punch or none in time, the wrong side, a tap too early, the cactus, letting go outside the green, or running into something. Two with the same spot or the same clock count as one.
 
-What counts is the moment of the touch, not of the picture after it. `npm test` lets clumsy, average and good players play each exercise 400 times. To the end get 0, 73 and 100 % of them with the rope, 53, 83 and 100 % with the bag, 57, 96 and 100 % with the clocks. Of those, most of the clumsy ones get 12 XP, most of the average ones 16, most of the good ones 20.
-To add an exercise: a class with its rules and a line in `workouts.js`, a file that shows it like `rope.js`, its line with picture and instructions in `gympage.js`, its sounds in `gymsound.js`.
+What counts is the moment of the touch, not of the picture after it. `npm test` lets clumsy, average and good players play each exercise 400 times. To the end get 0, 73 and 100 % of them with the rope, 53, 83 and 100 % with the bag, 57, 96 and 100 % with the clocks, 1, 81 and 99 % with the speed bag, 58, 98 and 100 % with the weights, 15, 85 and 100 % with cardio. Of those, most of the average ones get 16 XP and most of the good ones 20.
+To add an exercise: a class with its rules and a line in `workouts.js`, a file that shows it like `rope.js`, its line with picture and instructions in `gympage.js` (`way` there says what a finger does: tap, side, punch, swipe or hold), its sounds in `gymsound.js`.
 
 ## Help from the corner
 
@@ -164,6 +167,7 @@ The files in `public/src/`:
 | `tutorial.js` | what happens in each lesson |
 | `gympage.js`, `workouts.js`, `gymsound.js` | the gym: its page and the way through an exercise; the rules of the exercises, and nothing but the rules; their sounds |
 | `rope.js`, `bag.js`, `clocks.js` | how the jump rope, the heavy bag and the reaction time look |
+| `speedbag.js`, `weights.js`, `treadmill.js`, `gymkit.js` | how the speed bag, the weights and cardio look; what those three share |
 | `tips.js` | the tips your boxer gives on the main menu: what they say, which comes next, the bubble |
 | `present.js` | the mystery outfit: when a present comes, what is in it, the box and its pages |
 | `brand.js` | the name, the logo and how it comes in |
